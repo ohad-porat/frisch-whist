@@ -9,6 +9,7 @@ This is also a portfolio project: code quality, architecture, tests and docs mat
 - **Everything in the repo is in English:** code, identifiers, comments, commit messages, PR descriptions, README and docs.
 - Before any non-trivial change, propose a short plan and wait for approval.
 - Do not add new dependencies without asking first.
+- When you make a design decision, explain it briefly (in Hebrew) so I can review it.
 
 ## Source of truth
 
@@ -69,3 +70,5 @@ Four levels. All bots act only on a PlayerView.
 - Small, focused changes; one concern per commit. Conventional commit messages.
 - Write or update tests with every engine change; run typecheck + tests before saying a task is done.
 - Prefer clarity over cleverness, except in measured hot paths used by bot search.
+- Never commit or push without my explicit approval.
+- Work on a feature branch per roadmap step and open a PR; never commit directly to main.
