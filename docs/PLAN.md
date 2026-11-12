@@ -23,7 +23,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
       ESLint (typescript-eslint, flat config) + Prettier. Rule against importing platform/React code into `engine`.
 - [x] **S-04 Test setup**
       Vitest + fast-check in `engine`, one trivial unit test and one property test to prove the setup.
-- [ ] **S-05 CI**
+- [x] **S-05 CI**
       GitHub Actions on PRs and `main`: install (cached), typecheck, lint, test.
       Done: a PR shows green checks.
 - [ ] **S-06 README stub**
