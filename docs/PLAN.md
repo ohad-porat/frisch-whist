@@ -35,7 +35,7 @@ Proposed dev dependencies: `typescript`, `vitest`, `fast-check`, `eslint`, `type
 
 All rules follow `docs/RULES.md`. Every edge case listed there gets a test (tracked in E-14).
 
-- [ ] **E-01 Cards**
+- [x] **E-01 Cards**
       Card as integer 0–51 (`suit * 13 + rank`), suit/rank helpers, hand bitmask operations (add, remove, has, count, iterate, by suit), parse/format for tests (`"AS"`, `"10H"`).
 - [ ] **E-02 Seeded RNG and dealing**
       Small deterministic PRNG, Fisher–Yates shuffle, deal 13 cards to each player. Same seed → same deal.
