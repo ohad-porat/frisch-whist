@@ -21,7 +21,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
       Shared `tsconfig.base.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; per-package configs extending it; project references.
 - [x] **S-03 Lint and format**
       ESLint (typescript-eslint, flat config) + Prettier. Rule against importing platform/React code into `engine`.
-- [ ] **S-04 Test setup**
+- [x] **S-04 Test setup**
       Vitest + fast-check in `engine`, one trivial unit test and one property test to prove the setup.
 - [ ] **S-05 CI**
       GitHub Actions on PRs and `main`: install (cached), typecheck, lint, test.
