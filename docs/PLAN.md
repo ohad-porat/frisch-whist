@@ -15,19 +15,19 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 ## Phase 1 — Repo setup
 
 - [x] **S-01 Workspace skeleton**
-  pnpm workspaces, root `package.json` scripts (`typecheck`, `lint`, `test`), `.nvmrc`/`engines` for Node, empty `packages/engine` and `packages/sim`.
-  Done: `pnpm install` and `pnpm typecheck` succeed on a clean clone.
+      pnpm workspaces, root `package.json` scripts (`typecheck`, `lint`, `test`), `.nvmrc`/`engines` for Node, empty `packages/engine` and `packages/sim`.
+      Done: `pnpm install` and `pnpm typecheck` succeed on a clean clone.
 - [x] **S-02 TypeScript config**
-  Shared `tsconfig.base.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; per-package configs extending it; project references.
-- [ ] **S-03 Lint and format**
-  ESLint (typescript-eslint, flat config) + Prettier. Rule against importing platform/React code into `engine`.
+      Shared `tsconfig.base.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; per-package configs extending it; project references.
+- [x] **S-03 Lint and format**
+      ESLint (typescript-eslint, flat config) + Prettier. Rule against importing platform/React code into `engine`.
 - [ ] **S-04 Test setup**
-  Vitest + fast-check in `engine`, one trivial unit test and one property test to prove the setup.
+      Vitest + fast-check in `engine`, one trivial unit test and one property test to prove the setup.
 - [ ] **S-05 CI**
-  GitHub Actions on PRs and `main`: install (cached), typecheck, lint, test.
-  Done: a PR shows green checks.
+      GitHub Actions on PRs and `main`: install (cached), typecheck, lint, test.
+      Done: a PR shows green checks.
 - [ ] **S-06 README stub**
-  Project description, repo layout, how to run checks. Full architecture docs come in Phase 7.
+      Project description, repo layout, how to run checks. Full architecture docs come in Phase 7.
 
 Proposed dev dependencies: `typescript`, `vitest`, `fast-check`, `eslint`, `typescript-eslint`, `prettier`.
 
@@ -36,46 +36,46 @@ Proposed dev dependencies: `typescript`, `vitest`, `fast-check`, `eslint`, `type
 All rules follow `docs/RULES.md`. Every edge case listed there gets a test (tracked in E-14).
 
 - [ ] **E-01 Cards**
-  Card as integer 0–51 (`suit * 13 + rank`), suit/rank helpers, hand bitmask operations (add, remove, has, count, iterate, by suit), parse/format for tests (`"AS"`, `"10H"`).
+      Card as integer 0–51 (`suit * 13 + rank`), suit/rank helpers, hand bitmask operations (add, remove, has, count, iterate, by suit), parse/format for tests (`"AS"`, `"10H"`).
 - [ ] **E-02 Seeded RNG and dealing**
-  Small deterministic PRNG, Fisher–Yates shuffle, deal 13 cards to each player. Same seed → same deal.
+      Small deterministic PRNG, Fisher–Yates shuffle, deal 13 cards to each player. Same seed → same deal.
 - [ ] **E-03 Configs**
-  `RulesConfig` (house rules, defaults per RULES.md) and `GameConfig` (end-of-game mode and value) with validation: custom rounds 1–100, custom target 10–1000, whole numbers only.
+      `RulesConfig` (house rules, defaults per RULES.md) and `GameConfig` (end-of-game mode and value) with validation: custom rounds 1–100, custom target 10–1000, whole numbers only.
 - [ ] **E-04 Core types**
-  Game state, phases (`auction`, `frisch`, `declaration`, `play`, `roundEnd`, `gameOver`), actions, events. `createGame(config, seed)`, `applyAction`, `getLegalActions` signatures; seating helpers (`nextPlayer` = to the right).
-  The engine is language-agnostic: no user-facing strings. Errors and events carry codes and data; the app translates them.
+      Game state, phases (`auction`, `frisch`, `declaration`, `play`, `roundEnd`, `gameOver`), actions, events. `createGame(config, seed)`, `applyAction`, `getLegalActions` signatures; seating helpers (`nextPlayer` = to the right).
+      The engine is language-agnostic: no user-facing strings. Errors and events carry codes and data; the app translates them.
 - [ ] **E-05 Auction**
-  Bid ordering (number, then suit up to No Trump), minimum bid, pass is final, end of auction, all-pass, opening bidder setting. Edge cases: first three pass, 13 No Trump.
+      Bid ordering (number, then suit up to No Trump), minimum bid, pass is final, end of auction, all-pass, opening bidder setting. Edge cases: first three pass, 13 No Trump.
 - [ ] **E-06 Frisch**
-  Simultaneous selection of exactly 3 cards (order-independent), directions (right / left / rotating right-across-left), minimum bid increase setting, redeal after the last allowed frisch (3 or 2) by the same dealer.
+      Simultaneous selection of exactly 3 cards (order-independent), directions (right / left / rotating right-across-left), minimum bid increase setting, redeal after the last allowed frisch (3 or 2) by the same dealer.
 - [ ] **E-07 Declarations**
-  Order from the auction winner's right, winner fixed at their bid, last-declarer restriction, Over/Under. Edge cases: others total 13 / exceed 13.
+      Order from the auction winner's right, winner fixed at their bid, last-declarer restriction, Over/Under. Edge cases: others total 13 / exceed 13.
 - [ ] **E-08 Trick play**
-  Legal cards (follow suit), any lead including trump, trick winner with trump / No Trump, next leader, 13 tricks.
+      Legal cards (follow suit), any lead including trump, trick winner with trump / No Trump, next leader, 13 tricks.
 - [ ] **E-09 Scoring and round end**
-  Contract scoring, zero scoring (Under/Over, failed with no cap), cancellation setting, cancelled-round setting, dealer rotation and round counter.
+      Contract scoring, zero scoring (Under/Over, failed with no cap), cancellation setting, cancelled-round setting, dealer rotation and round counter.
 - [ ] **E-10 End of game**
-  Fixed rounds and target score, multiple winners on ties.
+      Fixed rounds and target score, multiple winners on ties.
 - [ ] **E-11 PlayerView**
-  `getPlayerView(state, player)`: own hand, public info only, cards the player passed in a frisch. Test that no hidden card leaks.
+      `getPlayerView(state, player)`: own hand, public info only, cards the player passed in a frisch. Test that no hidden card leaks.
 - [ ] **E-12 Event log and replay**
-  Every action emits events; replaying seed + action log reproduces the same state.
+      Every action emits events; replaying seed + action log reproduces the same state.
 - [ ] **E-13 Property tests**
-  Invariants under random legal play: 52 cards conserved, hand sizes, 13 tricks, declarations never total 13, illegal actions rejected.
+      Invariants under random legal play: 52 cards conserved, hand sizes, 13 tricks, declarations never total 13, illegal actions rejected.
 - [ ] **E-14 RULES.md edge-case audit**
-  Checklist mapping every edge case in RULES.md to its test.
+      Checklist mapping every edge case in RULES.md to its test.
 
 ## Phase 3 — Simulation CLI
 
 - [ ] **M-01 Bot interface and random bot**
-  `Bot` interface that receives only a `PlayerView`; random bot choosing uniformly from legal actions.
+      `Bot` interface that receives only a `PlayerView`; random bot choosing uniformly from legal actions.
 - [ ] **M-02 Sim runner**
-  `sim --games N --seed S`: run bot-vs-bot games, print stats (avg score, frisch rate, cancel rate, game length).
-  Safety cap on consecutive redeals/cancelled rounds (sim only, not a rule); report when hit.
+      `sim --games N --seed S`: run bot-vs-bot games, print stats (avg score, frisch rate, cancel rate, game length).
+      Safety cap on consecutive redeals/cancelled rounds (sim only, not a rule); report when hit.
 - [ ] **M-03 Transcripts**
-  Print a readable transcript of one game from its seed; replay check against the event log.
+      Print a readable transcript of one game from its seed; replay check against the event log.
 - [ ] **M-04 Fuzz in CI**
-  Small sim run (e.g. 1,000 games) as part of CI to catch engine crashes.
+      Small sim run (e.g. 1,000 games) as part of CI to catch engine crashes.
 
 ## Phase 4 — Easy and Medium bots (outline)
 

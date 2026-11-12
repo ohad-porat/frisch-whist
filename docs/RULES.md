@@ -56,12 +56,12 @@ A frisch happens only when all four players passed in the auction, and always be
 3. Cards received in an earlier frisch may be passed on.
 4. The auction restarts with all players active, and the minimum bid increases by 1.
 
-| Auction | Minimum bid |
-| --- | --- |
-| Initial | 5 |
-| After frisch 1 | 6 |
-| After frisch 2 | 7 |
-| After frisch 3 | 8 |
+| Auction        | Minimum bid |
+| -------------- | ----------- |
+| Initial        | 5           |
+| After frisch 1 | 6           |
+| After frisch 2 | 7           |
+| After frisch 3 | 8           |
 
 If all players pass again after the last allowed frisch (3 by default, or 2 if configured), the cards are collected and **the same dealer redeals**. A redeal does not count as a round.
 
@@ -88,13 +88,13 @@ After the auction, every player commits to an exact number of tricks. The total 
 
 ## 5. Scoring
 
-| Outcome | Score | Example |
-| --- | --- | --- |
-| Made contract of 1–13 | tricks² + 10 | Declared 4, took 4: +26 |
-| Missed contract (over or under) | −10 per trick of difference | Declared 4, took 6: −20 |
-| Zero made, Under round | +50 | |
-| Zero made, Over round | +25 | |
-| Zero failed | −50, then +10 for each trick after the first | Took 1: −50. Took 3: −30. Took 7: +10 |
+| Outcome                         | Score                                        | Example                               |
+| ------------------------------- | -------------------------------------------- | ------------------------------------- |
+| Made contract of 1–13           | tricks² + 10                                 | Declared 4, took 4: +26               |
+| Missed contract (over or under) | −10 per trick of difference                  | Declared 4, took 6: −20               |
+| Zero made, Under round          | +50                                          |                                       |
+| Zero made, Over round           | +25                                          |                                       |
+| Zero failed                     | −50, then +10 for each trick after the first | Took 1: −50. Took 3: −30. Took 7: +10 |
 
 A failed zero has no cap: 6 tricks score 0, and 7 or more score positive (13 tricks: +70).
 
@@ -120,14 +120,14 @@ The player with the highest score wins. If several players share the highest sco
 
 ## House rules
 
-| Setting | Default | Alternatives |
-| --- | --- | --- |
-| Opening bidder | Player to the right of the dealer | Dealer |
-| Frisch direction | Right | Left; rotating (right, across, left) |
-| Frisches before redeal | 3 | 2 |
-| Minimum bid after frisch | +1 per frisch | Stays at 5 |
-| Cancel round when everyone fails | On | Off |
-| Cancelled round | Replayed by same dealer, not counted | Counted, dealer passes right |
+| Setting                          | Default                              | Alternatives                         |
+| -------------------------------- | ------------------------------------ | ------------------------------------ |
+| Opening bidder                   | Player to the right of the dealer    | Dealer                               |
+| Frisch direction                 | Right                                | Left; rotating (right, across, left) |
+| Frisches before redeal           | 3                                    | 2                                    |
+| Minimum bid after frisch         | +1 per frisch                        | Stays at 5                           |
+| Cancel round when everyone fails | On                                   | Off                                  |
+| Cancelled round                  | Replayed by same dealer, not counted | Counted, dealer passes right         |
 
 ## Edge cases (each must have a test)
 
