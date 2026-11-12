@@ -1,0 +1,61 @@
+# Israeli Whist
+
+[![CI](https://github.com/ohad-porat/frisch-whist/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ohad-porat/frisch-whist/actions/workflows/ci.yml)
+
+A mobile card game for iOS and Android implementing **Israeli Whist**.
+
+## About
+
+Four players, each playing for themselves, bid in an auction for the right to name the trump suit. If everyone passes, the players exchange cards in a **frisch** and bid again. Then every player commits to taking an _exact_ number of tricks, with the twist that the declarations may never add up to 13, so at least one player is bound to miss. Players gain points for hitting their contract exactly and lose points for missing it.
+
+The goal is a polished mobile app with bots at four levels, from rule-based Easy to a Monte Carlo Expert, built on a pure, fully tested rules engine.
+
+- Full rules: [`docs/RULES.md`](docs/RULES.md), the authoritative spec for the engine.
+- Roadmap: [`docs/PLAN.md`](docs/PLAN.md).
+
+## Status
+
+Phase 1 (repo setup) is done. The rules engine (Phase 2) is next. See [`docs/PLAN.md`](docs/PLAN.md) for the phases and tickets.
+
+## Repo layout
+
+```
+packages/engine   # rules, state machine, scoring, bots: no React, no platform deps
+packages/sim      # CLI: run thousands of bot-vs-bot games, print stats / transcripts
+apps/mobile       # (planned) Expo app: UI only, all game logic comes from engine
+apps/server       # (planned) online play, reusing the engine as-is
+docs/             # rules spec and work plan
+```
+
+## Tech stack
+
+- **Language:** TypeScript (strict), in a pnpm workspaces monorepo
+- **Tests:** Vitest, with fast-check for property-based tests
+- **Quality:** ESLint (typescript-eslint, type-aware rules), Prettier
+- **CI:** GitHub Actions: typecheck, lint and test on every PR
+- **App (planned):** Expo + React Native, with Reanimated and Gesture Handler for card animations, and multi-language support with full RTL
+
+## Getting started
+
+Requirements: Node.js 22.12 or newer (see [`.nvmrc`](.nvmrc)) and [corepack](https://nodejs.org/api/corepack.html). The repo pins its pnpm version in `package.json`, and corepack picks it up automatically.
+
+```bash
+corepack enable
+pnpm install
+```
+
+| Command          | What it does                                    |
+| ---------------- | ----------------------------------------------- |
+| `pnpm typecheck` | Type-checks all packages (`tsc -b`)             |
+| `pnpm lint`      | Runs ESLint and checks formatting with Prettier |
+| `pnpm test`      | Runs the test suites of all packages            |
+| `pnpm format`    | Formats all files with Prettier                 |
+
+## Engine principles
+
+- **Pure, functional core:** `applyAction(state, action) -> state` and `getLegalActions(state, player)`, with no hidden mutation.
+- **Deterministic:** all randomness goes through a seeded RNG, so any game can be replayed from its seed and action log.
+- **Information hiding:** players and bots only ever see a `PlayerView` with the information they are allowed to know.
+- **Language-agnostic:** no user-facing strings. Errors and events are codes plus data, translated by the app.
+- **Fast enough for simulation:** cards are integers 0–51 and hands are bitmasks, so bots can simulate thousands of games.
+- **Configurable rules:** house rules live in a `RulesConfig` whose defaults match the spec.
