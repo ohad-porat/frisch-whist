@@ -1,0 +1,13 @@
+{
+  "name": "@frisch-whist/engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Israeli Whist rules engine: state machine, scoring and bots",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

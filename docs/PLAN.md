@@ -14,7 +14,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 
 ## Phase 1 — Repo setup
 
-- [ ] **S-01 Workspace skeleton**
+- [x] **S-01 Workspace skeleton**
   pnpm workspaces, root `package.json` scripts (`typecheck`, `lint`, `test`), `.nvmrc`/`engines` for Node, empty `packages/engine` and `packages/sim`.
   Done: `pnpm install` and `pnpm typecheck` succeed on a clean clone.
 - [ ] **S-02 TypeScript config**
