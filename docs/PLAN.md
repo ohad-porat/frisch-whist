@@ -26,7 +26,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 - [x] **S-05 CI**
       GitHub Actions on PRs and `main`: install (cached), typecheck, lint, test.
       Done: a PR shows green checks.
-- [ ] **S-06 README stub**
+- [x] **S-06 README stub**
       Project description, repo layout, how to run checks. Full architecture docs come in Phase 7.
 
 Proposed dev dependencies: `typescript`, `vitest`, `fast-check`, `eslint`, `typescript-eslint`, `prettier`.
