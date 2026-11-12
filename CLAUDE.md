@@ -20,7 +20,7 @@ This is also a portfolio project: code quality, architecture, tests and docs mat
 
 - TypeScript (strict), pnpm workspaces monorepo
 - Engine and tools: pure TypeScript, Vitest, fast-check (property-based tests)
-- App: Expo + React Native (Reanimated + Gesture Handler for card animations), Hebrew + English with full RTL support
+- App: Expo + React Native (Reanimated + Gesture Handler for card animations), multi-language (starting with Hebrew + English, more later) with full RTL support; adding a language must not require code changes outside its translation file
 - CI: GitHub Actions (lint, typecheck, test). Builds and store releases: EAS
 - Later: Node server for online play, reusing the engine package as-is
 
@@ -39,6 +39,7 @@ docs/             # RULES.md, architecture notes
 - **Pure, functional core:** `applyAction(state, action) -> state`, `getLegalActions(state, player)`. No hidden mutation.
 - **Deterministic:** all randomness through a seeded RNG, so any game can be replayed from its seed + action log.
 - **Information hiding:** `getPlayerView(state, player)` returns only what that player may see. Bots and (later) clients receive only a PlayerView. Bots must never read hidden cards.
+- **Language-agnostic:** no user-facing strings in the engine. Errors and events use codes plus data; translation happens in the app.
 - **Fast enough for simulation:** cards as integers 0–51 (`suit * 13 + rank`, suits ordered clubs < diamonds < hearts < spades, rank 0 = 2 … 12 = Ace), hands as bitmasks, cheap state cloning.
 - **Event log:** every applied action emits events (used for animations, replays and future network sync).
 - **Configurable rules:** a `RulesConfig` object; defaults match RULES.md. Never hardcode a house-rule value outside the config.
@@ -56,14 +57,7 @@ Four levels. All bots act only on a PlayerView.
 
 ## Roadmap
 
-1. Repo setup (monorepo, TS strict, lint, Vitest, CI)
-2. Engine: types, state machine, scoring, RulesConfig, PlayerView — fully tested
-3. `sim` CLI with random bots to fuzz the engine
-4. Easy + Medium bots
-5. Mobile app: table, hand, auction/declaration UI, frisch card selection, scoreboard, he/en + RTL
-6. Hard + Expert bots, calibrated with `sim`
-7. Polish, EAS builds, store release, README with architecture docs
-8. Online play (private rooms first)
+`docs/PLAN.md` holds the phases, tickets and their status. Read it at the start of a session to see what is next, and tick tickets off there when they are done.
 
 ## Working agreement
 
@@ -71,4 +65,4 @@ Four levels. All bots act only on a PlayerView.
 - Write or update tests with every engine change; run typecheck + tests before saying a task is done.
 - Prefer clarity over cleverness, except in measured hot paths used by bot search.
 - Never commit or push without my explicit approval.
-- Work on a feature branch per roadmap step and open a PR; never commit directly to main.
+- Work on a feature branch per ticket in `docs/PLAN.md` and open a PR; never commit directly to main.
