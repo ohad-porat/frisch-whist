@@ -4,9 +4,6 @@
   "private": true,
   "description": "CLI for running bot-vs-bot Israeli Whist simulations",
   "type": "module",
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@frisch-whist/engine": "workspace:*"
   }

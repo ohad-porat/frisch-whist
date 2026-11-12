@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm -r --if-present run typecheck",
+    "typecheck": "tsc -b",
     "lint": "pnpm -r --if-present run lint",
     "test": "pnpm -r --if-present run test"
   },

@@ -17,7 +17,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 - [x] **S-01 Workspace skeleton**
   pnpm workspaces, root `package.json` scripts (`typecheck`, `lint`, `test`), `.nvmrc`/`engines` for Node, empty `packages/engine` and `packages/sim`.
   Done: `pnpm install` and `pnpm typecheck` succeed on a clean clone.
-- [ ] **S-02 TypeScript config**
+- [x] **S-02 TypeScript config**
   Shared `tsconfig.base.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; per-package configs extending it; project references.
 - [ ] **S-03 Lint and format**
   ESLint (typescript-eslint, flat config) + Prettier. Rule against importing platform/React code into `engine`.
