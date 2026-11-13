@@ -39,8 +39,8 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       Card as integer 0–51 (`suit * 13 + rank`), suit/rank helpers, hand bitmask operations (add, remove, has, count, iterate, by suit), parse/format for tests (`"AS"`, `"10H"`).
 - [x] **E-02 Seeded RNG and dealing**
       Small deterministic PRNG, Fisher–Yates shuffle, deal 13 cards to each player. Same seed → same deal.
-- [ ] **E-03 Configs**
-      `RulesConfig` (house rules, defaults per RULES.md) and `GameConfig` (end-of-game mode and value) with validation: custom rounds 1–100, custom target 10–1000, whole numbers only.
+- [x] **E-03 Configs**
+      `RulesConfig` (house rules, defaults per RULES.md) and `GameConfig` (end-of-game mode and value) with validation: custom rounds 1–20, custom target 50–500, whole numbers only.
 - [ ] **E-04 Core types**
       Game state, phases (`auction`, `frisch`, `declaration`, `play`, `roundEnd`, `gameOver`), actions, events. `createGame(config, seed)`, `applyAction`, `getLegalActions` signatures; seating helpers (`nextPlayer` = to the right).
       The engine is language-agnostic: no user-facing strings. Errors and events carry codes and data; the app translates them.
@@ -53,7 +53,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
 - [ ] **E-08 Trick play**
       Legal cards (follow suit), any lead including trump, trick winner with trump / No Trump, next leader, 13 tricks.
 - [ ] **E-09 Scoring and round end**
-      Contract scoring, zero scoring (Under/Over, failed with no cap), cancellation setting, cancelled-round setting, dealer rotation and round counter.
+      Contract scoring, zero scoring (Under/Over, failed with no cap), cancelled-round setting, dealer rotation and round counter.
 - [ ] **E-10 End of game**
       Fixed rounds and target score, multiple winners on ties.
 - [ ] **E-11 PlayerView**

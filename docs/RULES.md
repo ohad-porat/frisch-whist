@@ -111,8 +111,8 @@ If **no player** made their contract, the round is cancelled and nobody scores, 
 
 Chosen at the start of each game (a game setting, not a house rule):
 
-- **Fixed number of rounds:** 5, 10, or a custom number from 1 to 100. The game ends after the chosen number of counted rounds.
-- **Target score:** 50, 100, or a custom number from 10 to 1000. The game ends at the end of the round in which at least one player reaches the target.
+- **Fixed number of rounds:** 5, 10, or a custom number from 1 to 20. The game ends after the chosen number of counted rounds.
+- **Target score:** 50, 100, or a custom number from 50 to 500. The game ends at the end of the round in which at least one player reaches the target.
 
 Custom values must be whole numbers within the range above; anything else is rejected.
 
@@ -120,14 +120,13 @@ The player with the highest score wins. If several players share the highest sco
 
 ## House rules
 
-| Setting                          | Default                              | Alternatives                         |
-| -------------------------------- | ------------------------------------ | ------------------------------------ |
-| Opening bidder                   | Player to the right of the dealer    | Dealer                               |
-| Frisch direction                 | Right                                | Left; rotating (right, across, left) |
-| Frisches before redeal           | 3                                    | 2                                    |
-| Minimum bid after frisch         | +1 per frisch                        | Stays at 5                           |
-| Cancel round when everyone fails | On                                   | Off                                  |
-| Cancelled round                  | Replayed by same dealer, not counted | Counted, dealer passes right         |
+| Setting                  | Default                              | Alternatives                         |
+| ------------------------ | ------------------------------------ | ------------------------------------ |
+| Opening bidder           | Player to the right of the dealer    | Dealer                               |
+| Frisch direction         | Right                                | Left; rotating (right, across, left) |
+| Frisches before redeal   | 3                                    | 2                                    |
+| Minimum bid after frisch | +1 per frisch                        | Stays at 5                           |
+| Cancelled round          | Replayed by same dealer, not counted | Counted, dealer passes right         |
 
 ## Edge cases (each must have a test)
 
@@ -141,5 +140,5 @@ The player with the highest score wins. If several players share the highest sco
 - **Failed zero with many tricks:** score follows the formula with no cap (see Scoring).
 - **Rotating frisch direction:** frisches 1, 2 and 3 pass right, across and left; the rotation restarts after a redeal.
 - **Two frisches before redeal:** with the setting at 2, all-pass after the second frisch triggers a redeal by the same dealer.
-- **Custom end-of-game value out of range:** rejected (e.g. 0 rounds, 101 rounds, target 5).
+- **Custom end-of-game value out of range:** rejected (e.g. 0 rounds, 21 rounds, target 49, target 501).
 - **Tie at target score:** two players pass the target in the same round with equal scores; both win.
