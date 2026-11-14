@@ -41,8 +41,9 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       Small deterministic PRNG, Fisher–Yates shuffle, deal 13 cards to each player. Same seed → same deal.
 - [x] **E-03 Configs**
       `RulesConfig` (house rules, defaults per RULES.md) and `GameConfig` (end-of-game mode and value) with validation: custom rounds 1–20, custom target 50–500, whole numbers only.
-- [ ] **E-04 Core types**
-      Game state, phases (`auction`, `frisch`, `declaration`, `play`, `roundEnd`, `gameOver`), actions, events. `createGame(config, seed)`, `applyAction`, `getLegalActions` signatures; seating helpers (`nextPlayer` = to the right).
+- [x] **E-04 Core types**
+      Game state, phases (`auction`, `frisch`, `declaration`, `play`, `gameOver`), actions, events. `createGame(config, seed)`, `applyAction`, `getLegalActions` signatures; seating helpers (`nextPlayer` = to the right).
+      No separate round-end phase: the last trick scores the round and moves straight to the next deal or `gameOver`; the app shows the round summary from events.
       The engine is language-agnostic: no user-facing strings. Errors and events carry codes and data; the app translates them.
 - [ ] **E-05 Auction**
       Bid ordering (number, then suit up to No Trump), minimum bid, pass is final, end of auction, all-pass, opening bidder setting. Edge cases: first three pass, 13 No Trump.

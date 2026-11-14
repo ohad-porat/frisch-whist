@@ -1,9 +1,10 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { HAND_SIZE, PLAYER_COUNT, dealHands } from "./deal.js";
+import { HAND_SIZE, dealHands } from "./deal.js";
 import { EMPTY_HAND, FULL_DECK, countCards, formatHand, handToCards } from "./hand.js";
 import { createRng } from "./rng.js";
+import { PLAYER_COUNT } from "./seating.js";
 
 const anySeed = fc.integer({ min: Number.MIN_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER });
 
