@@ -1,0 +1,92 @@
+// Shared helpers for engine tests. Not exported from the package.
+import { expect } from "vitest";
+
+import type { Action, ActionResult } from "./actions.js";
+import type { Strain } from "./bid.js";
+import type { Card } from "./cards.js";
+import { type GameConfig, type RulesConfig, createGameConfig } from "./config.js";
+import type { GameEvent } from "./events.js";
+import { applyAction, createGame } from "./game.js";
+import { openingBidder } from "./round.js";
+import type { Player } from "./seating.js";
+import type { AuctionState, GameState, Phase } from "./state.js";
+
+export function testConfig(rules: Partial<RulesConfig> = {}): GameConfig {
+  const result = createGameConfig({ end: { type: "rounds", rounds: 10 }, rules });
+  if (!result.ok) {
+    throw new Error("invalid test config");
+  }
+  return result.config;
+}
+
+/** A fresh auction with dealer 0, so by default the speaking order is 1, 2, 3, 0. */
+export function auction(
+  rules: Partial<RulesConfig> = {},
+  overrides: Partial<AuctionState> = {},
+  seed = 1,
+): AuctionState {
+  const config = testConfig(rules);
+  const state = expectPhase(createGame(config, seed).state, "auction");
+  return { ...state, dealer: 0, toAct: openingBidder(config.rules, 0), ...overrides };
+}
+
+export const pass = (player: Player): Action => ({ type: "pass", player });
+
+export const bid = (player: Player, tricks: number, strain: Strain): Action => ({
+  type: "bid",
+  player,
+  bid: { tricks, strain },
+});
+
+export const frisch = (player: Player, cards: readonly Card[]): Action => ({
+  type: "frisch",
+  player,
+  cards,
+});
+
+/** Everyone passes, starting with the opening bidder when the dealer is 0. */
+export const allPass: readonly Action[] = [pass(1), pass(2), pass(3), pass(0)];
+
+/** Applies actions in order, failing the test on the first rejected one. */
+export function run(
+  state: GameState,
+  actions: readonly Action[],
+): { state: GameState; events: GameEvent[] } {
+  let current = state;
+  const events: GameEvent[] = [];
+  for (const action of actions) {
+    const result = applyAction(current, action);
+    if (!result.ok) {
+      throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(result.error)}`);
+    }
+    current = result.state;
+    events.push(...result.events);
+  }
+  return { state: current, events };
+}
+
+export function expectIllegal(result: ActionResult, reason: string): void {
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error.code).toBe("ILLEGAL_ACTION");
+    expect(result.error.data).toEqual(expect.objectContaining({ reason }));
+  }
+}
+
+export function expectRejected(result: ActionResult, code: string): void {
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error.code).toBe(code);
+  }
+}
+
+/** Narrows the state to one phase, failing the test otherwise. */
+export function expectPhase<P extends Phase>(
+  state: GameState,
+  phase: P,
+): Extract<GameState, { phase: P }> {
+  if (state.phase !== phase) {
+    throw new Error(`expected phase ${phase}, got ${state.phase}`);
+  }
+  return state as Extract<GameState, { phase: P }>;
+}

@@ -2,6 +2,7 @@ import type { Bid } from "./bid.js";
 import type { Card } from "./cards.js";
 import type { GameConfig } from "./config.js";
 import type { Hands } from "./deal.js";
+import type { FrischPassDirection } from "./events.js";
 import type { RngState } from "./rng.js";
 import type { PerPlayer, Player } from "./seating.js";
 
@@ -27,6 +28,12 @@ export interface Contract {
   readonly bid: Bid;
 }
 
+/** One completed frisch: where the cards went and which 3 cards each player passed. */
+export interface FrischRecord {
+  readonly direction: FrischPassDirection;
+  readonly passed: PerPlayer<readonly Card[]>;
+}
+
 /** Data shared by every phase. */
 export interface GameBase {
   readonly config: GameConfig;
@@ -36,6 +43,12 @@ export interface GameBase {
   readonly roundsPlayed: number;
   readonly scores: PerPlayer<number>;
   readonly hands: Hands;
+  /**
+   * Frisches completed in the current deal, oldest first; reset on every deal.
+   * Holds every player's passed cards, so it is hidden information: each
+   * player's view shows only the cards they passed themselves.
+   */
+  readonly frisches: readonly FrischRecord[];
 }
 
 /**

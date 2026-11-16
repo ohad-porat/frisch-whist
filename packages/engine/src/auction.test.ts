@@ -1,74 +1,25 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import type { Action, ActionResult } from "./actions.js";
-import { type Bid, NO_TRUMP, type Strain, isHigherBid } from "./bid.js";
+import type { Action } from "./actions.js";
+import { type Bid, NO_TRUMP, isHigherBid } from "./bid.js";
 import { Suit } from "./cards.js";
-import { type RulesConfig, createGameConfig } from "./config.js";
-import type { GameEvent } from "./events.js";
-import { applyAction, createGame, getLegalActions } from "./game.js";
-import { openingBidder } from "./round.js";
-import type { Player } from "./seating.js";
-import type { AuctionState, GameState } from "./state.js";
+import { applyAction, getLegalActions } from "./game.js";
+import type { GameState } from "./state.js";
+import {
+  allPass,
+  auction,
+  bid,
+  expectIllegal,
+  expectPhase,
+  expectRejected,
+  pass,
+  run,
+} from "./test-utils.js";
 
 const { Clubs, Diamonds, Hearts, Spades } = Suit;
 
-/** A fresh auction with dealer 0, so by default the speaking order is 1, 2, 3, 0. */
-function auction(
-  rules: Partial<RulesConfig> = {},
-  overrides: Partial<AuctionState> = {},
-  seed = 1,
-): AuctionState {
-  const result = createGameConfig({ end: { type: "rounds", rounds: 10 }, rules });
-  if (!result.ok) {
-    throw new Error("invalid test config");
-  }
-  const { state } = createGame(result.config, seed);
-  if (state.phase !== "auction") {
-    throw new Error("expected an auction");
-  }
-  return { ...state, dealer: 0, toAct: openingBidder(result.config.rules, 0), ...overrides };
-}
-
-const pass = (player: Player): Action => ({ type: "pass", player });
-const bid = (player: Player, tricks: number, strain: Strain): Action => ({
-  type: "bid",
-  player,
-  bid: { tricks, strain },
-});
-
-/** Applies actions in order, failing the test on the first rejected one. */
-function run(
-  state: GameState,
-  actions: readonly Action[],
-): { state: GameState; events: GameEvent[] } {
-  let current = state;
-  const events: GameEvent[] = [];
-  for (const action of actions) {
-    const result = applyAction(current, action);
-    if (!result.ok) {
-      throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(result.error)}`);
-    }
-    current = result.state;
-    events.push(...result.events);
-  }
-  return { state: current, events };
-}
-
-function expectIllegal(result: ActionResult, reason: string): void {
-  expect(result.ok).toBe(false);
-  if (!result.ok) {
-    expect(result.error.code).toBe("ILLEGAL_ACTION");
-    expect(result.error.data).toEqual(expect.objectContaining({ reason }));
-  }
-}
-
-function asAuction(state: GameState): AuctionState {
-  if (state.phase !== "auction") {
-    throw new Error(`expected auction, got ${state.phase}`);
-  }
-  return state;
-}
+const asAuction = (state: GameState) => expectPhase(state, "auction");
 
 describe("auction: turn order", () => {
   it("passes the turn to the right, with the dealer speaking last", () => {
@@ -102,11 +53,7 @@ describe("auction: turn order", () => {
       bid(3, 5, Diamonds),
       bid(0, 5, Hearts),
     ]);
-    const result = applyAction(state, bid(1, 6, Clubs));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe("NOT_YOUR_TURN");
-    }
+    expectRejected(applyAction(state, bid(1, 6, Clubs)), "NOT_YOUR_TURN");
   });
 });
 
@@ -217,7 +164,7 @@ describe("auction: winning", () => {
 
 describe("auction: all pass", () => {
   it("starts the first frisch when everyone passes", () => {
-    const { state, events } = run(auction(), [pass(1), pass(2), pass(3), pass(0)]);
+    const { state, events } = run(auction(), allPass);
     expect(state).toEqual(
       expect.objectContaining({
         phase: "frisch",
@@ -230,13 +177,13 @@ describe("auction: all pass", () => {
 
   it("reports the rotating direction for later frisches", () => {
     const start = auction({ frischDirection: "rotating" }, { frischCount: 1 });
-    const { events } = run(start, [pass(1), pass(2), pass(3), pass(0)]);
+    const { events } = run(start, allPass);
     expect(events.at(-1)).toEqual({ type: "frischStarted", frischCount: 2, direction: "across" });
   });
 
   it("has the same dealer redeal after the third frisch by default", () => {
     const start = auction({}, { frischCount: 3, roundsPlayed: 4 });
-    const { state, events } = run(start, [pass(1), pass(2), pass(3), pass(0)]);
+    const { state, events } = run(start, allPass);
     const redealt = asAuction(state);
     expect(redealt.dealer).toBe(0);
     expect(redealt.frischCount).toBe(0);
@@ -249,7 +196,6 @@ describe("auction: all pass", () => {
 
   // RULES.md edge case: with the setting at 2, all-pass after the second frisch redeals.
   it("redeals after the second frisch when only two are allowed", () => {
-    const allPass = [pass(1), pass(2), pass(3), pass(0)];
     const twoFrisches = { frischesBeforeRedeal: 2 as const };
     expect(run(auction(twoFrisches, { frischCount: 1 }), allPass).state.phase).toBe("frisch");
     const { state, events } = run(auction(twoFrisches, { frischCount: 2 }), allPass);
