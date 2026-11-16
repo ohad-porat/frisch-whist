@@ -7,7 +7,7 @@ This document is the source of truth for the game engine. Default values below a
 - 4 players, each playing for themselves.
 - Standard 52-card deck, no jokers. Each player receives 13 cards per round.
 - Card rank: Ace (high) down to 2.
-- Suit rank in the auction, low to high: **Clubs < Diamonds < Hearts < Spades < No Trump**.
+- Suit rank in the auction, low to high: **No Trump < Clubs < Diamonds < Hearts < Spades**.
 - Direction: turns and the dealer role pass **to the right**. Frisch cards also pass to the right by default (see [House rules](#house-rules)).
 - The first dealer of a game is chosen at random (through the game's seeded RNG).
 
@@ -40,10 +40,10 @@ flowchart TD
 The auction winner chooses the trump suit and commits to exactly the number of tricks they bid.
 
 - **Opening bidder:** the player to the right of the dealer (configurable: the dealer).
-- **A bid** is a number of tricks plus a suit (or No Trump). A higher bid is a higher number, or the same number in a higher suit.
-- **Minimum bid:** 5, plus 1 for each frisch already played this round. **Maximum:** 13 No Trump.
+- **A bid** is a number of tricks plus a suit (or No Trump). A higher bid is a higher number, or the same number in a higher suit (No Trump is the lowest).
+- **Minimum bid:** 5, plus 1 for each frisch already played this round. **Maximum:** 13 Spades.
 - **Pass is final:** a player who passes is out of the auction until the next frisch.
-- **End of auction:** when exactly one active player remains and that player has bid, they win the auction.
+- **End of auction:** when exactly one active player remains and that player has bid, they win the auction. A bid of 13 Spades cannot be outbid, so it wins the auction immediately.
 - **All pass:** if all four players pass without any bid, a frisch takes place.
 - **Dealer advantage:** with the default opening order, the dealer speaks last and sees every other bid first. If the first three players pass, the dealer may bid and wins immediately.
 
@@ -131,7 +131,7 @@ The player with the highest score wins. If several players share the highest sco
 ## Edge cases (each must have a test)
 
 - **First three pass:** the fourth player bids and immediately wins the auction at that bid.
-- **13 No Trump:** the highest possible bid; nobody can outbid it.
+- **13 Spades:** the highest possible bid; nobody can outbid it, so the auction ends immediately.
 - **Last declarer:** blocked only from the value that makes the total 13. If the others already total 13, they may not declare 0. If the others already exceed 13, any value is allowed.
 - **Leading trump:** the leader may lead a trump on any trick, including the first, even if no trump has been played yet.
 - **Everyone fails, including a zero bid:** the round is cancelled.
