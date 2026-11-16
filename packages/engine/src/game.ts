@@ -1,18 +1,12 @@
-import { ACTION_PHASE, type Action } from "./actions.js";
+import { ACTION_PHASE, type Action, type ActionError, type ActionResult } from "./actions.js";
+import { applyAuctionAction, getAuctionActions } from "./auction.js";
 import type { GameConfig } from "./config.js";
-import { dealHands } from "./deal.js";
 import { EngineError } from "./errors.js";
 import type { GameEvent } from "./events.js";
 import { createRng, nextInt } from "./rng.js";
-import {
-  PLAYERS,
-  PLAYER_COUNT,
-  type Player,
-  isPlayer,
-  perPlayer,
-  playerToRight,
-} from "./seating.js";
-import type { AuctionState, GameBase, GameState } from "./state.js";
+import { startDeal } from "./round.js";
+import { PLAYERS, PLAYER_COUNT, type Player, isPlayer } from "./seating.js";
+import type { GameState } from "./state.js";
 
 /**
  * Engine entry points: start a game, list legal moves, apply a move.
@@ -27,17 +21,6 @@ export interface GameStart {
   readonly events: readonly GameEvent[];
 }
 
-export type ActionErrorCode = "GAME_OVER" | "WRONG_PHASE" | "NOT_YOUR_TURN" | "ILLEGAL_ACTION";
-
-export interface ActionError {
-  readonly code: ActionErrorCode;
-  readonly data: Readonly<Record<string, unknown>>;
-}
-
-export type ActionResult =
-  | { readonly ok: true; readonly state: GameState; readonly events: readonly GameEvent[] }
-  | { readonly ok: false; readonly error: ActionError };
-
 /**
  * Starts a game: picks the first dealer at random (through the seeded RNG),
  * deals, and opens the auction. `config` should come from `createGameConfig`.
@@ -45,14 +28,10 @@ export type ActionResult =
  */
 export function createGame(config: GameConfig, seed: number): GameStart {
   const { value: dealer, rng } = nextInt(createRng(seed), PLAYER_COUNT);
-  const base: Omit<GameBase, "hands"> = {
-    config,
-    rng,
-    dealer: dealer as Player,
-    roundsPlayed: 0,
-    scores: [0, 0, 0, 0],
-  };
-  return startDeal(base, false);
+  return startDeal(
+    { config, rng, dealer: dealer as Player, roundsPlayed: 0, scores: [0, 0, 0, 0] },
+    false,
+  );
 }
 
 /** Players whose input the game is waiting for (several at once during a frisch). */
@@ -74,7 +53,12 @@ export function getLegalActions(state: GameState, player: Player): readonly Acti
   if (!getActivePlayers(state).includes(player)) {
     return [];
   }
-  throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase });
+  switch (state.phase) {
+    case "auction":
+      return getAuctionActions(state);
+    default:
+      throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase });
+  }
 }
 
 /**
@@ -85,6 +69,10 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   const error = checkAction(state, action);
   if (error !== null) {
     return { ok: false, error };
+  }
+  // checkAction guarantees the action type belongs to the current phase.
+  if (state.phase === "auction" && (action.type === "bid" || action.type === "pass")) {
+    return applyAuctionAction(state, action);
   }
   throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase, action: action.type });
 }
@@ -113,24 +101,4 @@ function checkAction(state: GameState, action: Action): ActionError | null {
     return { code: "NOT_YOUR_TURN", data: { player: action.player } };
   }
   return null;
-}
-
-/** Deals new hands and opens the auction with no frisches played yet. */
-function startDeal(base: Omit<GameBase, "hands">, redeal: boolean): GameStart {
-  const { hands, rng } = dealHands(base.rng);
-  const state: AuctionState = {
-    ...base,
-    rng,
-    hands,
-    phase: "auction",
-    frischCount: 0,
-    toAct: openingBidder(base.config, base.dealer),
-    highestBid: null,
-    passed: perPlayer(() => false),
-  };
-  return { state, events: [{ type: "dealt", dealer: base.dealer, redeal }] };
-}
-
-function openingBidder(config: GameConfig, dealer: Player): Player {
-  return config.rules.openingBidder === "dealer" ? dealer : playerToRight(dealer);
 }

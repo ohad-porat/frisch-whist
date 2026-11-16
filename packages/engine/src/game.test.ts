@@ -1,17 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import type { Action } from "./actions.js";
+import type { Action, ActionResult } from "./actions.js";
 import { NO_TRUMP } from "./bid.js";
 import { type GameConfig, type RulesConfig, createGameConfig } from "./config.js";
 import { HAND_SIZE } from "./deal.js";
-import {
-  type ActionResult,
-  applyAction,
-  createGame,
-  getActivePlayers,
-  getLegalActions,
-} from "./game.js";
+import { applyAction, createGame, getActivePlayers, getLegalActions } from "./game.js";
 import { FULL_DECK, countCards } from "./hand.js";
 import { PLAYERS, type Player, playerToRight } from "./seating.js";
 import type { AuctionState, FrischState, GameState } from "./state.js";

@@ -1,4 +1,5 @@
 export * from "./actions.js";
+export * from "./auction.js";
 export * from "./bid.js";
 export * from "./cards.js";
 export * from "./config.js";
@@ -8,5 +9,6 @@ export * from "./events.js";
 export * from "./game.js";
 export * from "./hand.js";
 export * from "./rng.js";
+export * from "./round.js";
 export * from "./seating.js";
 export * from "./state.js";

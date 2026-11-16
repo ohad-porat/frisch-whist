@@ -1,6 +1,7 @@
 import type { Bid } from "./bid.js";
 import type { Card } from "./cards.js";
-import type { Phase } from "./state.js";
+import type { GameEvent } from "./events.js";
+import type { GameState, Phase } from "./state.js";
 import type { Player } from "./seating.js";
 
 /** Moves a player can make. Every action names the player making it. */
@@ -47,3 +48,25 @@ export const ACTION_PHASE = {
   declare: "declaration",
   play: "play",
 } as const satisfies Record<ActionType, Phase>;
+
+// --- Results --------------------------------------------------------------
+
+export type ActionErrorCode = "GAME_OVER" | "WRONG_PHASE" | "NOT_YOUR_TURN" | "ILLEGAL_ACTION";
+
+/** Why an action was rejected. `ILLEGAL_ACTION` carries a `reason` code in `data`. */
+export interface ActionError {
+  readonly code: ActionErrorCode;
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
+export type ActionResult =
+  | { readonly ok: true; readonly state: GameState; readonly events: readonly GameEvent[] }
+  | { readonly ok: false; readonly error: ActionError };
+
+/** Shorthand for rejecting an action that breaks a phase rule. */
+export function illegal(
+  reason: string,
+  data: Readonly<Record<string, unknown>> = {},
+): ActionResult {
+  return { ok: false, error: { code: "ILLEGAL_ACTION", data: { reason, ...data } } };
+}
