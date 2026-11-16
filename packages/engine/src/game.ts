@@ -2,6 +2,7 @@ import { ACTION_PHASE, type Action, type ActionError, type ActionResult } from "
 import { applyAuctionAction, getAuctionActions } from "./auction.js";
 import type { GameConfig } from "./config.js";
 import { EngineError } from "./errors.js";
+import { applyFrischAction, getFrischActions } from "./frisch.js";
 import type { GameEvent } from "./events.js";
 import { createRng, nextInt } from "./rng.js";
 import { startDeal } from "./round.js";
@@ -56,6 +57,8 @@ export function getLegalActions(state: GameState, player: Player): readonly Acti
   switch (state.phase) {
     case "auction":
       return getAuctionActions(state);
+    case "frisch":
+      return getFrischActions(state, player);
     default:
       throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase });
   }
@@ -73,6 +76,9 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   // checkAction guarantees the action type belongs to the current phase.
   if (state.phase === "auction" && (action.type === "bid" || action.type === "pass")) {
     return applyAuctionAction(state, action);
+  }
+  if (state.phase === "frisch" && action.type === "frisch") {
+    return applyFrischAction(state, action);
   }
   throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase, action: action.type });
 }

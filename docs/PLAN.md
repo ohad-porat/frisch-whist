@@ -47,7 +47,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       The engine is language-agnostic: no user-facing strings. Errors and events carry codes and data; the app translates them.
 - [x] **E-05 Auction**
       Bid ordering (number, then strain from No Trump up to Spades), minimum bid and its increase setting, pass is final, end of auction, opening bidder setting. All-pass starts a frisch, or after the last allowed frisch (3 or 2) the same dealer redeals. Edge cases: first three pass, 13 Spades.
-- [ ] **E-06 Frisch**
+- [x] **E-06 Frisch**
       Simultaneous selection of exactly 3 cards (order-independent), directions (right / left / rotating right-across-left), passing the cards and restarting the auction.
 - [ ] **E-07 Declarations**
       Order from the auction winner's right, winner fixed at their bid, last-declarer restriction, Over/Under. Edge cases: others total 13 / exceed 13.

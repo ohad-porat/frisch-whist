@@ -7,7 +7,7 @@ import type { AuctionState, GameBase, GameState } from "./state.js";
 /** Round flow shared by several phases: dealing, turn order, frisch direction. */
 
 /** Everything a new deal keeps from the previous state. */
-export type DealBase = Omit<GameBase, "hands">;
+export type DealBase = Omit<GameBase, "hands" | "frisches">;
 
 export interface DealResult {
   readonly state: AuctionState;
@@ -16,8 +16,8 @@ export interface DealResult {
 
 /** The fields every phase shares, without the phase-specific ones. */
 export function baseOf(state: GameState): GameBase {
-  const { config, rng, dealer, roundsPlayed, scores, hands } = state;
-  return { config, rng, dealer, roundsPlayed, scores, hands };
+  const { config, rng, dealer, roundsPlayed, scores, hands, frisches } = state;
+  return { config, rng, dealer, roundsPlayed, scores, hands, frisches };
 }
 
 /**
@@ -33,6 +33,7 @@ export function startDeal(base: DealBase, redeal: boolean): DealResult {
     scores: base.scores,
     rng,
     hands,
+    frisches: [],
     phase: "auction",
     frischCount: 0,
     toAct: openingBidder(base.config.rules, base.dealer),
