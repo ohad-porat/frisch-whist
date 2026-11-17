@@ -1,6 +1,7 @@
 import { ACTION_PHASE, type Action, type ActionError, type ActionResult } from "./actions.js";
 import { applyAuctionAction, getAuctionActions } from "./auction.js";
 import type { GameConfig } from "./config.js";
+import { applyDeclarationAction, getDeclarationActions } from "./declaration.js";
 import { EngineError } from "./errors.js";
 import { applyFrischAction, getFrischActions } from "./frisch.js";
 import type { GameEvent } from "./events.js";
@@ -59,6 +60,8 @@ export function getLegalActions(state: GameState, player: Player): readonly Acti
       return getAuctionActions(state);
     case "frisch":
       return getFrischActions(state, player);
+    case "declaration":
+      return getDeclarationActions(state);
     default:
       throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase });
   }
@@ -79,6 +82,9 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   }
   if (state.phase === "frisch" && action.type === "frisch") {
     return applyFrischAction(state, action);
+  }
+  if (state.phase === "declaration" && action.type === "declare") {
+    return applyDeclarationAction(state, action);
   }
   throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase, action: action.type });
 }
