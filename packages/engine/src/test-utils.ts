@@ -9,7 +9,7 @@ import type { GameEvent } from "./events.js";
 import { applyAction, createGame } from "./game.js";
 import { openingBidder } from "./round.js";
 import type { Player } from "./seating.js";
-import type { AuctionState, GameState, Phase } from "./state.js";
+import type { AuctionState, DeclarationState, GameState, Phase } from "./state.js";
 
 export function testConfig(rules: Partial<RulesConfig> = {}): GameConfig {
   const result = createGameConfig({ end: { type: "rounds", rounds: 10 }, rules });
@@ -42,6 +42,12 @@ export const frisch = (player: Player, cards: readonly Card[]): Action => ({
   type: "frisch",
   player,
   cards,
+});
+
+export const declare = (player: Player, tricks: number): Action => ({
+  type: "declare",
+  player,
+  tricks,
 });
 
 /** Everyone passes, starting with the opening bidder when the dealer is 0. */
@@ -89,4 +95,26 @@ export function expectPhase<P extends Phase>(
     throw new Error(`expected phase ${phase}, got ${state.phase}`);
   }
   return state as Extract<GameState, { phase: P }>;
+}
+
+/**
+ * The declaration phase after `winner` (dealer 0) won the auction with a
+ * single bid while everyone else passed.
+ */
+export function declaration(
+  winner: Player,
+  tricks: number,
+  strain: Strain,
+  rules: Partial<RulesConfig> = {},
+  seed = 1,
+): DeclarationState {
+  let state: GameState = auction(rules, {}, seed);
+  // Stops as soon as the auction ends: the dealer after three passes, or 13 spades, win at once.
+  for (const player of [1, 2, 3, 0] as const) {
+    if (state.phase !== "auction") {
+      break;
+    }
+    state = run(state, [player === winner ? bid(player, tricks, strain) : pass(player)]).state;
+  }
+  return expectPhase(state, "declaration");
 }

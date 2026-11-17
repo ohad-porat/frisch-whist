@@ -14,6 +14,9 @@ import type { Contract } from "./state.js";
 
 export type FrischPassDirection = "right" | "across" | "left";
 
+/** Whether the declarations total more than 13 ("over") or fewer ("under"); never exactly 13. */
+export type RoundType = "over" | "under";
+
 export type GameEvent =
   /** New cards were dealt. `redeal`: same dealer again, not a new round. */
   | { readonly type: "dealt"; readonly dealer: Player; readonly redeal: boolean }
@@ -35,7 +38,7 @@ export type GameEvent =
   | {
       readonly type: "declarationsCompleted";
       readonly total: number;
-      readonly roundType: "over" | "under";
+      readonly roundType: RoundType;
     }
   | { readonly type: "cardPlayed"; readonly player: Player; readonly card: Card }
   | { readonly type: "trickWon"; readonly player: Player; readonly trickNumber: number }

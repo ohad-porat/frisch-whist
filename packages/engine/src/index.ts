@@ -4,6 +4,7 @@ export * from "./bid.js";
 export * from "./cards.js";
 export * from "./config.js";
 export * from "./deal.js";
+export * from "./declaration.js";
 export * from "./errors.js";
 export * from "./events.js";
 export * from "./frisch.js";
