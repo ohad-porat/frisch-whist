@@ -51,7 +51,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       Simultaneous selection of exactly 3 cards (order-independent), directions (right / left / rotating right-across-left), passing the cards and restarting the auction.
 - [x] **E-07 Declarations**
       Order from the auction winner's right, winner fixed at their bid, last-declarer restriction, Over/Under. Edge cases: others total 13 / exceed 13.
-- [ ] **E-08 Trick play**
+- [x] **E-08 Trick play**
       Legal cards (follow suit), any lead including trump, trick winner with trump / No Trump, next leader, 13 tricks.
 - [ ] **E-09 Scoring and round end**
       Contract scoring, zero scoring (Under/Over, failed with no cap), cancelled-round setting, dealer rotation and round counter.

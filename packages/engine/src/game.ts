@@ -4,6 +4,7 @@ import type { GameConfig } from "./config.js";
 import { applyDeclarationAction, getDeclarationActions } from "./declaration.js";
 import { EngineError } from "./errors.js";
 import { applyFrischAction, getFrischActions } from "./frisch.js";
+import { applyPlayAction, getPlayActions } from "./play.js";
 import type { GameEvent } from "./events.js";
 import { createRng, nextInt } from "./rng.js";
 import { startDeal } from "./round.js";
@@ -62,6 +63,8 @@ export function getLegalActions(state: GameState, player: Player): readonly Acti
       return getFrischActions(state, player);
     case "declaration":
       return getDeclarationActions(state);
+    case "play":
+      return getPlayActions(state);
     default:
       throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase });
   }
@@ -85,6 +88,9 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   }
   if (state.phase === "declaration" && action.type === "declare") {
     return applyDeclarationAction(state, action);
+  }
+  if (state.phase === "play" && action.type === "play") {
+    return applyPlayAction(state, action);
   }
   throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase, action: action.type });
 }

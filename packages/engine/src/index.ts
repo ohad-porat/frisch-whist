@@ -10,6 +10,7 @@ export * from "./events.js";
 export * from "./frisch.js";
 export * from "./game.js";
 export * from "./hand.js";
+export * from "./play.js";
 export * from "./rng.js";
 export * from "./round.js";
 export * from "./seating.js";
