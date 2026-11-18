@@ -3,13 +3,13 @@ import { expect } from "vitest";
 
 import type { Action, ActionResult } from "./actions.js";
 import type { Strain } from "./bid.js";
-import type { Card } from "./cards.js";
+import { type Card, parseCard } from "./cards.js";
 import { type GameConfig, type RulesConfig, createGameConfig } from "./config.js";
 import type { GameEvent } from "./events.js";
-import { applyAction, createGame } from "./game.js";
+import { applyAction, createGame, getLegalActions } from "./game.js";
 import { openingBidder } from "./round.js";
 import type { Player } from "./seating.js";
-import type { AuctionState, DeclarationState, GameState, Phase } from "./state.js";
+import type { AuctionState, DeclarationState, GameState, Phase, PlayState } from "./state.js";
 
 export function testConfig(rules: Partial<RulesConfig> = {}): GameConfig {
   const result = createGameConfig({ end: { type: "rounds", rounds: 10 }, rules });
@@ -48,6 +48,13 @@ export const declare = (player: Player, tricks: number): Action => ({
   type: "declare",
   player,
   tricks,
+});
+
+/** Plays a card written as text, e.g. `playCard(1, "AS")`. */
+export const playCard = (player: Player, card: string): Action => ({
+  type: "play",
+  player,
+  card: parseCard(card),
 });
 
 /** Everyone passes, starting with the opening bidder when the dealer is 0. */
@@ -117,4 +124,26 @@ export function declaration(
     state = run(state, [player === winner ? bid(player, tricks, strain) : pass(player)]).state;
   }
   return expectPhase(state, "declaration");
+}
+
+/**
+ * Trick play after `winner` (dealer 0) won the auction with a single bid and
+ * everyone else declared the lowest value allowed.
+ */
+export function trickPlay(
+  winner: Player,
+  tricks: number,
+  strain: Strain,
+  rules: Partial<RulesConfig> = {},
+  seed = 1,
+): PlayState {
+  let state: GameState = declaration(winner, tricks, strain, rules, seed);
+  while (state.phase === "declaration") {
+    const [lowest] = getLegalActions(state, state.toAct);
+    if (lowest === undefined) {
+      throw new Error("no legal declaration");
+    }
+    state = run(state, [lowest]).state;
+  }
+  return expectPhase(state, "play");
 }
