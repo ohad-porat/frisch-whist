@@ -17,3 +17,4 @@ export * from "./round.js";
 export * from "./scoring.js";
 export * from "./seating.js";
 export * from "./state.js";
+export * from "./view.js";

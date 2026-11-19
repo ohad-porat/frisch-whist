@@ -57,7 +57,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       Contract scoring, zero scoring (Under/Over, failed with no cap), cancelled-round setting, dealer rotation and round counter.
 - [x] **E-10 End of game**
       Fixed rounds and target score, multiple winners on ties.
-- [ ] **E-11 PlayerView**
+- [x] **E-11 PlayerView**
       `getPlayerView(state, player)`: own hand, public info only, cards the player passed in a frisch. Test that no hidden card leaks.
 - [ ] **E-12 Event log and replay**
       Every action emits events; replaying seed + action log reproduces the same state.
