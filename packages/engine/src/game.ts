@@ -14,9 +14,8 @@ import type { GameState } from "./state.js";
 /**
  * Engine entry points: start a game, list legal moves, apply a move.
  *
- * Phase logic lands ticket by ticket (auction E-05, frisch E-06, declarations
- * E-07, play E-08, scoring E-09, end of game E-10). Until a phase is
- * implemented, its branch throws `EngineError("NOT_IMPLEMENTED")`.
+ * Each phase's rules live in its own module (auction, frisch, declaration,
+ * play); scoring and the end of game run when the last trick completes.
  */
 
 export interface GameStart {
@@ -65,8 +64,8 @@ export function getLegalActions(state: GameState, player: Player): readonly Acti
       return getDeclarationActions(state);
     case "play":
       return getPlayActions(state);
-    default:
-      throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase });
+    case "gameOver":
+      return [];
   }
 }
 
@@ -92,7 +91,8 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   if (state.phase === "play" && action.type === "play") {
     return applyPlayAction(state, action);
   }
-  throw new EngineError("NOT_IMPLEMENTED", { phase: state.phase, action: action.type });
+  // Unreachable: checkAction already matched the action type to the phase.
+  throw new EngineError("UNREACHABLE", { phase: state.phase, action: action.type });
 }
 
 /** Checks shared by every phase: game not over, right phase, player's turn. */

@@ -3,15 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import { NO_TRUMP, type Strain } from "./bid.js";
 import { type Card, Suit } from "./cards.js";
-import type { RulesConfig } from "./config.js";
 import { roundTypeOf } from "./declaration.js";
 import type { GameEvent } from "./events.js";
-import { handToCards, parseHand } from "./hand.js";
+import { handToCards } from "./hand.js";
 import { legalCards } from "./play.js";
 import { contractScore, madeContract } from "./scoring.js";
-import { PLAYERS, type PerPlayer, type Player, perPlayer } from "./seating.js";
-import type { GameState, PlayState } from "./state.js";
-import { expectPhase, playCard, run, trickPlay } from "./test-utils.js";
+import { PLAYERS } from "./seating.js";
+import type { GameState } from "./state.js";
+import { expectPhase, finishRound, run, trickPlay } from "./test-utils.js";
 
 const { Clubs, Hearts } = Suit;
 
@@ -53,38 +52,14 @@ describe("scoring: contract score", () => {
   });
 });
 
-/**
- * Plays the 13th trick of a round. Dealer 0, scores [10, 20, 30, 40] and 4
- * rounds played so far. Player 0 leads clubs and `lastWinner` holds the ace.
- */
-function finishRound(
-  declarations: PerPlayer<number>,
-  tricksWonBefore: PerPlayer<number>,
-  lastWinner: Player,
-  rules: Partial<RulesConfig> = {},
-): { state: GameState; events: GameEvent[] } {
-  const low = ["2C", "3C", "4C"];
-  const cards = perPlayer((p) => (p === lastWinner ? "AC" : (low.shift() ?? "")));
-  const start: PlayState = {
-    ...trickPlay(1, 5, NO_TRUMP, rules),
-    roundsPlayed: 4,
-    scores: [10, 20, 30, 40],
-    declarations,
-    tricksWon: tricksWonBefore,
-    hands: perPlayer((p) => parseHand(cards[p])),
-    trick: { leader: 0, cards: [] },
-    toAct: 0,
-  };
-  return run(
-    start,
-    PLAYERS.map((p) => playCard(p, cards[p])),
-  );
-}
-
 describe("scoring: round end", () => {
   it("scores the round, passes the deal right and counts the round", () => {
     // Declarations total 11 (Under). Player 0 wins the last trick.
-    const { state, events } = finishRound([2, 5, 3, 1], [2, 5, 3, 2], 0);
+    const { state, events } = finishRound({
+      declarations: [2, 5, 3, 1],
+      tricksWonBefore: [2, 5, 3, 2],
+      lastWinner: 0,
+    });
     const scoreChanges = [-10, 35, 19, -10];
     const scores = [0, 55, 49, 30];
     expect(events.slice(-3)).toEqual([
@@ -103,7 +78,11 @@ describe("scoring: round end", () => {
 
   it("scores a made zero by the round type", () => {
     // Total 14 (Over): the zero gets +25.
-    const { events } = finishRound([0, 5, 5, 4], [0, 5, 4, 3], 2);
+    const { events } = finishRound({
+      declarations: [0, 5, 5, 4],
+      tricksWonBefore: [0, 5, 4, 3],
+      lastWinner: 2,
+    });
     expect(events).toContainEqual(
       expect.objectContaining({ type: "roundScored", scoreChanges: [25, 35, 35, -10] }) as unknown,
     );
@@ -111,7 +90,11 @@ describe("scoring: round end", () => {
 
   // RULES.md edge cases: everyone fails, including a zero bid; cancelled with default settings.
   it("cancels the round when everyone fails, and the same dealer deals again", () => {
-    const { state, events } = finishRound([0, 5, 3, 1], [1, 4, 4, 3], 3);
+    const { state, events } = finishRound({
+      declarations: [0, 5, 3, 1],
+      tricksWonBefore: [1, 4, 4, 3],
+      lastWinner: 3,
+    });
     expect(events.slice(-2)).toEqual([
       { type: "roundCancelled", tricksWon: [1, 4, 4, 4], counted: false },
       { type: "dealt", dealer: 0, redeal: true },
@@ -125,7 +108,11 @@ describe("scoring: round end", () => {
   // RULES.md edge case: a failed zero with a positive score still counts as failed.
   it("cancels the round when the only positive score is a failed zero", () => {
     expect(contractScore(0, 7, "under")).toBeGreaterThan(0);
-    const { events } = finishRound([0, 5, 3, 4], [6, 2, 2, 2], 0);
+    const { events } = finishRound({
+      declarations: [0, 5, 3, 4],
+      tricksWonBefore: [6, 2, 2, 2],
+      lastWinner: 0,
+    });
     expect(events).toContainEqual({
       type: "roundCancelled",
       tricksWon: [7, 2, 2, 2],
@@ -135,8 +122,11 @@ describe("scoring: round end", () => {
   });
 
   it("counts a cancelled round and passes the deal when the house rule says so", () => {
-    const { state, events } = finishRound([0, 5, 3, 1], [1, 4, 4, 3], 3, {
-      cancelledRound: "count",
+    const { state, events } = finishRound({
+      declarations: [0, 5, 3, 1],
+      tricksWonBefore: [1, 4, 4, 3],
+      lastWinner: 3,
+      rules: { cancelledRound: "count" },
     });
     expect(events.slice(-2)).toEqual([
       { type: "roundCancelled", tricksWon: [1, 4, 4, 4], counted: true },

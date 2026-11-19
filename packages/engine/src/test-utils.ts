@@ -2,17 +2,26 @@
 import { expect } from "vitest";
 
 import type { Action, ActionResult } from "./actions.js";
-import type { Strain } from "./bid.js";
+import { NO_TRUMP, type Strain } from "./bid.js";
 import { type Card, parseCard } from "./cards.js";
-import { type GameConfig, type RulesConfig, createGameConfig } from "./config.js";
+import {
+  type EndCondition,
+  type GameConfig,
+  type RulesConfig,
+  createGameConfig,
+} from "./config.js";
 import type { GameEvent } from "./events.js";
 import { applyAction, createGame, getLegalActions } from "./game.js";
+import { parseHand } from "./hand.js";
 import { openingBidder } from "./round.js";
-import type { Player } from "./seating.js";
+import { PLAYERS, type PerPlayer, type Player, perPlayer } from "./seating.js";
 import type { AuctionState, DeclarationState, GameState, Phase, PlayState } from "./state.js";
 
-export function testConfig(rules: Partial<RulesConfig> = {}): GameConfig {
-  const result = createGameConfig({ end: { type: "rounds", rounds: 10 }, rules });
+export function testConfig(
+  rules: Partial<RulesConfig> = {},
+  end: EndCondition = { type: "rounds", rounds: 10 },
+): GameConfig {
+  const result = createGameConfig({ end, rules });
   if (!result.ok) {
     throw new Error("invalid test config");
   }
@@ -146,4 +155,43 @@ export function trickPlay(
     state = run(state, [lowest]).state;
   }
   return expectPhase(state, "play");
+}
+
+export interface LastTrick {
+  readonly declarations: PerPlayer<number>;
+  /** Tricks won before the last one (summing to 12). */
+  readonly tricksWonBefore: PerPlayer<number>;
+  /** Who wins the 13th trick. */
+  readonly lastWinner: Player;
+  readonly rules?: Partial<RulesConfig>;
+  readonly end?: EndCondition;
+  /** Scores before this round; default [10, 20, 30, 40]. */
+  readonly scores?: PerPlayer<number>;
+  /** Rounds counted before this one; default 4. */
+  readonly roundsPlayed?: number;
+}
+
+/**
+ * Plays the 13th trick of a round with dealer 0: player 0 leads clubs and
+ * `lastWinner` holds the ace.
+ */
+export function finishRound(options: LastTrick): { state: GameState; events: GameEvent[] } {
+  const low = ["2C", "3C", "4C"];
+  const cards = perPlayer((p) => (p === options.lastWinner ? "AC" : (low.shift() ?? "")));
+  const base = trickPlay(1, 5, NO_TRUMP, options.rules);
+  const start: PlayState = {
+    ...base,
+    config: { ...base.config, end: options.end ?? base.config.end },
+    roundsPlayed: options.roundsPlayed ?? 4,
+    scores: options.scores ?? [10, 20, 30, 40],
+    declarations: options.declarations,
+    tricksWon: options.tricksWonBefore,
+    hands: perPlayer((p) => parseHand(cards[p])),
+    trick: { leader: 0, cards: [] },
+    toAct: 0,
+  };
+  return run(
+    start,
+    PLAYERS.map((p) => playCard(p, cards[p])),
+  );
 }
