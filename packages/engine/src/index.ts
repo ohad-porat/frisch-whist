@@ -13,5 +13,6 @@ export * from "./hand.js";
 export * from "./play.js";
 export * from "./rng.js";
 export * from "./round.js";
+export * from "./scoring.js";
 export * from "./seating.js";
 export * from "./state.js";

@@ -157,7 +157,7 @@ describe("play: random games", () => {
         (seed, strain, choices) => {
           let state: PlayState = trickPlay(1, 5, strain, {}, seed);
           const played = new Set<Card>();
-          // 12 full tricks plus 3 cards of the 13th; the 52nd card ends the round (E-09).
+          // 12 full tricks plus 3 cards of the 13th; the 52nd card ends the round (see scoring tests).
           for (const choice of choices) {
             const player = state.toAct;
             const legal = legalCards(state.hands[player], state.trick);
