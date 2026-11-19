@@ -1,9 +1,9 @@
 import { type Action, type ActionResult, type PlayAction, illegal } from "./actions.js";
 import { MAX_TRICKS, type Strain } from "./bid.js";
 import { type Card, RANKS_PER_SUIT, isCard, rankOf, suitOf } from "./cards.js";
-import { EngineError } from "./errors.js";
 import type { GameEvent } from "./events.js";
 import { type Hand, handToCards, hasCard, removeCard, suitMask } from "./hand.js";
+import { endRound } from "./scoring.js";
 import { type Player, perPlayer, playerToRight, seatAfter } from "./seating.js";
 import type { PlayState, Trick } from "./state.js";
 
@@ -106,10 +106,5 @@ function completeTrick(state: PlayState, events: GameEvent[]): ActionResult {
   if (trickNumber < MAX_TRICKS) {
     return { ok: true, state: next, events: allEvents };
   }
-  return endRound();
-}
-
-/** All 13 tricks are played: the round is scored. Scoring lands in E-09. */
-function endRound(): never {
-  throw new EngineError("NOT_IMPLEMENTED", { phase: "roundEnd" });
+  return endRound(next, allEvents);
 }
