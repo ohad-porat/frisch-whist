@@ -1,9 +1,10 @@
 import type { ActionResult } from "./actions.js";
 import { roundTypeOf } from "./declaration.js";
 import type { GameEvent, RoundType } from "./events.js";
+import { isGameOver, winnersOf } from "./gameEnd.js";
 import { baseOf, startDeal } from "./round.js";
 import { PLAYERS, perPlayer, playerToRight } from "./seating.js";
-import type { PlayState } from "./state.js";
+import type { GameBase, GameOverState, PlayState } from "./state.js";
 
 /**
  * Scoring and round end (RULES.md §5–6).
@@ -45,18 +46,18 @@ export function contractScore(declared: number, taken: number, roundType: RoundT
 
 /**
  * All 13 tricks are played: score the round, or cancel it when nobody made
- * their contract, then deal the next one.
+ * their contract, then deal the next one or end the game.
  *
  * A scored round advances the round counter and passes the deal to the right.
  * A cancelled round leaves scores unchanged; by default the same dealer deals
  * again without counting it, or with `cancelledRound: "count"` it counts as a
- * round and the deal passes as usual.
+ * round and the deal passes as usual. Only counted rounds can end the game.
  */
 export function endRound(state: PlayState, events: readonly GameEvent[]): ActionResult {
   const { declarations, tricksWon } = state;
   const anyMade = PLAYERS.some((p) => madeContract(declarations[p], tricksWon[p]));
   const base = baseOf(state);
-  const nextRound = {
+  const nextRound: GameBase = {
     ...base,
     roundsPlayed: base.roundsPlayed + 1,
     dealer: playerToRight(base.dealer),
@@ -64,22 +65,36 @@ export function endRound(state: PlayState, events: readonly GameEvent[]): Action
 
   if (!anyMade) {
     const counted = state.config.rules.cancelledRound === "count";
-    const deal = startDeal(counted ? nextRound : base, !counted);
-    return {
-      ok: true,
-      state: deal.state,
-      events: [...events, { type: "roundCancelled", tricksWon, counted }, ...deal.events],
-    };
+    const cancelled: GameEvent[] = [...events, { type: "roundCancelled", tricksWon, counted }];
+    return counted ? continueGame(nextRound, cancelled) : deal(base, cancelled, true);
   }
 
   const total = declarations.reduce((sum, tricks) => sum + tricks, 0);
   const roundType = roundTypeOf(total);
   const scoreChanges = perPlayer((p) => contractScore(declarations[p], tricksWon[p], roundType));
   const scores = perPlayer((p) => base.scores[p] + scoreChanges[p]);
-  const deal = startDeal({ ...nextRound, scores }, false);
+  return continueGame({ ...nextRound, scores }, [
+    ...events,
+    { type: "roundScored", tricksWon, scoreChanges, scores },
+  ]);
+}
+
+/** After a counted round: end the game if its end condition is met, otherwise deal the next round. */
+function continueGame(base: GameBase, events: GameEvent[]): ActionResult {
+  if (!isGameOver(base.config.end, base.roundsPlayed, base.scores)) {
+    return deal(base, events, false);
+  }
+  const winners = winnersOf(base.scores);
+  const state: GameOverState = { ...base, phase: "gameOver", winners };
   return {
     ok: true,
-    state: deal.state,
-    events: [...events, { type: "roundScored", tricksWon, scoreChanges, scores }, ...deal.events],
+    state,
+    events: [...events, { type: "gameOver", winners, scores: base.scores }],
   };
+}
+
+/** Deals the next hands. `redeal`: the same dealer deals again and no round is counted. */
+function deal(base: GameBase, events: GameEvent[], redeal: boolean): ActionResult {
+  const next = startDeal(base, redeal);
+  return { ok: true, state: next.state, events: [...events, ...next.events] };
 }

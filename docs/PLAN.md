@@ -55,7 +55,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       Legal cards (follow suit), any lead including trump, trick winner with trump / No Trump, next leader, 13 tricks.
 - [x] **E-09 Scoring and round end**
       Contract scoring, zero scoring (Under/Over, failed with no cap), cancelled-round setting, dealer rotation and round counter.
-- [ ] **E-10 End of game**
+- [x] **E-10 End of game**
       Fixed rounds and target score, multiple winners on ties.
 - [ ] **E-11 PlayerView**
       `getPlayerView(state, player)`: own hand, public info only, cards the player passed in a frisch. Test that no hidden card leaks.

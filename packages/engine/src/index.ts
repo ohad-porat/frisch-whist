@@ -9,6 +9,7 @@ export * from "./errors.js";
 export * from "./events.js";
 export * from "./frisch.js";
 export * from "./game.js";
+export * from "./gameEnd.js";
 export * from "./hand.js";
 export * from "./play.js";
 export * from "./rng.js";
