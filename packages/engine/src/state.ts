@@ -15,7 +15,7 @@ import type { PerPlayer, Player } from "./seating.js";
  *
  * All state is immutable. Updates build new objects and share unchanged
  * parts, so cloning for bot search is cheap. Clients and bots never see this
- * type directly; they get a `PlayerView` (E-11).
+ * type directly; they get a `PlayerView` (see `view.ts`).
  *
  * There is no "round end" phase: finishing the last trick scores the round
  * and moves straight to the next deal or to `gameOver`, emitting events the
