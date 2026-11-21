@@ -2,78 +2,18 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { Action, ActionType } from "./actions.js";
-import type { EndCondition, GameConfig } from "./config.js";
-import type { GameEvent, GameEventType } from "./events.js";
-import { applyAction, createGame, getActivePlayers, getLegalActions } from "./game.js";
+import type { EndCondition } from "./config.js";
+import type { GameEventType } from "./events.js";
+import { createGame } from "./game.js";
 import { type GameRecord, replayGame } from "./replay.js";
-import { createRng, nextInt } from "./rng.js";
-import type { GameState } from "./state.js";
-import { testConfig } from "./test-utils.js";
-
-interface Step {
-  readonly action: Action;
-  readonly state: GameState;
-  readonly events: readonly GameEvent[];
-}
-
-interface PlayedGame {
-  readonly record: GameRecord;
-  readonly startEvents: readonly GameEvent[];
-  readonly steps: readonly Step[];
-  readonly state: GameState;
-}
-
-/** Plays random legal actions until the game ends, recording every step. */
-function playRandomGame(config: GameConfig, seed: number): PlayedGame {
-  const start = createGame(config, seed);
-  let state = start.state;
-  let rng = createRng(seed + 1);
-  const steps: Step[] = [];
-  while (state.phase !== "gameOver") {
-    if (steps.length > 20_000) {
-      throw new Error(`stuck in ${state.phase}`);
-    }
-    const active = getActivePlayers(state);
-    const who = nextInt(rng, active.length);
-    const player = active[who.value];
-    if (player === undefined) {
-      throw new Error("no active player");
-    }
-    const legal = getLegalActions(state, player);
-    // Pass half the time when allowed, so frisches and redeals happen.
-    const coin = nextInt(who.rng, 2);
-    const pick = nextInt(coin.rng, legal.length);
-    rng = pick.rng;
-    const passAction = legal.find((candidate) => candidate.type === "pass");
-    const action = coin.value === 0 && passAction !== undefined ? passAction : legal[pick.value];
-    if (action === undefined) {
-      throw new Error("no legal action");
-    }
-    const result = applyAction(state, action);
-    if (!result.ok) {
-      throw new Error(`rejected ${JSON.stringify(result.error)}`);
-    }
-    state = result.state;
-    steps.push({ action, state, events: result.events });
-  }
-  return {
-    record: { config, seed, actions: steps.map((step) => step.action) },
-    startEvents: start.events,
-    steps,
-    state,
-  };
-}
+import { eventLog, randomGame, testConfig } from "./test-utils.js";
 
 const rounds = (count: number): EndCondition => ({ type: "rounds", rounds: count });
 
 /** A small random game: 1–2 rounds, any seed. */
 const arbitraryGame = fc
   .tuple(fc.integer({ min: 1, max: 2 }), fc.nat())
-  .map(([roundCount, seed]) => playRandomGame(testConfig({}, rounds(roundCount)), seed));
-
-function fullLog(game: PlayedGame): GameEvent[] {
-  return [...game.startEvents, ...game.steps.flatMap((step) => step.events)];
-}
+  .map(([roundCount, seed]) => randomGame(testConfig({}, rounds(roundCount)), seed));
 
 describe("replay: determinism", () => {
   it("rebuilds the same final state and event log from seed + actions", () => {
@@ -83,7 +23,7 @@ describe("replay: determinism", () => {
         expect(replay.ok).toBe(true);
         if (replay.ok) {
           expect(replay.state).toEqual(game.state);
-          expect(replay.events).toEqual(fullLog(game));
+          expect(replay.events).toEqual(eventLog(game));
         }
       }),
       { numRuns: 30 },
@@ -98,7 +38,7 @@ describe("replay: determinism", () => {
         expect(replay.ok).toBe(true);
         if (replay.ok) {
           expect(replay.state).toEqual(game.state);
-          expect(replay.events).toEqual(fullLog(game));
+          expect(replay.events).toEqual(eventLog(game));
         }
       }),
       { numRuns: 10 },
@@ -142,7 +82,7 @@ describe("event log", () => {
   it("covers frisches and redeals in the random games it checks", () => {
     const types = new Set<string>();
     for (let seed = 0; seed < 20; seed++) {
-      for (const event of fullLog(playRandomGame(testConfig({}, rounds(1)), seed))) {
+      for (const event of eventLog(randomGame(testConfig({}, rounds(1)), seed))) {
         types.add(event.type === "dealt" && event.redeal ? "redeal" : event.type);
       }
     }
@@ -167,13 +107,13 @@ describe("event log", () => {
   it("ends with the final scores, so the log alone gives the public result", () => {
     fc.assert(
       fc.property(arbitraryGame, (game) => {
-        const last = fullLog(game).at(-1);
+        const last = eventLog(game).at(-1);
         expect(last).toEqual({
           type: "gameOver",
           winners: expect.any(Array) as unknown,
           scores: game.state.scores,
         });
-        const lastScored = fullLog(game)
+        const lastScored = eventLog(game)
           .filter((event) => event.type === "roundScored")
           .at(-1);
         if (lastScored !== undefined) {
@@ -186,7 +126,7 @@ describe("event log", () => {
 });
 
 describe("replay: bad records", () => {
-  const game = playRandomGame(testConfig({}, rounds(1)), 3);
+  const game = randomGame(testConfig({}, rounds(1)), 3);
 
   it("reports which action was rejected, with the engine's error", () => {
     const actions = [...game.record.actions];

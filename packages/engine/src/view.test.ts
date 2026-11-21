@@ -4,9 +4,8 @@ import { describe, expect, it } from "vitest";
 import { type Card, DECK_SIZE } from "./cards.js";
 import { HAND_SIZE } from "./deal.js";
 import { giverTo } from "./frisch.js";
-import { applyAction, createGame, getActivePlayers, getLegalActions } from "./game.js";
 import { EMPTY_HAND, addCard, countCards, handFromCards, handToCards, hasCard } from "./hand.js";
-import { type RngState, createRng, nextInt, nextUint32, shuffle } from "./rng.js";
+import { type RngState, createRng, nextUint32, shuffle } from "./rng.js";
 import { PLAYERS, type PerPlayer, type Player, perPlayer } from "./seating.js";
 import type { FrischRecord, FrischState, GameState } from "./state.js";
 import {
@@ -16,6 +15,7 @@ import {
   expectPhase,
   finishRound,
   frisch,
+  randomGame,
   run,
   testConfig,
   trickPlay,
@@ -148,35 +148,6 @@ describe("player view: content", () => {
   });
 });
 
-/** Plays `steps` random legal actions, passing often so frisches happen. */
-function randomState(seed: number, steps: number): GameState {
-  let state: GameState = createGame(testConfig(), seed).state;
-  let rng = createRng(seed + 1);
-  for (let i = 0; i < steps && state.phase !== "gameOver"; i++) {
-    const active = getActivePlayers(state);
-    const who = nextInt(rng, active.length);
-    const player = active[who.value];
-    if (player === undefined) {
-      break;
-    }
-    const legal = getLegalActions(state, player);
-    const coin = nextInt(who.rng, 2);
-    const pick = nextInt(coin.rng, legal.length);
-    rng = pick.rng;
-    const passAction = legal.find((action) => action.type === "pass");
-    const action = coin.value === 0 && passAction !== undefined ? passAction : legal[pick.value];
-    if (action === undefined) {
-      break;
-    }
-    const result = applyAction(state, action);
-    if (!result.ok) {
-      throw new Error(`rejected ${JSON.stringify(result.error)}`);
-    }
-    state = result.state;
-  }
-  return state;
-}
-
 /** Any 3 distinct cards. */
 function randomThree(rng: RngState): { cards: Card[]; rng: RngState } {
   const deck = Array.from({ length: DECK_SIZE }, (_, card) => card);
@@ -234,7 +205,7 @@ describe("player view: no hidden information leaks", () => {
         fc.constantFrom(...PLAYERS),
         fc.nat(),
         (seed, steps, viewer, perturbSeed) => {
-          const state = randomState(seed, steps);
+          const state = randomGame(testConfig(), seed, steps).state;
           const perturbed = perturbHidden(state, viewer, perturbSeed);
           expect(getPlayerView(perturbed, viewer)).toEqual(getPlayerView(state, viewer));
         },
@@ -247,7 +218,7 @@ describe("player view: no hidden information leaks", () => {
     const phases = new Set<string>();
     let frisches = 0;
     for (let seed = 0; seed < 200; seed++) {
-      const state = randomState(seed, seed % 121);
+      const state = randomGame(testConfig(), seed, seed % 121).state;
       phases.add(state.phase);
       frisches += state.frisches.length;
     }

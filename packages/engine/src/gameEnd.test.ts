@@ -2,12 +2,17 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { EndCondition } from "./config.js";
-import { applyAction, createGame, getActivePlayers, getLegalActions } from "./game.js";
+import { applyAction, getActivePlayers, getLegalActions } from "./game.js";
 import { isGameOver, winnersOf } from "./gameEnd.js";
-import { createRng, nextInt } from "./rng.js";
 import { PLAYERS } from "./seating.js";
-import type { GameState } from "./state.js";
-import { expectPhase, expectRejected, finishRound, pass, testConfig } from "./test-utils.js";
+import {
+  expectPhase,
+  expectRejected,
+  finishRound,
+  pass,
+  randomGame,
+  testConfig,
+} from "./test-utils.js";
 
 const rounds = (n: number): EndCondition => ({ type: "rounds", rounds: n });
 const target = (score: number): EndCondition => ({ type: "targetScore", target: score });
@@ -141,28 +146,8 @@ describe("end of game: random full games", () => {
   it("plays any legal game from the first deal to game over", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 3 }), fc.nat(), (roundCount, seed) => {
-        let state: GameState = createGame(testConfig({}, rounds(roundCount)), seed).state;
-        let rng = createRng(seed + 1);
-        let steps = 0;
-        while (state.phase !== "gameOver") {
-          const [player] = getActivePlayers(state);
-          if (player === undefined || steps > 20_000) {
-            throw new Error(`stuck in ${state.phase} after ${String(steps)} steps`);
-          }
-          const legal = getLegalActions(state, player);
-          const draw = nextInt(rng, legal.length);
-          rng = draw.rng;
-          const action = legal[draw.value];
-          if (action === undefined) {
-            throw new Error("no legal action");
-          }
-          const result = applyAction(state, action);
-          if (!result.ok) {
-            throw new Error(`rejected ${JSON.stringify(result.error)}`);
-          }
-          state = result.state;
-          steps++;
-        }
+        const { state: last } = randomGame(testConfig({}, rounds(roundCount)), seed);
+        const state = expectPhase(last, "gameOver");
         expect(state.roundsPlayed).toBe(roundCount);
         expect(state.winners).toEqual(winnersOf(state.scores));
         expect(state.winners.length).toBeGreaterThan(0);

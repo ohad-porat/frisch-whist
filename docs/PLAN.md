@@ -61,7 +61,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       `getPlayerView(state, player)`: own hand, public info only, cards the player passed in a frisch. Test that no hidden card leaks.
 - [x] **E-12 Event log and replay**
       Every action emits events; replaying seed + action log reproduces the same state.
-- [ ] **E-13 Property tests**
+- [x] **E-13 Property tests**
       Invariants under random legal play: 52 cards conserved, hand sizes, 13 tricks, declarations never total 13, illegal actions rejected.
 - [ ] **E-14 RULES.md edge-case audit**
       Checklist mapping every edge case in RULES.md to its test.
