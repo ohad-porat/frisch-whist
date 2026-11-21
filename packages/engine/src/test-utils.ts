@@ -11,8 +11,10 @@ import {
   createGameConfig,
 } from "./config.js";
 import type { GameEvent } from "./events.js";
-import { applyAction, createGame, getLegalActions } from "./game.js";
+import { applyAction, createGame, getActivePlayers, getLegalActions } from "./game.js";
 import { parseHand } from "./hand.js";
+import type { GameRecord } from "./replay.js";
+import { createRng, nextInt } from "./rng.js";
 import { openingBidder } from "./round.js";
 import { PLAYERS, type PerPlayer, type Player, perPlayer } from "./seating.js";
 import type { AuctionState, DeclarationState, GameState, Phase, PlayState } from "./state.js";
@@ -194,4 +196,78 @@ export function finishRound(options: LastTrick): { state: GameState; events: Gam
     start,
     PLAYERS.map((p) => playCard(p, cards[p])),
   );
+}
+
+export interface RandomStep {
+  readonly action: Action;
+  /** The state the action was applied to. */
+  readonly before: GameState;
+  /** The state after the action. */
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+}
+
+export interface RandomGame {
+  readonly record: GameRecord;
+  /** Events from `createGame` (the first deal). */
+  readonly startEvents: readonly GameEvent[];
+  readonly steps: readonly RandomStep[];
+  /** The last state reached. */
+  readonly state: GameState;
+}
+
+/** Safety net against a game that never ends; far above any real game's length. */
+const STUCK_AFTER_STEPS = 20_000;
+
+/**
+ * Plays random legal actions until the game ends (or after `maxSteps`),
+ * recording every step. A random active player acts each time, and passes
+ * half the time when passing is allowed, so frisches and redeals happen.
+ */
+export function randomGame(
+  config: GameConfig,
+  seed: number,
+  maxSteps = Number.POSITIVE_INFINITY,
+): RandomGame {
+  const start = createGame(config, seed);
+  let state = start.state;
+  let rng = createRng(seed + 1);
+  const steps: RandomStep[] = [];
+  while (state.phase !== "gameOver" && steps.length < maxSteps) {
+    if (steps.length > STUCK_AFTER_STEPS) {
+      throw new Error(`stuck in ${state.phase} after ${String(steps.length)} steps`);
+    }
+    const active = getActivePlayers(state);
+    const who = nextInt(rng, active.length);
+    const coin = nextInt(who.rng, 2);
+    const player = active[who.value];
+    if (player === undefined) {
+      throw new Error(`no active player in ${state.phase}`);
+    }
+    const legal = getLegalActions(state, player);
+    const pick = nextInt(coin.rng, legal.length);
+    rng = pick.rng;
+    const passAction = legal.find((candidate) => candidate.type === "pass");
+    const action = coin.value === 0 && passAction !== undefined ? passAction : legal[pick.value];
+    if (action === undefined) {
+      throw new Error(`no legal action for player ${String(player)} in ${state.phase}`);
+    }
+    const result = applyAction(state, action);
+    if (!result.ok) {
+      throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(result.error)}`);
+    }
+    steps.push({ action, before: state, state: result.state, events: result.events });
+    state = result.state;
+  }
+  return {
+    record: { config, seed, actions: steps.map((step) => step.action) },
+    startEvents: start.events,
+    steps,
+    state,
+  };
+}
+
+/** The whole event log of a random game, starting with the first deal. */
+export function eventLog(game: RandomGame): GameEvent[] {
+  return [...game.startEvents, ...game.steps.flatMap((step) => step.events)];
 }
