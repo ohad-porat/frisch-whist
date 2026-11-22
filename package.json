@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc -b",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && pnpm check:edge-cases",
+    "check:edge-cases": "node scripts/check-edge-cases.mjs",
     "format": "prettier --write .",
     "test": "pnpm -r --if-present run test"
   },

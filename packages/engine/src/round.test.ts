@@ -28,7 +28,7 @@ describe("frischDirection", () => {
     expect([1, 2, 3].map((n) => frischDirection(rules, n))).toEqual(["left", "left", "left"]);
   });
 
-  // RULES.md edge case: rotating direction passes right, across, left.
+  // RULES.md edge case: Rotating frisch direction
   it("rotates right, across, left when configured", () => {
     const rules = { ...DEFAULT_RULES, frischDirection: "rotating" as const };
     expect([1, 2, 3].map((n) => frischDirection(rules, n))).toEqual(["right", "across", "left"]);

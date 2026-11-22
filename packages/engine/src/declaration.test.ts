@@ -73,6 +73,7 @@ describe("declarations: values", () => {
 });
 
 describe("declarations: last declarer", () => {
+  // RULES.md edge case: Last declarer
   it("blocks only the value that would make the total 13", () => {
     const { state } = run(declaration(1, 5, Clubs), [declare(2, 3), declare(3, 3)]);
     const last = asDeclaration(state);
@@ -89,7 +90,7 @@ describe("declarations: last declarer", () => {
     }
   });
 
-  // RULES.md edge case: if the others already total 13, the last may not declare 0.
+  // RULES.md edge case: Last declarer
   it("blocks 0 when the others already total 13", () => {
     const { state } = run(declaration(1, 5, Clubs), [declare(2, 4), declare(3, 4)]);
     const last = asDeclaration(state);
@@ -103,7 +104,7 @@ describe("declarations: last declarer", () => {
     expect(offered(state, 1)).toEqual(ALL_VALUES.slice(1));
   });
 
-  // RULES.md edge case: if the others already exceed 13, any value is allowed.
+  // RULES.md edge case: Last declarer
   it("allows any value when the others already exceed 13", () => {
     const { state } = run(declaration(1, 5, Clubs), [declare(2, 6), declare(3, 3)]);
     const last = asDeclaration(state);

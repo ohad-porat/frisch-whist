@@ -38,7 +38,7 @@ describe("end of game: conditions", () => {
 });
 
 describe("end of game: target score", () => {
-  // RULES.md edge case: two players pass the target in the same round with equal scores.
+  // RULES.md edge case: Tie at target score
   it("declares every player tied on the highest score a winner", () => {
     const { state, events } = finishRound({
       declarations: [3, 5, 3, 1],
@@ -119,6 +119,7 @@ describe("end of game: fixed rounds", () => {
     ]);
   });
 
+  // RULES.md edge case: Cancelled round with default settings
   it("does not end the game on a replayed cancelled round", () => {
     const { state } = finishRound({ ...cancelled, end: rounds(5) });
     expect(expectPhase(state, "auction").roundsPlayed).toBe(4);

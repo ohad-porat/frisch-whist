@@ -134,7 +134,7 @@ describe("auction: winning", () => {
     expect(asAuction(state).toAct).toBe(1);
   });
 
-  // RULES.md edge case: the first three pass, the fourth bids and wins at once.
+  // RULES.md edge case: First three pass
   it("lets the fourth player win immediately after three passes", () => {
     const { state, events } = run(auction(), [pass(1), pass(2), pass(3), bid(0, 6, Hearts)]);
     expect(state.phase).toBe("declaration");
@@ -144,7 +144,7 @@ describe("auction: winning", () => {
     ]);
   });
 
-  // RULES.md edge case: 13 spades cannot be outbid, so it wins immediately.
+  // RULES.md edge case: 13 Spades
   it("ends the auction immediately on 13 spades", () => {
     const { state, events } = run(auction(), [bid(1, 5, Clubs), bid(2, 13, Spades)]);
     expect(state).toEqual(
@@ -194,7 +194,7 @@ describe("auction: all pass", () => {
     expect(events.at(-1)).toEqual({ type: "dealt", dealer: 0, redeal: true });
   });
 
-  // RULES.md edge case: with the setting at 2, all-pass after the second frisch redeals.
+  // RULES.md edge case: Two frisches before redeal
   it("redeals after the second frisch when only two are allowed", () => {
     const twoFrisches = { frischesBeforeRedeal: 2 as const };
     expect(run(auction(twoFrisches, { frischCount: 1 }), allPass).state.phase).toBe("frisch");

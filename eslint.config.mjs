@@ -63,6 +63,13 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
+    // Repo scripts run on Node.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: { console: "readonly", process: "readonly" },
+    },
+  },
+  {
     files: ["packages/engine/**/*.ts"],
     rules: {
       "no-restricted-imports": ["error", engineForbiddenImports],

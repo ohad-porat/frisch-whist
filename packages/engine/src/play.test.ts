@@ -88,10 +88,23 @@ describe("play: turn order and tricks", () => {
     expect(state.trick).toEqual({ leader: 2, cards: [] });
   });
 
-  // RULES.md edge case: trump may be led on any trick, including the first.
+  // RULES.md edge case: Leading trump
   it("allows leading trump on the first trick", () => {
     const state = playWith(Hearts, ["2C", "2H 3C", "4C", "5C"]);
     expect(run(state, [playCard(1, "2H")]).state.phase).toBe("play");
+  });
+
+  // RULES.md edge case: Leading trump
+  it("allows leading trump on a later trick before any trump has been played", () => {
+    const state = playWith(Hearts, ["2C 4H", "AC 2H", "3C 5H", "4C 6H"]);
+    const { state: next } = run(state, [
+      playCard(1, "AC"),
+      playCard(2, "3C"),
+      playCard(3, "4C"),
+      playCard(0, "2C"),
+      playCard(1, "2H"),
+    ]);
+    expect(asPlay(next).trick).toEqual(trickOf(1, "2H"));
   });
 
   it("passes the turn to the right and the lead to the trick winner", () => {
