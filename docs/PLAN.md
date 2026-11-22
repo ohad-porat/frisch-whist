@@ -33,7 +33,7 @@ Proposed dev dependencies: `typescript`, `vitest`, `fast-check`, `eslint`, `type
 
 ## Phase 2 — Engine
 
-All rules follow `docs/RULES.md`. Every edge case listed there gets a test (tracked in E-14).
+All rules follow `docs/RULES.md`. Every edge case listed there gets a test, listed in `docs/EDGE_CASES.md`.
 
 - [x] **E-01 Cards**
       Card as integer 0–51 (`suit * 13 + rank`), suit/rank helpers, hand bitmask operations (add, remove, has, count, iterate, by suit), parse/format for tests (`"AS"`, `"10H"`).
@@ -63,7 +63,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test (trac
       Every action emits events; replaying seed + action log reproduces the same state.
 - [x] **E-13 Property tests**
       Invariants under random legal play: 52 cards conserved, hand sizes, 13 tricks, declarations never total 13, illegal actions rejected.
-- [ ] **E-14 RULES.md edge-case audit**
+- [x] **E-14 RULES.md edge-case audit**
       Checklist mapping every edge case in RULES.md to its test.
 
 ## Phase 3 — Simulation CLI

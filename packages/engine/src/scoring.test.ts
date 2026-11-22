@@ -32,7 +32,7 @@ describe("scoring: contract score", () => {
     expect(contractScore(0, 0, "over")).toBe(25);
   });
 
-  // RULES.md edge case: a failed zero follows the formula with no cap.
+  // RULES.md edge case: Failed zero with many tricks
   it.each([
     [1, -50],
     [3, -30],
@@ -44,6 +44,7 @@ describe("scoring: contract score", () => {
     expect(contractScore(0, taken, "over")).toBe(score);
   });
 
+  // RULES.md edge case: Failed zero with a positive score
   it("never counts a failed zero as made, even with a positive score", () => {
     expect(madeContract(0, 0)).toBe(true);
     expect(madeContract(0, 7)).toBe(false);
@@ -88,7 +89,8 @@ describe("scoring: round end", () => {
     );
   });
 
-  // RULES.md edge cases: everyone fails, including a zero bid; cancelled with default settings.
+  // RULES.md edge case: Everyone fails, including a zero bid
+  // RULES.md edge case: Cancelled round with default settings
   it("cancels the round when everyone fails, and the same dealer deals again", () => {
     const { state, events } = finishRound({
       declarations: [0, 5, 3, 1],
@@ -105,7 +107,7 @@ describe("scoring: round end", () => {
     expect(next.dealer).toBe(0);
   });
 
-  // RULES.md edge case: a failed zero with a positive score still counts as failed.
+  // RULES.md edge case: Failed zero with a positive score
   it("cancels the round when the only positive score is a failed zero", () => {
     expect(contractScore(0, 7, "under")).toBeGreaterThan(0);
     const { events } = finishRound({

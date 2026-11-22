@@ -14,7 +14,7 @@ This is also a portfolio project: code quality, architecture, tests and docs mat
 ## Source of truth
 
 - `docs/RULES.md` is the authoritative rules spec. If code and RULES.md disagree, stop and ask — do not guess.
-- Every edge case in RULES.md must have a test.
+- Every edge case in RULES.md must have a test. Tag it `// RULES.md edge case: <title>` and list it in `docs/EDGE_CASES.md`; `pnpm lint` checks both.
 
 ## Stack
 

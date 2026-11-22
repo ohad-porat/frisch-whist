@@ -147,13 +147,14 @@ describe("createGameConfig: end of game", () => {
     });
   });
 
-  // RULES.md edge case: custom end-of-game value out of range is rejected.
+  // RULES.md edge case: Custom end-of-game value out of range
   it.each([0, 21, 100, -5])("rejects %d rounds as out of range", (rounds) => {
     expect(expectErrors(createGameConfig({ end: { type: "rounds", rounds } }))).toEqual([
       { code: "OUT_OF_RANGE", field: "end.rounds", data: { value: rounds, min: 1, max: 20 } },
     ]);
   });
 
+  // RULES.md edge case: Custom end-of-game value out of range
   it.each([5, 10, 49, 501, 1000])("rejects target score %d as out of range", (target) => {
     expect(expectErrors(createGameConfig({ end: { type: "targetScore", target } }))).toEqual([
       { code: "OUT_OF_RANGE", field: "end.target", data: { value: target, min: 50, max: 500 } },

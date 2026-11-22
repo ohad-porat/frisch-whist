@@ -9,6 +9,7 @@ import { giverTo } from "./frisch.js";
 import { applyAction, getLegalActions } from "./game.js";
 import { FULL_DECK, countCards, handToCards, hasCard } from "./hand.js";
 import { PLAYERS, type Player, playerAcross, playerToLeft, playerToRight } from "./seating.js";
+import type { GameEvent } from "./events.js";
 import type { FrischState, GameState } from "./state.js";
 import {
   allPass,
@@ -129,6 +130,29 @@ describe("frisch: passing", () => {
         expect(hasCard(state.hands[player], card)).toBe(true);
       }
     }
+  });
+
+  // RULES.md edge case: Rotating frisch direction
+  it("rotates right, across, left and restarts the rotation after a redeal", () => {
+    let state: GameState = auction({ frischDirection: "rotating" });
+    const directions: string[] = [];
+    const collect = (events: readonly GameEvent[]): void => {
+      for (const event of events) {
+        if (event.type === "frischStarted") {
+          directions.push(event.direction);
+        }
+      }
+    };
+    for (let frischNumber = 1; frischNumber <= 3; frischNumber++) {
+      const started = run(state, allPass);
+      collect(started.events);
+      const inFrisch = expectPhase(started.state, "frisch");
+      state = run(inFrisch, everyonePicksLowest(inFrisch)).state;
+    }
+    const redeal = run(state, allPass);
+    expect(redeal.events.at(-1)).toEqual({ type: "dealt", dealer: 0, redeal: true });
+    collect(run(redeal.state, allPass).events);
+    expect(directions).toEqual(["right", "across", "left", "right"]);
   });
 
   it("restarts the auction with a raised minimum bid", () => {
