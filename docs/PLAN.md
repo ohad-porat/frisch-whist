@@ -68,7 +68,7 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test, list
 
 ## Phase 3 — Simulation CLI
 
-- [ ] **M-01 Bot interface and random bot**
+- [x] **M-01 Bot interface and random bot**
       `Bot` interface that receives only a `PlayerView`; random bot choosing uniformly from legal actions.
 - [ ] **M-02 Sim runner**
       `sim --games N --seed S`: run bot-vs-bot games, print stats (avg score, frisch rate, cancel rate, game length).
