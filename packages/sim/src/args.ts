@@ -1,0 +1,127 @@
+import { parseArgs } from "node:util";
+
+import { type EndCondition, type GameConfig, createGameConfig } from "@frisch-whist/engine";
+
+import type { SimulationOptions } from "./simulation.js";
+
+export const USAGE = `Usage: pnpm sim [options]
+
+Runs bot-vs-bot games between four random bots and prints statistics.
+
+Options:
+  --games N        Number of games to run (default 1000)
+  --seed S         Seed of the first game, 0 to 4294967295; game i uses S + i (default 1)
+  --rounds R       End after R rounds (default 10)
+  --target T       End when a player reaches T points (instead of --rounds)
+  --pass-rate P    Bots pass with probability P (0-1) when passing is legal;
+                   omitted: pass is picked uniformly like any other action
+  --max-redeals M  Stop a game after M consecutive redeals (default 100)
+  --max-rounds M   Stop a game after M counted rounds (default 200)
+  -h, --help       Show this help`;
+
+const DEFAULTS = { games: 1_000, seed: 1, rounds: 10, maxRedeals: 100, maxRounds: 200 } as const;
+const MAX_SEED = 2 ** 32 - 1;
+
+export type ParsedArgs =
+  | { readonly kind: "run"; readonly options: SimulationOptions }
+  | { readonly kind: "help" }
+  | { readonly kind: "error"; readonly message: string };
+
+export function parseSimArgs(argv: readonly string[]): ParsedArgs {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: [...argv],
+      strict: true,
+      allowPositionals: false,
+      options: {
+        games: { type: "string" },
+        seed: { type: "string" },
+        rounds: { type: "string" },
+        target: { type: "string" },
+        "pass-rate": { type: "string" },
+        "max-redeals": { type: "string" },
+        "max-rounds": { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+    }));
+  } catch (error) {
+    return { kind: "error", message: error instanceof Error ? error.message : String(error) };
+  }
+  if (values.help === true) {
+    return { kind: "help" };
+  }
+
+  try {
+    const games = wholeNumber("--games", values.games, DEFAULTS.games, 1);
+    const seed = wholeNumber("--seed", values.seed, DEFAULTS.seed, 0, MAX_SEED);
+    const maxConsecutiveRedeals = wholeNumber(
+      "--max-redeals",
+      values["max-redeals"],
+      DEFAULTS.maxRedeals,
+      0,
+    );
+    const maxRounds = wholeNumber("--max-rounds", values["max-rounds"], DEFAULTS.maxRounds, 1);
+    const config = gameConfig(values.rounds, values.target);
+    const passRate = values["pass-rate"];
+    const options: SimulationOptions = {
+      games,
+      seed,
+      config,
+      maxConsecutiveRedeals,
+      maxRounds,
+      ...(passRate === undefined ? {} : { passProbability: probability("--pass-rate", passRate) }),
+    };
+    return { kind: "run", options };
+  } catch (error) {
+    if (error instanceof ArgError) {
+      return { kind: "error", message: error.message };
+    }
+    throw error;
+  }
+}
+
+class ArgError extends Error {}
+
+function wholeNumber(
+  flag: string,
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): number {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const value = Number(raw);
+  if (raw.trim() === "" || !Number.isSafeInteger(value) || value < min || value > max) {
+    const upper = max === Number.MAX_SAFE_INTEGER ? "" : ` to ${String(max)}`;
+    throw new ArgError(`${flag} must be a whole number from ${String(min)}${upper}, got "${raw}"`);
+  }
+  return value;
+}
+
+function probability(flag: string, raw: string): number {
+  const value = Number(raw);
+  if (raw.trim() === "" || !Number.isFinite(value) || value < 0 || value > 1) {
+    throw new ArgError(`${flag} must be a number from 0 to 1, got "${raw}"`);
+  }
+  return value;
+}
+
+function gameConfig(rounds: string | undefined, target: string | undefined): GameConfig {
+  if (rounds !== undefined && target !== undefined) {
+    throw new ArgError("use either --rounds or --target, not both");
+  }
+  const end: EndCondition =
+    target === undefined
+      ? { type: "rounds", rounds: wholeNumber("--rounds", rounds, DEFAULTS.rounds, 1) }
+      : { type: "targetScore", target: wholeNumber("--target", target, 0, 1) };
+  const result = createGameConfig({ end });
+  if (!result.ok) {
+    const flag = end.type === "rounds" ? "--rounds" : "--target";
+    const detail = result.errors.map((e) => `${e.code} ${JSON.stringify(e.data)}`).join("; ");
+    throw new ArgError(`invalid ${flag}: ${detail}`);
+  }
+  return result.config;
+}

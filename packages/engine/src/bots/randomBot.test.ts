@@ -92,6 +92,51 @@ describe("createRandomBot", () => {
     expect(other.actions).not.toEqual(first.actions);
   });
 
+  it("with passProbability 1, always passes when passing is legal", () => {
+    const { state } = createGame(testConfig(), 1);
+    const player = getActivePlayers(state)[0] ?? 0;
+    const legal = getLegalActions(state, player);
+    const bot = createRandomBot(2, { passProbability: 1 });
+    for (let i = 0; i < 50; i++) {
+      expect(bot.chooseAction(getPlayerView(state, player), legal).type).toBe("pass");
+    }
+  });
+
+  it("with passProbability 0, never passes while another action is legal", () => {
+    const { state } = createGame(testConfig(), 1);
+    const player = getActivePlayers(state)[0] ?? 0;
+    const legal = getLegalActions(state, player);
+    const bot = createRandomBot(2, { passProbability: 0 });
+    for (let i = 0; i < 50; i++) {
+      const action = bot.chooseAction(getPlayerView(state, player), legal);
+      expect(action.type).toBe("bid");
+      expect(legal).toContain(action);
+    }
+  });
+
+  it("passes at roughly the given rate", () => {
+    const { state } = createGame(testConfig(), 1);
+    const player = getActivePlayers(state)[0] ?? 0;
+    const legal = getLegalActions(state, player);
+    const bot = createRandomBot(4, { passProbability: 0.3 });
+    const view = getPlayerView(state, player);
+    let passes = 0;
+    for (let i = 0; i < 4_000; i++) {
+      if (bot.chooseAction(view, legal).type === "pass") {
+        passes++;
+      }
+    }
+    // Expected 1,200; the seeded RNG makes this check deterministic.
+    expect(passes).toBeGreaterThan(1_100);
+    expect(passes).toBeLessThan(1_300);
+  });
+
+  it("rejects a pass probability outside 0–1", () => {
+    for (const passProbability of [-0.1, 1.1, Number.NaN]) {
+      expect(() => createRandomBot(1, { passProbability })).toThrow(/INVALID_PASS_PROBABILITY/);
+    }
+  });
+
   it("throws a coded error when there is no legal action", () => {
     const { state } = createGame(testConfig(), 1);
     const bot = createRandomBot(1);
