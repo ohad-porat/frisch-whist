@@ -70,9 +70,10 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test, list
 
 - [x] **M-01 Bot interface and random bot**
       `Bot` interface that receives only a `PlayerView`; random bot choosing uniformly from legal actions.
-- [ ] **M-02 Sim runner**
+- [x] **M-02 Sim runner**
       `sim --games N --seed S`: run bot-vs-bot games, print stats (avg score, frisch rate, cancel rate, game length).
       Safety cap on consecutive redeals/cancelled rounds (sim only, not a rule); report when hit.
+      Also a cap on total rounds: random bots mostly lose points, so a target-score game may never end.
 - [ ] **M-03 Transcripts**
       Print a readable transcript of one game from its seed; replay check against the event log.
 - [ ] **M-04 Fuzz in CI**

@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+
+import { parseSimArgs } from "./args.js";
+
+function run(argv: string[]) {
+  const parsed = parseSimArgs(argv);
+  if (parsed.kind !== "run") {
+    throw new Error(`expected options, got ${JSON.stringify(parsed)}`);
+  }
+  return parsed.options;
+}
+
+function errorOf(argv: string[]): string {
+  const parsed = parseSimArgs(argv);
+  if (parsed.kind !== "error") {
+    throw new Error(`expected an error, got ${JSON.stringify(parsed)}`);
+  }
+  return parsed.message;
+}
+
+describe("parseSimArgs", () => {
+  it("uses defaults when no flags are given", () => {
+    const options = run([]);
+    expect(options.games).toBe(1_000);
+    expect(options.seed).toBe(1);
+    expect(options.config.end).toEqual({ type: "rounds", rounds: 10 });
+    expect(options.maxConsecutiveRedeals).toBe(100);
+    expect(options.maxRounds).toBe(200);
+    expect(options).not.toHaveProperty("passProbability");
+  });
+
+  it("reads every flag", () => {
+    const options = run([
+      "--games",
+      "50",
+      "--seed",
+      "42",
+      "--target",
+      "100",
+      "--pass-rate",
+      "0.25",
+      "--max-redeals",
+      "5",
+      "--max-rounds",
+      "30",
+    ]);
+    expect(options).toMatchObject({
+      games: 50,
+      seed: 42,
+      passProbability: 0.25,
+      maxConsecutiveRedeals: 5,
+      maxRounds: 30,
+    });
+    expect(options.config.end).toEqual({ type: "targetScore", target: 100 });
+  });
+
+  it("asks for help", () => {
+    expect(parseSimArgs(["--help"]).kind).toBe("help");
+    expect(parseSimArgs(["-h"]).kind).toBe("help");
+  });
+
+  it("rejects bad numbers", () => {
+    expect(errorOf(["--games", "0"])).toMatch(/--games/);
+    expect(errorOf(["--games", "abc"])).toMatch(/--games/);
+    expect(errorOf(["--games", "1.5"])).toMatch(/--games/);
+    expect(errorOf(["--seed", "-1"])).toMatch(/--seed/);
+    expect(errorOf(["--seed", String(2 ** 32)])).toMatch(/--seed/);
+    expect(errorOf(["--pass-rate", "1.5"])).toMatch(/--pass-rate/);
+    expect(errorOf(["--pass-rate", ""])).toMatch(/--pass-rate/);
+  });
+
+  it("rejects end conditions the engine does not allow", () => {
+    expect(errorOf(["--rounds", "21"])).toMatch(/--rounds/);
+    expect(errorOf(["--target", "10"])).toMatch(/--target/);
+    expect(errorOf(["--rounds", "5", "--target", "100"])).toMatch(/not both/);
+  });
+
+  it("rejects unknown flags and positional arguments", () => {
+    expect(errorOf(["--fast"])).toMatch(/fast/);
+    expect(errorOf(["100"])).toMatch(/100/);
+  });
+});

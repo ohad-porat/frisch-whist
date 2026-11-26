@@ -50,6 +50,17 @@ pnpm install
 | `pnpm lint`      | Runs ESLint and checks formatting with Prettier |
 | `pnpm test`      | Runs the test suites of all packages            |
 | `pnpm format`    | Formats all files with Prettier                 |
+| `pnpm sim`       | Runs bot-vs-bot games and prints statistics     |
+
+### Simulation
+
+`pnpm sim` plays games between four random bots and prints statistics: game length, frisch, redeal, cancel and Over rates, and final scores per seat. Runs are deterministic: game `i` uses seed `S + i`, so the same command always prints the same numbers, and any game can be rerun from its seed.
+
+```bash
+pnpm sim --games 1000 --seed 42 --rounds 10 --pass-rate 0.5
+```
+
+Run `pnpm sim --help` for all options. Random bots pick uniformly among legal actions, so in the auction they almost never pass; `--pass-rate` makes them pass more often, so frisches actually happen.
 
 ## Engine principles
 

@@ -12,7 +12,8 @@
     "lint": "eslint . && prettier --check . && pnpm check:edge-cases",
     "check:edge-cases": "node scripts/check-edge-cases.mjs",
     "format": "prettier --write .",
-    "test": "pnpm -r --if-present run test"
+    "test": "pnpm -r --if-present run test",
+    "sim": "pnpm --filter @frisch-whist/sim --silent sim"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
