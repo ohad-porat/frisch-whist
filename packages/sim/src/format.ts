@@ -1,6 +1,6 @@
 import { PLAYERS } from "@frisch-whist/engine";
 
-import type { SimulationOptions } from "./simulation.js";
+import type { GameSetup, SimulationOptions } from "./simulation.js";
 import type { Range, SimStats } from "./stats.js";
 
 /** How many capped seeds to list before summarizing the rest. */
@@ -11,15 +11,10 @@ export function formatReport(
   stats: SimStats,
   elapsedMs: number,
 ): string {
-  const { end } = options.config;
-  const endText =
-    end.type === "rounds" ? `${String(end.rounds)} rounds` : `target ${String(end.target)}`;
-  const passText =
-    options.passProbability === undefined ? "uniform" : percent(options.passProbability);
   const perSecond = elapsedMs === 0 ? 0 : (stats.games / elapsedMs) * 1_000;
 
   const lines = [
-    `Games       ${String(stats.games)} (seeds ${String(options.seed)}–${String(options.seed + stats.games - 1)}), ${endText}, pass rate ${passText}`,
+    `Games       ${String(stats.games)} (seeds ${String(options.seed)}–${String(options.seed + stats.games - 1)}), ${describeSetup(options)}`,
     `Time        ${(elapsedMs / 1_000).toFixed(2)} s (${perSecond.toFixed(0)} games/s)`,
     `Finished    ${String(stats.finished)}`,
     `Redeal cap  ${String(stats.redealCapSeeds.length)}${cappedSeedsText(stats.redealCapSeeds)} (max ${String(options.maxConsecutiveRedeals)} in a row)`,
@@ -44,6 +39,17 @@ export function formatReport(
     ),
   ];
   return lines.join("\n");
+}
+
+/** The config and bot settings in one line, e.g. `10 rounds, pass rate 50.0%`. */
+export function describeSetup(setup: GameSetup): string {
+  const { end } = setup.config;
+  const endText =
+    end.type === "rounds"
+      ? `${String(end.rounds)} round${end.rounds === 1 ? "" : "s"}`
+      : `target ${String(end.target)}`;
+  const passText = setup.passProbability === undefined ? "uniform" : percent(setup.passProbability);
+  return `${endText}, pass rate ${passText}`;
 }
 
 const percent = (value: number): string => `${(value * 100).toFixed(1)}%`;

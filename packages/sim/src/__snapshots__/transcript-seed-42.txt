@@ -1,0 +1,210 @@
+Game seed 42 · 1 round, pass rate 50.0%
+
+=== Deal 1 · round 1 · dealer P0 ===
+  P0  6C 6D 9D AD 4H 5H 8H 10H QH 2S 8S QS KS
+  P1  8C QC KC 2D 3D 10D JD QD 7H 4S 9S 10S JS
+  P2  2C 3C 4C 10C 7D 8D 2H 3H JH AH 3S 6S 7S
+  P3  5C 7C 9C JC AC 4D 5D KD 6H 9H KH 5S AS
+Auction: P1 pass, P2 pass, P3 pass, P0 12C
+Contract: P0 12C
+Declarations: P0 12, P1 3, P2 6, P3 11 (total 32, over)
+Trick  1  P0 QH   P1 7H   P2 JH   P3 9H   → P0
+Trick  2  P0 8H   P1 4S   P2 2H   P3 6H   → P0
+Trick  3  P0 6D   P1 10D  P2 8D   P3 KD   → P3
+Trick  4  P3 9C   P0 6C   P1 QC   P2 10C  → P1
+Trick  5  P1 JD   P2 7D   P3 4D   P0 9D   → P1
+Trick  6  P1 8C   P2 4C   P3 5C   P0 5H   → P1
+Trick  7  P1 3D   P2 7S   P3 5D   P0 AD   → P0
+Trick  8  P0 KS   P1 9S   P2 3S   P3 AS   → P3
+Trick  9  P3 7C   P0 2S   P1 KC   P2 3C   → P1
+Trick 10  P1 2D   P2 3H   P3 AC   P0 8S   → P3
+Trick 11  P3 KH   P0 10H  P1 10S  P2 AH   → P2
+Trick 12  P2 2C   P3 JC   P0 4H   P1 QD   → P3
+Trick 13  P3 5S   P0 QS   P1 JS   P2 6S   → P0
+Round cancelled (nobody made their contract; replayed)  tricks 4/4/1/4
+
+=== Deal 2 · round 1 · dealer P0 · redeal ===
+  P0  5C 6C KC 10D QD 3H 4H 9H JH QH AH 6S 7S
+  P1  2C 3C 4C 8C AC 5D 6D AD 5H 7H 8H 9S QS
+  P2  7C 9C 10C JC 4D 8D 6H KH 3S 5S 8S 10S KS
+  P3  QC 2D 3D 7D 9D JD KD 2H 10H 2S 4S JS AS
+Auction: P1 pass, P2 6S, P3 pass, P0 11H, P2 pass
+Contract: P0 11H
+Declarations: P0 11, P1 9, P2 4, P3 12 (total 36, over)
+Trick  1  P0 9H   P1 8H   P2 6H   P3 10H  → P3
+Trick  2  P3 2D   P0 10D  P1 AD   P2 4D   → P1
+Trick  3  P1 QS   P2 5S   P3 4S   P0 7S   → P1
+Trick  4  P1 7H   P2 KH   P3 2H   P0 QH   → P2
+Trick  5  P2 8D   P3 9D   P0 QD   P1 6D   → P0
+Trick  6  P0 KC   P1 2C   P2 JC   P3 QC   → P0
+Trick  7  P0 JH   P1 5H   P2 3S   P3 2S   → P0
+Trick  8  P0 6C   P1 AC   P2 10C  P3 7D   → P1
+Trick  9  P1 4C   P2 9C   P3 JS   P0 5C   → P2
+Trick 10  P2 KS   P3 AS   P0 6S   P1 9S   → P3
+Trick 11  P3 JD   P0 3H   P1 5D   P2 8S   → P0
+Trick 12  P0 4H   P1 8C   P2 7C   P3 KD   → P0
+Trick 13  P0 AH   P1 3C   P2 10S  P3 3D   → P0
+Round cancelled (nobody made their contract; replayed)  tricks 6/3/2/2
+
+=== Deal 3 · round 1 · dealer P0 · redeal ===
+  P0  5C 7C 8C JC KC 6D QD 2H 7H 9H 6S 9S KS
+  P1  2C 9C QC 2D 7D JD AD 3H 5H 8H 10H AH AS
+  P2  AC 4D 8D KD 6H QH KH 3S 5S 7S 8S JS QS
+  P3  3C 4C 6C 10C 3D 5D 9D 10D 4H JH 2S 4S 10S
+Auction: P1 10D, P2 13H, P3 pass, P0 pass, P1 13S
+Contract: P1 13S
+Declarations: P0 10, P1 13, P2 12, P3 8 (total 43, over)
+Trick  1  P1 2D   P2 4D   P3 10D  P0 QD   → P0
+Trick  2  P0 9S   P1 AS   P2 3S   P3 10S  → P1
+Trick  3  P1 8H   P2 KH   P3 JH   P0 2H   → P2
+Trick  4  P2 QH   P3 4H   P0 9H   P1 3H   → P2
+Trick  5  P2 8S   P3 4S   P0 KS   P1 QC   → P0
+Trick  6  P0 8C   P1 2C   P2 AC   P3 6C   → P2
+Trick  7  P2 6H   P3 10C  P0 7H   P1 AH   → P1
+Trick  8  P1 10H  P2 KD   P3 9D   P0 6S   → P0
+Trick  9  P0 7C   P1 9C   P2 8D   P3 4C   → P1
+Trick 10  P1 AD   P2 7S   P3 5D   P0 6D   → P2
+Trick 11  P2 5S   P3 2S   P0 KC   P1 JD   → P2
+Trick 12  P2 QS   P3 3D   P0 5C   P1 5H   → P2
+Trick 13  P2 JS   P3 3C   P0 JC   P1 7D   → P2
+Round cancelled (nobody made their contract; replayed)  tricks 3/3/7/0
+
+=== Deal 4 · round 1 · dealer P0 · redeal ===
+  P0  8C QC 5D 8D AD 9H JH QH AH 4S 7S 9S 10S
+  P1  2C 6C AC 4D 9D 10D JD KD 2H 6H 2S 8S JS
+  P2  7C 9C 10C JC 2D 3D 7D 5H 10H KH 3S 6S QS
+  P3  3C 4C 5C KC 6D QD 3H 4H 7H 8H 5S KS AS
+Auction: P1 7S, P2 pass, P3 12D, P0 pass, P1 pass
+Contract: P3 12D
+Declarations: P0 6, P1 11, P2 2, P3 12 (total 31, over)
+Trick  1  P3 3H   P0 QH   P1 2H   P2 10H  → P0
+Trick  2  P0 10S  P1 8S   P2 3S   P3 AS   → P3
+Trick  3  P3 8H   P0 9H   P1 6H   P2 5H   → P0
+Trick  4  P0 8C   P1 AC   P2 7C   P3 5C   → P1
+Trick  5  P1 10D  P2 3D   P3 QD   P0 8D   → P3
+Trick  6  P3 KC   P0 QC   P1 2C   P2 JC   → P3
+Trick  7  P3 6D   P0 5D   P1 JD   P2 2D   → P1
+Trick  8  P1 2S   P2 QS   P3 5S   P0 7S   → P2
+Trick  9  P2 6S   P3 KS   P0 9S   P1 JS   → P3
+Trick 10  P3 7H   P0 AH   P1 KD   P2 KH   → P1
+Trick 11  P1 9D   P2 7D   P3 4C   P0 AD   → P0
+Trick 12  P0 JH   P1 6C   P2 9C   P3 4H   → P0
+Trick 13  P0 4S   P1 4D   P2 10C  P3 3C   → P1
+Round cancelled (nobody made their contract; replayed)  tricks 4/4/1/4
+
+=== Deal 5 · round 1 · dealer P0 · redeal ===
+  P0  6C QC KC 4D 6D 7H JH QH 6S 7S 8S 9S AS
+  P1  7C 3D 5D JD KD AD 2H 4H 8H 4S 10S JS KS
+  P2  3C 5C 8C 9C 10C JC 2D 9D 10D QD 9H 10H 5S
+  P3  2C 4C AC 7D 8D 3H 5H 6H KH AH 2S 3S QS
+Auction: P1 pass, P2 11D, P3 pass, P0 pass
+Contract: P2 11D
+Declarations: P0 6, P1 11, P2 11, P3 11 (total 39, over)
+Trick  1  P2 5S   P3 2S   P0 6S   P1 4S   → P0
+Trick  2  P0 JH   P1 4H   P2 9H   P3 KH   → P3
+Trick  3  P3 3H   P0 7H   P1 8H   P2 10H  → P2
+Trick  4  P2 2D   P3 7D   P0 6D   P1 JD   → P1
+Trick  5  P1 AD   P2 9D   P3 8D   P0 4D   → P1
+Trick  6  P1 KS   P2 3C   P3 QS   P0 7S   → P1
+Trick  7  P1 7C   P2 5C   P3 2C   P0 KC   → P0
+Trick  8  P0 QH   P1 2H   P2 10D  P3 5H   → P2
+Trick  9  P2 10C  P3 AC   P0 QC   P1 KD   → P1
+Trick 10  P1 JS   P2 QD   P3 3S   P0 AS   → P2
+Trick 11  P2 JC   P3 4C   P0 6C   P1 5D   → P1
+Trick 12  P1 10S  P2 8C   P3 6H   P0 9S   → P1
+Trick 13  P1 3D   P2 9C   P3 AH   P0 8S   → P1
+Round cancelled (nobody made their contract; replayed)  tricks 2/7/3/1
+
+=== Deal 6 · round 1 · dealer P0 · redeal ===
+  P0  2C 4C 5C 10C 8D 9D KD AD 10H QH AH 7S 10S
+  P1  KC 10D JD 2H 5H 6H 7H JH 3S 5S QS KS AS
+  P2  JC 3D 4D 5D 6D 7D 3H 4H 8H 4S 6S 8S JS
+  P3  3C 6C 7C 8C 9C QC AC 2D QD 9H KH 2S 9S
+Auction: P1 pass, P2 5C, P3 pass, P0 pass
+Contract: P2 5C
+Declarations: P0 13, P1 10, P2 5, P3 3 (total 31, over)
+Trick  1  P2 6D   P3 QD   P0 KD   P1 JD   → P0
+Trick  2  P0 9D   P1 10D  P2 4D   P3 2D   → P1
+Trick  3  P1 5H   P2 4H   P3 KH   P0 AH   → P0
+Trick  4  P0 4C   P1 KC   P2 JC   P3 7C   → P1
+Trick  5  P1 5S   P2 JS   P3 2S   P0 10S  → P2
+Trick  6  P2 6S   P3 9S   P0 7S   P1 3S   → P3
+Trick  7  P3 9C   P0 5C   P1 6H   P2 3D   → P3
+Trick  8  P3 6C   P0 10C  P1 7H   P2 8H   → P0
+Trick  9  P0 AD   P1 AS   P2 5D   P3 8C   → P3
+Trick 10  P3 3C   P0 2C   P1 QS   P2 8S   → P3
+Trick 11  P3 QC   P0 8D   P1 2H   P2 4S   → P3
+Trick 12  P3 9H   P0 QH   P1 JH   P2 3H   → P0
+Trick 13  P0 10H  P1 KS   P2 7D   P3 AC   → P3
+Round cancelled (nobody made their contract; replayed)  tricks 4/2/1/6
+
+=== Deal 7 · round 1 · dealer P0 · redeal ===
+  P0  8C 3D 4D 6D 8D 9D 6H 2S 3S 7S 8S 10S JS
+  P1  3C 5C 7C 10C QC 2D 5D 10D QD 2H 8H QH 9S
+  P2  2C 9C JC AC 7D JD KD AD 3H 4H JH QS KS
+  P3  4C 6C KC 5H 7H 9H 10H KH AH 4S 5S 6S AS
+Auction: P1 6H, P2 9NT, P3 9D, P0 13D, P1 13H, P2 pass, P3 pass, P0 pass
+Contract: P1 13H
+Declarations: P0 1, P1 13, P2 9, P3 11 (total 34, over)
+Trick  1  P1 10D  P2 AD   P3 5H   P0 8D   → P3
+Trick  2  P3 7H   P0 6H   P1 8H   P2 4H   → P1
+Trick  3  P1 2H   P2 3H   P3 9H   P0 10S  → P3
+Trick  4  P3 4C   P0 8C   P1 10C  P2 AC   → P2
+Trick  5  P2 JD   P3 AH   P0 4D   P1 QD   → P3
+Trick  6  P3 AS   P0 3S   P1 9S   P2 KS   → P3
+Trick  7  P3 KC   P0 9D   P1 7C   P2 2C   → P3
+Trick  8  P3 4S   P0 JS   P1 2D   P2 QS   → P2
+Trick  9  P2 7D   P3 5S   P0 6D   P1 5D   → P2
+Trick 10  P2 JC   P3 6C   P0 3D   P1 5C   → P2
+Trick 11  P2 9C   P3 KH   P0 2S   P1 3C   → P3
+Trick 12  P3 10H  P0 8S   P1 QH   P2 JH   → P1
+Trick 13  P1 QC   P2 KD   P3 6S   P0 7S   → P1
+Round cancelled (nobody made their contract; replayed)  tricks 0/3/4/6
+
+=== Deal 8 · round 1 · dealer P0 · redeal ===
+  P0  4C 5C 9C QC AC 5D 6D 7D 6H JH AH JS QS
+  P1  2C 7C 8C 10C JC 2D 9D KD 3H KH 3S 9S AS
+  P2  6C KC 3D 10D JD AD 2H 4H 5H 10H QH 6S KS
+  P3  3C 4D 8D QD 7H 8H 9H 2S 4S 5S 7S 8S 10S
+Auction: P1 5H, P2 pass, P3 7C, P0 pass, P1 13S
+Contract: P1 13S
+Declarations: P0 10, P1 13, P2 6, P3 11 (total 40, over)
+Trick  1  P1 10C  P2 KC   P3 3C   P0 5C   → P2
+Trick  2  P2 6C   P3 8D   P0 AC   P1 2C   → P0
+Trick  3  P0 QS   P1 AS   P2 6S   P3 5S   → P1
+Trick  4  P1 9S   P2 KS   P3 10S  P0 JS   → P2
+Trick  5  P2 10D  P3 QD   P0 6D   P1 KD   → P1
+Trick  6  P1 2D   P2 JD   P3 4D   P0 5D   → P2
+Trick  7  P2 5H   P3 7H   P0 JH   P1 3H   → P0
+Trick  8  P0 9C   P1 7C   P2 3D   P3 8H   → P0
+Trick  9  P0 QC   P1 JC   P2 AD   P3 7S   → P3
+Trick 10  P3 4S   P0 AH   P1 3S   P2 4H   → P3
+Trick 11  P3 9H   P0 6H   P1 KH   P2 QH   → P1
+Trick 12  P1 9D   P2 10H  P3 8S   P0 7D   → P3
+Trick 13  P3 2S   P0 4C   P1 8C   P2 2H   → P3
+Round cancelled (nobody made their contract; replayed)  tricks 3/3/3/4
+
+=== Deal 9 · round 1 · dealer P0 · redeal ===
+  P0  6C AC 4D 5D 6D 8D 10D QD 6H 8H QH 6S KS
+  P1  7C 9C 10C JC JD 2H 3H 4H 7H JH KH AH 8S
+  P2  4C 5C QC 3D 9D AD 5H 10H 9S 10S JS QS AS
+  P3  2C 3C 8C KC 2D 7D KD 9H 2S 3S 4S 5S 7S
+Auction: P1 7D, P2 12D, P3 pass, P0 13H, P1 13S
+Contract: P1 13S
+Declarations: P0 3, P1 13, P2 9, P3 10 (total 35, over)
+Trick  1  P1 2H   P2 10H  P3 9H   P0 QH   → P0
+Trick  2  P0 4D   P1 JD   P2 AD   P3 2D   → P2
+Trick  3  P2 5H   P3 2S   P0 8H   P1 3H   → P3
+Trick  4  P3 3S   P0 KS   P1 8S   P2 AS   → P2
+Trick  5  P2 3D   P3 KD   P0 10D  P1 KH   → P3
+Trick  6  P3 KC   P0 AC   P1 7C   P2 5C   → P0
+Trick  7  P0 QD   P1 9C   P2 9D   P3 7D   → P0
+Trick  8  P0 6H   P1 JH   P2 9S   P3 7S   → P2
+Trick  9  P2 QS   P3 5S   P0 6S   P1 JC   → P2
+Trick 10  P2 QC   P3 2C   P0 6C   P1 10C  → P2
+Trick 11  P2 4C   P3 8C   P0 5D   P1 AH   → P3
+Trick 12  P3 4S   P0 6D   P1 7H   P2 JS   → P2
+Trick 13  P2 10S  P3 3C   P0 8D   P1 4H   → P2
+Round scored  tricks 3/0/7/3  change +19/-130/-20/-70  scores 19/-130/-20/-70
+
+=== Game over · winner P0 · scores 19/-130/-20/-70 ===

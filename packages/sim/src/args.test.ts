@@ -75,6 +75,22 @@ describe("parseSimArgs", () => {
     expect(errorOf(["--rounds", "5", "--target", "100"])).toMatch(/not both/);
   });
 
+  it("reads --transcript with the shared game options", () => {
+    const parsed = parseSimArgs(["--transcript", "7", "--rounds", "2", "--pass-rate", "0.5"]);
+    expect(parsed.kind).toBe("transcript");
+    if (parsed.kind === "transcript") {
+      expect(parsed.seed).toBe(7);
+      expect(parsed.setup.config.end).toEqual({ type: "rounds", rounds: 2 });
+      expect(parsed.setup.passProbability).toBe(0.5);
+    }
+  });
+
+  it("rejects --transcript with --games or --seed, or a bad seed", () => {
+    expect(errorOf(["--transcript", "7", "--games", "5"])).toMatch(/--transcript/);
+    expect(errorOf(["--transcript", "7", "--seed", "5"])).toMatch(/--transcript/);
+    expect(errorOf(["--transcript", "-1"])).toMatch(/--transcript/);
+  });
+
   it("rejects unknown flags and positional arguments", () => {
     expect(errorOf(["--fast"])).toMatch(/fast/);
     expect(errorOf(["100"])).toMatch(/100/);
