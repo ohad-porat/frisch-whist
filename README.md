@@ -60,6 +60,12 @@ pnpm install
 pnpm sim --games 1000 --seed 42 --rounds 10 --pass-rate 0.5
 ```
 
+To see a single game, print its transcript: every hand at each deal, the auction, frisches with the cards passed, declarations, each trick, and the scores. It ends with a replay check, which replays the game's record and confirms that it produces the same event log. With the same other options, `--transcript S` shows exactly game `S` of any stats run, which helps when looking into a seed the stats report lists.
+
+```bash
+pnpm sim --transcript 42 --rounds 1 --pass-rate 0.5
+```
+
 Run `pnpm sim --help` for all options. Random bots pick uniformly among legal actions, so in the auction they almost never pass; `--pass-rate` makes them pass more often, so frisches actually happen.
 
 ## Engine principles

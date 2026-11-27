@@ -2,14 +2,18 @@ import { parseArgs } from "node:util";
 
 import { type EndCondition, type GameConfig, createGameConfig } from "@frisch-whist/engine";
 
-import type { SimulationOptions } from "./simulation.js";
+import type { GameSetup, SimulationOptions } from "./simulation.js";
 
 export const USAGE = `Usage: pnpm sim [options]
+       pnpm sim --transcript S [options]
 
-Runs bot-vs-bot games between four random bots and prints statistics.
+Runs bot-vs-bot games between four random bots and prints statistics, or
+prints a transcript of one game and checks that it replays exactly.
 
 Options:
   --games N        Number of games to run (default 1000)
+  --transcript S   Print a transcript of the game with seed S instead of stats;
+                   with the same other options it is game S of any stats run
   --seed S         Seed of the first game, 0 to 4294967295; game i uses S + i (default 1)
   --rounds R       End after R rounds (default 10)
   --target T       End when a player reaches T points (instead of --rounds)
@@ -24,6 +28,7 @@ const MAX_SEED = 2 ** 32 - 1;
 
 export type ParsedArgs =
   | { readonly kind: "run"; readonly options: SimulationOptions }
+  | { readonly kind: "transcript"; readonly setup: GameSetup; readonly seed: number }
   | { readonly kind: "help" }
   | { readonly kind: "error"; readonly message: string };
 
@@ -37,6 +42,7 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
       options: {
         games: { type: "string" },
         seed: { type: "string" },
+        transcript: { type: "string" },
         rounds: { type: "string" },
         target: { type: "string" },
         "pass-rate": { type: "string" },
@@ -53,8 +59,6 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
   }
 
   try {
-    const games = wholeNumber("--games", values.games, DEFAULTS.games, 1);
-    const seed = wholeNumber("--seed", values.seed, DEFAULTS.seed, 0, MAX_SEED);
     const maxConsecutiveRedeals = wholeNumber(
       "--max-redeals",
       values["max-redeals"],
@@ -64,15 +68,24 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
     const maxRounds = wholeNumber("--max-rounds", values["max-rounds"], DEFAULTS.maxRounds, 1);
     const config = gameConfig(values.rounds, values.target);
     const passRate = values["pass-rate"];
-    const options: SimulationOptions = {
-      games,
-      seed,
+    const setup: GameSetup = {
       config,
       maxConsecutiveRedeals,
       maxRounds,
       ...(passRate === undefined ? {} : { passProbability: probability("--pass-rate", passRate) }),
     };
-    return { kind: "run", options };
+    if (values.transcript !== undefined) {
+      if (values.games !== undefined || values.seed !== undefined) {
+        throw new ArgError(
+          "--transcript takes the game's seed; do not combine it with --games or --seed",
+        );
+      }
+      const seed = wholeNumber("--transcript", values.transcript, 0, 0, MAX_SEED);
+      return { kind: "transcript", setup, seed };
+    }
+    const games = wholeNumber("--games", values.games, DEFAULTS.games, 1);
+    const seed = wholeNumber("--seed", values.seed, DEFAULTS.seed, 0, MAX_SEED);
+    return { kind: "run", options: { ...setup, games, seed } };
   } catch (error) {
     if (error instanceof ArgError) {
       return { kind: "error", message: error.message };
