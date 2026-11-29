@@ -66,6 +66,12 @@ To see a single game, print its transcript: every hand at each deal, the auction
 pnpm sim --transcript 42 --rounds 1 --pass-rate 0.5
 ```
 
+`--check` also checks every game: playing it must not throw, and its record must replay to the same event log. Failing games are listed by seed, each with the `--transcript` command that reruns it, and the command exits with code 1. `pnpm fuzz` runs two such checked runs of 1,000 games (uniform bots, and bots that pass 90% of the time, so most deals have frisches); CI runs it as the Fuzz job with fixed seeds, so the same commit always plays the same games.
+
+```bash
+pnpm fuzz
+```
+
 Run `pnpm sim --help` for all options. Random bots pick uniformly among legal actions, so in the auction they almost never pass; `--pass-rate` makes them pass more often, so frisches actually happen.
 
 ## Engine principles

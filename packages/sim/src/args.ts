@@ -5,13 +5,18 @@ import { type EndCondition, type GameConfig, createGameConfig } from "@frisch-wh
 import type { GameSetup, SimulationOptions } from "./simulation.js";
 
 export const USAGE = `Usage: pnpm sim [options]
+       pnpm sim --check [options]
        pnpm sim --transcript S [options]
 
 Runs bot-vs-bot games between four random bots and prints statistics, or
 prints a transcript of one game and checks that it replays exactly.
+With --check, every game is checked too, and any crash or replay mismatch
+is listed by seed and makes the command fail (used as a fuzz test in CI).
 
 Options:
   --games N        Number of games to run (default 1000)
+  --check          Check every game: no crashes, and it replays to its own event
+                   log; exits with code 1 if any game fails
   --transcript S   Print a transcript of the game with seed S instead of stats;
                    with the same other options it is game S of any stats run
   --seed S         Seed of the first game, 0 to 4294967295; game i uses S + i (default 1)
@@ -27,7 +32,7 @@ const DEFAULTS = { games: 1_000, seed: 1, rounds: 10, maxRedeals: 100, maxRounds
 const MAX_SEED = 2 ** 32 - 1;
 
 export type ParsedArgs =
-  | { readonly kind: "run"; readonly options: SimulationOptions }
+  | { readonly kind: "run"; readonly options: SimulationOptions; readonly check: boolean }
   | { readonly kind: "transcript"; readonly setup: GameSetup; readonly seed: number }
   | { readonly kind: "help" }
   | { readonly kind: "error"; readonly message: string };
@@ -42,6 +47,7 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
       options: {
         games: { type: "string" },
         seed: { type: "string" },
+        check: { type: "boolean" },
         transcript: { type: "string" },
         rounds: { type: "string" },
         target: { type: "string" },
@@ -80,12 +86,15 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
           "--transcript takes the game's seed; do not combine it with --games or --seed",
         );
       }
+      if (values.check === true) {
+        throw new ArgError("--transcript always checks the replay; do not combine it with --check");
+      }
       const seed = wholeNumber("--transcript", values.transcript, 0, 0, MAX_SEED);
       return { kind: "transcript", setup, seed };
     }
     const games = wholeNumber("--games", values.games, DEFAULTS.games, 1);
     const seed = wholeNumber("--seed", values.seed, DEFAULTS.seed, 0, MAX_SEED);
-    return { kind: "run", options: { ...setup, games, seed } };
+    return { kind: "run", options: { ...setup, games, seed }, check: values.check === true };
   } catch (error) {
     if (error instanceof ArgError) {
       return { kind: "error", message: error.message };

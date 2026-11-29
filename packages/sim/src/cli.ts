@@ -1,8 +1,8 @@
 import { performance } from "node:perf_hooks";
 
 import { USAGE, parseSimArgs } from "./args.js";
-import { formatReport } from "./format.js";
-import { runSimulation, simulateOne } from "./simulation.js";
+import { formatCheck, formatReport } from "./format.js";
+import { checkSimulation, runSimulation, simulateOne } from "./simulation.js";
 import { checkReplay, writeTranscript } from "./transcript.js";
 
 const parsed = parseSimArgs(process.argv.slice(2));
@@ -15,9 +15,19 @@ switch (parsed.kind) {
     process.exitCode = 1;
     break;
   case "run": {
+    const { options } = parsed;
     const started = performance.now();
-    const stats = runSimulation(parsed.options);
-    console.log(formatReport(parsed.options, stats, performance.now() - started));
+    if (parsed.check) {
+      const { stats, failures } = checkSimulation(options);
+      console.log(formatReport(options, stats, performance.now() - started));
+      console.log(`\n${formatCheck(options, failures)}`);
+      if (failures.length > 0) {
+        process.exitCode = 1;
+      }
+    } else {
+      const stats = runSimulation(options);
+      console.log(formatReport(options, stats, performance.now() - started));
+    }
     break;
   }
   case "transcript": {

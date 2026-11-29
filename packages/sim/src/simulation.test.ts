@@ -1,7 +1,14 @@
 import { createGameConfig } from "@frisch-whist/engine";
 import { describe, expect, it } from "vitest";
 
-import { type SimulationOptions, botSeed, runSimulation } from "./simulation.js";
+import {
+  type PlayGame,
+  type SimulationOptions,
+  botSeed,
+  checkSimulation,
+  runSimulation,
+  simulateOne,
+} from "./simulation.js";
 
 function options(overrides: Partial<SimulationOptions> = {}): SimulationOptions {
   const result = createGameConfig({ end: { type: "rounds", rounds: 2 } });
@@ -33,6 +40,38 @@ describe("runSimulation", () => {
 
   it("produces frisches when bots pass often", () => {
     expect(runSimulation(options({ passProbability: 0.9 })).frischRate).toBeGreaterThan(0);
+  });
+});
+
+describe("checkSimulation", () => {
+  it("passes real games and gives the same stats as an unchecked run", () => {
+    const checked = checkSimulation(options());
+    expect(checked.failures).toEqual([]);
+    expect(checked.stats).toEqual(runSimulation(options()));
+  });
+
+  it("lists games that crash by seed and keeps going", () => {
+    const play: PlayGame = (setup, seed) => {
+      if (seed === 103 || seed === 107) {
+        throw new Error("boom");
+      }
+      return simulateOne(setup, seed);
+    };
+    const { stats, failures } = checkSimulation(options(), play);
+    expect(failures.map((f) => f.seed)).toEqual([103, 107]);
+    expect(failures[0]?.message).toBe("crashed: Error: boom");
+    expect(stats.games).toBe(18);
+  });
+
+  it("fails a game whose record does not replay to its event log", () => {
+    const play: PlayGame = (setup, seed) => {
+      const game = simulateOne(setup, seed);
+      return seed === 105 ? { ...game, events: game.events.slice(1) } : game;
+    };
+    const { failures } = checkSimulation(options(), play);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.seed).toBe(105);
+    expect(failures[0]?.message).toMatch(/^replay check failed: event 0 differs/);
   });
 });
 

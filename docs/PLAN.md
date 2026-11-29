@@ -76,8 +76,10 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test, list
       Also a cap on total rounds: random bots mostly lose points, so a target-score game may never end.
 - [x] **M-03 Transcripts**
       Print a readable transcript of one game from its seed; replay check against the event log.
-- [ ] **M-04 Fuzz in CI**
+- [x] **M-04 Fuzz in CI**
       Small sim run (e.g. 1,000 games) as part of CI to catch engine crashes.
+      Done as `pnpm sim --check` (crash + replay check per game) and `pnpm fuzz`
+      (2 × 1,000 games, uniform and 90% pass rate), run by the Fuzz CI job.
 
 ## Phase 4 — Easy and Medium bots (outline)
 
