@@ -13,10 +13,6 @@ The goal is a polished mobile app with bots at four levels, from rule-based Easy
 - Full rules: [`docs/RULES.md`](docs/RULES.md), the authoritative spec for the engine.
 - Roadmap: [`docs/PLAN.md`](docs/PLAN.md).
 
-## Status
-
-Phase 1 (repo setup) is done. The rules engine (Phase 2) is next. See [`docs/PLAN.md`](docs/PLAN.md) for the phases and tickets.
-
 ## Repo layout
 
 ```
