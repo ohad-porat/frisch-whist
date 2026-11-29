@@ -2,6 +2,7 @@ import { type GameConfig, type Player, createRandomBot, perPlayer } from "@frisc
 
 import { type SimGame, runGame } from "./runGame.js";
 import { type SimStats, addGame, createStats, summarize } from "./stats.js";
+import { checkReplay } from "./transcript.js";
 
 /** How every game of a run is set up: config, bots and safety caps. */
 export interface GameSetup {
@@ -49,3 +50,53 @@ export function runSimulation(options: SimulationOptions): SimStats {
   }
   return summarize(stats);
 }
+
+/** A game that crashed or did not replay to its own event log. */
+export interface GameFailure {
+  readonly seed: number;
+  readonly message: string;
+}
+
+export interface CheckedSimulation {
+  /** Statistics over the games that passed the check. */
+  readonly stats: SimStats;
+  readonly failures: readonly GameFailure[];
+}
+
+/** Plays one game; `simulateOne` outside tests. */
+export type PlayGame = (setup: GameSetup, gameSeed: number) => SimGame;
+
+/**
+ * Like `runSimulation`, but checks every game instead of stopping at the
+ * first error: a game fails if playing it throws (an engine crash, or a bot
+ * or the runner finding no legal action), or if its record does not replay
+ * to the same event log and final state. Games stopped by a safety cap are
+ * not failures. Deterministic.
+ */
+export function checkSimulation(
+  options: SimulationOptions,
+  play: PlayGame = simulateOne,
+): CheckedSimulation {
+  const stats = createStats();
+  const failures: GameFailure[] = [];
+  for (let i = 0; i < options.games; i++) {
+    const seed = options.seed + i;
+    let game: SimGame;
+    try {
+      game = play(options, seed);
+    } catch (error) {
+      failures.push({ seed, message: `crashed: ${errorText(error)}` });
+      continue;
+    }
+    const check = checkReplay(game);
+    if (check.ok) {
+      addGame(stats, game);
+    } else {
+      failures.push({ seed, message: `replay check failed: ${check.message}` });
+    }
+  }
+  return { stats: summarize(stats), failures };
+}
+
+const errorText = (error: unknown): string =>
+  error instanceof Error ? `${error.name}: ${error.message}` : String(error);

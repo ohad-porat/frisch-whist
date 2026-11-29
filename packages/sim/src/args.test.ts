@@ -91,6 +91,17 @@ describe("parseSimArgs", () => {
     expect(errorOf(["--transcript", "-1"])).toMatch(/--transcript/);
   });
 
+  it("reads --check, off by default", () => {
+    const off = parseSimArgs([]);
+    const on = parseSimArgs(["--check", "--games", "10"]);
+    expect(off.kind === "run" && off.check).toBe(false);
+    expect(on.kind === "run" && on.check).toBe(true);
+  });
+
+  it("rejects --check with --transcript, which always checks", () => {
+    expect(errorOf(["--transcript", "7", "--check"])).toMatch(/--check/);
+  });
+
   it("rejects unknown flags and positional arguments", () => {
     expect(errorOf(["--fast"])).toMatch(/fast/);
     expect(errorOf(["100"])).toMatch(/100/);

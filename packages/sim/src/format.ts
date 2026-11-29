@@ -1,6 +1,6 @@
 import { PLAYERS } from "@frisch-whist/engine";
 
-import type { GameSetup, SimulationOptions } from "./simulation.js";
+import type { GameFailure, GameSetup, SimulationOptions } from "./simulation.js";
 import type { Range, SimStats } from "./stats.js";
 
 /** How many capped seeds to list before summarizing the rest. */
@@ -11,10 +11,10 @@ export function formatReport(
   stats: SimStats,
   elapsedMs: number,
 ): string {
-  const perSecond = elapsedMs === 0 ? 0 : (stats.games / elapsedMs) * 1_000;
+  const perSecond = elapsedMs === 0 ? 0 : (options.games / elapsedMs) * 1_000;
 
   const lines = [
-    `Games       ${String(stats.games)} (seeds ${String(options.seed)}–${String(options.seed + stats.games - 1)}), ${describeSetup(options)}`,
+    `Games       ${String(options.games)} (seeds ${String(options.seed)}–${String(options.seed + options.games - 1)}), ${describeSetup(options)}`,
     `Time        ${(elapsedMs / 1_000).toFixed(2)} s (${perSecond.toFixed(0)} games/s)`,
     `Finished    ${String(stats.finished)}`,
     `Redeal cap  ${String(stats.redealCapSeeds.length)}${cappedSeedsText(stats.redealCapSeeds)} (max ${String(options.maxConsecutiveRedeals)} in a row)`,
@@ -39,6 +39,41 @@ export function formatReport(
     ),
   ];
   return lines.join("\n");
+}
+
+/**
+ * The result of `--check`: OK, or each failing seed with the command that
+ * reruns it as a transcript.
+ */
+export function formatCheck(options: SimulationOptions, failures: readonly GameFailure[]): string {
+  if (failures.length === 0) {
+    return `Check       OK (${String(options.games)} games: no crashes, every game replays exactly)`;
+  }
+  const lines = [
+    `Check       FAILED in ${String(failures.length)} of ${String(options.games)} games`,
+  ];
+  for (const { seed, message } of failures.slice(0, MAX_SEEDS_SHOWN)) {
+    lines.push(`  seed ${String(seed)}: ${message}`, `    rerun: ${rerunCommand(options, seed)}`);
+  }
+  if (failures.length > MAX_SEEDS_SHOWN) {
+    lines.push(`  +${String(failures.length - MAX_SEEDS_SHOWN)} more`);
+  }
+  return lines.join("\n");
+}
+
+/** The CLI command that prints the transcript of game `seed` under `setup`. */
+export function rerunCommand(setup: GameSetup, seed: number): string {
+  const { end } = setup.config;
+  const flags = [
+    `--transcript ${String(seed)}`,
+    end.type === "rounds" ? `--rounds ${String(end.rounds)}` : `--target ${String(end.target)}`,
+    ...(setup.passProbability === undefined
+      ? []
+      : [`--pass-rate ${String(setup.passProbability)}`]),
+    `--max-redeals ${String(setup.maxConsecutiveRedeals)}`,
+    `--max-rounds ${String(setup.maxRounds)}`,
+  ];
+  return `pnpm sim ${flags.join(" ")}`;
 }
 
 /** The config and bot settings in one line, e.g. `10 rounds, pass rate 50.0%`. */
