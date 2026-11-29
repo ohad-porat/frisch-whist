@@ -7,8 +7,8 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 - Each **ticket** is sized for one PR on its own branch. IDs (`E-05`) are stable; reference them in branch names and PR titles (e.g. `feat/E-05-auction`).
 - Tick the box (`[x]`) in the same PR that completes the ticket.
 - **Done** means: code + tests merged, `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, and docs updated if behavior changed.
-- Phases 1–3 are planned in detail. Phases 4–8 are outlines, to be broken into tickets when we get there.
-- New dependencies listed here are proposals; each still needs approval before it is added.
+- Phases 1–7 are planned in detail. Phase 8 is an outline, to be broken into tickets when we get there.
+- New dependencies (here or implied by a ticket) are proposals; each still needs approval before it is added.
 
 ---
 
@@ -27,7 +27,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
       GitHub Actions on PRs and `main`: install (cached), typecheck, lint, test.
       Done: a PR shows green checks.
 - [x] **S-06 README stub**
-      Project description, repo layout, how to run checks. Full architecture docs come in Phase 7.
+      Project description, repo layout, how to run checks. Full architecture docs come in Phase 6 (R-09).
 
 Proposed dev dependencies: `typescript`, `vitest`, `fast-check`, `eslint`, `typescript-eslint`, `prettier`.
 
@@ -81,35 +81,133 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test, list
       Done as `pnpm sim --check` (crash + replay check per game) and `pnpm fuzz`
       (2 × 1,000 games, uniform and 90% pass rate), run by the Fuzz CI job.
 
-## Phase 4 — Easy and Medium bots (outline)
+## Phase 4 — Easy and Medium bots
 
-- Easy: rule-based hand evaluation for bidding, declaring and play; no memory.
-- Medium: tracks played cards and voids, plays toward its exact contract, zero-bid attack heuristics.
-- Benchmark both against random and each other in `sim`.
+Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus public events, see B-05). Every bot is deterministic given its seed.
 
-## Phase 5 — Mobile app (outline)
+- [ ] **B-01 Bot harness**
+      Bots get their randomness from a seeded RNG passed in at creation, so a game with bots replays exactly from its seed and action log.
+      `sim --bots easy,medium,random,random` assigns a bot level per seat; stats are reported per seat (average score, win rate, contracts made, zeros made).
+- [ ] **B-02 Hand evaluation**
+      Shared helpers that estimate the tricks a hand can take in each strain (high cards, length, voids, trump count), used for bidding and declaring.
+      Done: unit tests on hand-picked hands with known expected estimates.
+- [ ] **B-03 Easy bot: auction and frisch**
+      Bids the best strain from the hand evaluation when it beats the current bid, otherwise passes. Frisch: passes its 3 least useful cards.
+- [ ] **B-04 Easy bot: declarations and play**
+      Declares its estimated tricks, respecting the last-declarer restriction. Plays with simple rules from its own hand, the current trick and its tricks still needed (win cheaply when it needs tricks, shed high cards when it does not). No memory of earlier tricks.
+- [ ] **B-05 Card tracking**
+      `PlayerView` has no trick history, so bots need the public event stream: add an optional way for a bot to observe public events (only events every player sees), and decide it in this ticket.
+      A tracker built from that stream: cards played, known voids per player, cards this player passed and received in a frisch, cards still unseen per suit.
+      Done: tests, including one that the tracker only ever sees public information.
+- [ ] **B-06 Medium bot: play to the exact contract**
+      Uses the tracker to take exactly the tricks it declared: counts sure winners, ducks when it is already at its contract, takes tricks when short.
+- [ ] **B-07 Medium bot: zeros and declaring**
+      Over/Under-aware declaring. Zero-bid heuristics: protect its own zero (shed high cards early), attack an opponent's zero in an Under round (lead suits where the zero player is likely forced to win).
+- [ ] **B-08 Benchmark**
+      `sim` tournament comparing random, Easy and Medium; results and how to reproduce them in `docs/BOTS.md`.
+      Done: Medium beats Easy and Easy beats random by a stated margin over a fixed seed range, checked by a small CI run so a regression fails the build.
 
-- Expo app shell, navigation.
-- Multi-language support, starting with Hebrew and English:
-  - All UI text comes from per-language translation files; no hardcoded strings in components.
-  - Adding a language means adding one translation file and registering it, with no code changes elsewhere.
-  - Layout direction (RTL/LTR) follows the active language, so any future RTL or LTR language works.
-  - Language picker in settings; default from the device language, falling back to English.
-  - Check (lint or test) that every language has every translation key.
-- Game setup screen (end-of-game mode, house rules, bot levels).
-- Table and hand UI, card animations (Reanimated + Gesture Handler).
-- Auction, frisch selection, declaration UI; scoreboard; round summary.
-- Bots run off the UI thread.
+## Phase 5 — Mobile app
 
-## Phase 6 — Hard and Expert bots (outline)
+The app is UI only: all game logic comes from `engine`. Multi-language rules:
 
-- Hard: determinized Monte Carlo, time-bounded.
-- Expert: bid-biased sampling, relative-score evaluation, risk tolerance.
-- Calibrate with `sim`.
+- All UI text comes from per-language translation files; no hardcoded strings in components.
+- Adding a language means adding one translation file and registering it, with no code changes elsewhere.
+- Layout direction (RTL/LTR) follows the active language, so any future RTL or LTR language works.
+- Language picker in settings; default from the device language, falling back to English.
+- Seating is physical, not textual: "next player" is to the right in every language, and RTL must not mirror the table.
 
-## Phase 7 — Polish and release (outline)
+Tickets:
 
-- EAS builds, store listings, README with architecture docs.
+- [ ] **A-01 Expo app skeleton**
+      `apps/mobile` with Expo (current SDK), TypeScript strict on the shared base config, `engine` as a workspace dependency resolved by Metro. Typecheck and lint in CI.
+      Done: a placeholder screen that imports from `engine` runs in the iOS simulator and the Android emulator.
+- [ ] **A-02 Bot worker spike**
+      Find how to run a bot off the UI thread in Expo with a time budget, and measure the cost of passing a `PlayerView` across. Write the decision and its trade-offs in `docs/ARCHITECTURE.md`.
+      Done early on purpose: the answer shapes the Hard and Expert bots (Phase 7).
+- [ ] **A-03 i18n foundation**
+      Translation files with typed keys, language registry, device-language default with English fallback, RTL/LTR switch (including any app restart it needs).
+      Done: a test fails if any language is missing a key; Hebrew and English placeholder screens render in the right direction.
+- [ ] **A-04 Engine code translations**
+      A translation for every engine error code and event code, in every language.
+      Done: a test that fails when the engine adds a code without a translation.
+- [ ] **A-05 Game session controller**
+      App-side TypeScript layer (no React): holds the `GameState`, applies human actions, asks bots for moves through the worker, exposes the human's `PlayerView` and an event queue for animations.
+      Done: unit tests play full games through the controller.
+- [ ] **A-06 Navigation and theme**
+      Screens: home, new game, game, settings, rules, about. Shared theme (colors, spacing, typography), light and dark.
+- [ ] **A-07 Settings and persistence**
+      Language, sound, animation speed, last-used game setup; saved on the device.
+- [ ] **A-08 Game setup screen**
+      End-of-game mode and value, house rules (`RulesConfig`), bot level per seat. Validation comes from `engine`, not from the UI.
+- [ ] **A-09 Card assets**
+      Card faces and back, our own design or a license that allows store distribution; readable at small sizes.
+- [ ] **A-10 Table layout**
+      Four seats with the human at the bottom, current player indicator, each seat's bid, declaration and tricks won, the trick in the middle. Fits small phones and tablets.
+- [ ] **A-11 Hand and card play**
+      Hand fan, legal cards highlighted, tap or drag to play (Gesture Handler). Deal, play and trick-collect animations (Reanimated), driven by engine events.
+- [ ] **A-12 Auction UI**
+      Bid picker (number × strain) showing only legal bids, pass, bid history.
+- [ ] **A-13 Frisch UI**
+      Select exactly 3 cards, confirm, show the cards received.
+- [ ] **A-14 Declaration UI**
+      Number picker with illegal values disabled (last declarer), running total, Over/Under indicator.
+- [ ] **A-15 Scoreboard, round summary and game over**
+      Built from events: per-round results, totals, winners (including ties).
+- [ ] **A-16 Save and resume**
+      Persist seed + action log after every action and rebuild the game by replay, so a killed app resumes where it was.
+- [ ] **A-17 App tests**
+      Component tests for the game screens and an end-to-end smoke test that plays a full game against bots on a simulator, in CI.
+- [ ] **A-18 Accessibility**
+      Screen-reader labels for cards and controls, font scaling, optional four-color deck.
+
+## Phase 6 — Polish and release
+
+First store release with Easy and Medium bots. Hard and Expert bots follow in an update (Phase 7).
+Start R-01 during Phase 5: store accounts take time, and a new personal Google Play account may need a closed test (currently 12 testers for 14 days, to be verified) before production.
+
+- [ ] **R-01 Store accounts and app identity**
+      App name, bundle ID / package name, Apple Developer and Google Play accounts (owner action), current store requirements checked and noted here.
+- [ ] **R-02 EAS setup**
+      `eas.json` profiles (development, preview, production), version and build numbers, secrets, documented build commands.
+- [ ] **R-03 Crash reporting**
+      Crash and error reporting in release builds, no analytics and no personal data. Source maps uploaded so stack traces are readable.
+- [ ] **R-04 Branding**
+      App icon, Android adaptive icon, splash screen, localized app name.
+- [ ] **R-05 Polish**
+      Sounds and haptics (with off switches), animation speed, a short first-game walkthrough or rules screen.
+- [ ] **R-06 Privacy policy and store compliance**
+      Privacy policy at a public URL (covering crash reports only), App Store privacy labels, Google Play data safety form, age ratings.
+- [ ] **R-07 Beta testing**
+      TestFlight and Google Play closed testing; fix what testers find.
+- [ ] **R-08 Store listings**
+      Hebrew and English descriptions, screenshots for the required device sizes, Google Play feature graphic.
+- [ ] **R-09 Architecture docs**
+      Full README and `docs/ARCHITECTURE.md`: engine design, information hiding, bots, app layers, with diagrams.
+- [ ] **R-10 Release**
+      Release checklist in `docs/RELEASE.md`, changelog, version tag, submission to both stores.
+
+## Phase 7 — Hard and Expert bots
+
+Shipped as an app update. Search runs in the worker from A-02 and is time-bounded.
+
+- [ ] **B-09 Determinization sampler**
+      Sample full deals of the hidden cards consistent with what the bot knows (its hand, played cards, voids, frisch cards it passed and received).
+      Done: property tests that every sample is consistent and that the sampler only uses the `PlayerView` and public events.
+- [ ] **B-10 Playout performance**
+      Benchmarks for random playouts from a sampled state; optimize the hot path (cloning, legal moves, trick resolution) and record the numbers in `docs/BOTS.md`.
+- [ ] **B-11 Hard bot: play**
+      Determinized Monte Carlo for trick play within a time budget; falls back to Medium if the budget allows no search.
+- [ ] **B-12 Hard bot: bidding and declaring**
+      Choose bids and declarations by simulating candidate contracts on sampled deals.
+- [ ] **B-13 Expert bot: bid-biased sampling**
+      Weight sampled deals by how well they explain the other players' bids and declarations.
+- [ ] **B-14 Expert bot: relative-score evaluation**
+      Evaluate outcomes by score relative to the other players, with a tunable risk tolerance. Tactics like the zero-bid "chaos" play should come from this evaluation, not be hand-coded.
+- [ ] **B-15 Calibration**
+      Strength vs thinking time in `sim`, plus timing on a low-end Android device; pick default budgets and document them in `docs/BOTS.md`.
+- [ ] **B-16 App integration**
+      Hard and Expert selectable in game setup, thinking-time setting, store listing and changelog updated.
 
 ## Phase 8 — Online play (outline)
 
