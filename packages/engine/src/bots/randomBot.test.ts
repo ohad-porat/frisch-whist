@@ -3,46 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import type { Action } from "../actions.js";
 import { RULE_OPTIONS, type RulesConfig } from "../config.js";
-import { applyAction, createGame, getActivePlayers, getLegalActions } from "../game.js";
+import { createGame, getActivePlayers, getLegalActions } from "../game.js";
 import { type PerPlayer, perPlayer } from "../seating.js";
-import type { GameState } from "../state.js";
-import { testConfig } from "../test-utils.js";
+import { playWithBots, testConfig } from "../test-utils.js";
 import { getPlayerView } from "../view.js";
 import type { Bot } from "./bot.js";
 import { createRandomBot } from "./randomBot.js";
-
-/** Far above the length of any real game; guards the loop against hanging. */
-const MAX_STEPS = 20_000;
-
-interface BotGame {
-  readonly state: GameState;
-  readonly actions: readonly Action[];
-}
-
-/** Plays a whole game with one bot per seat, checking every choice is legal. */
-function playWithBots(state: GameState, bots: PerPlayer<Bot>): BotGame {
-  const actions: Action[] = [];
-  while (state.phase !== "gameOver") {
-    if (actions.length > MAX_STEPS) {
-      throw new Error(`stuck in ${state.phase}`);
-    }
-    // During a frisch several players are active; let each act in seat order.
-    const player = getActivePlayers(state)[0];
-    if (player === undefined) {
-      throw new Error(`no active player in ${state.phase}`);
-    }
-    const legal = getLegalActions(state, player);
-    const action = bots[player].chooseAction(getPlayerView(state, player), legal);
-    expect(legal).toContain(action);
-    const result = applyAction(state, action);
-    if (!result.ok) {
-      throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(result.error)}`);
-    }
-    actions.push(action);
-    state = result.state;
-  }
-  return { state, actions };
-}
 
 const randomBots = (seed: number): PerPlayer<Bot> =>
   perPlayer((p) => createRandomBot(seed * 4 + p));

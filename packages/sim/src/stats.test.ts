@@ -115,6 +115,55 @@ describe("stats", () => {
     expect(summary.passOutRedealRate).toBeCloseTo(1 / 4);
   });
 
+  it("counts contracts and zeros made per seat over played-out rounds", () => {
+    const say = (player: 0 | 1 | 2 | 3, tricks: number): GameEvent => ({
+      type: "declared",
+      player,
+      tricks,
+    });
+    const won = (tricksWon: PerPlayer<number>): GameEvent => ({
+      type: "roundScored",
+      tricksWon,
+      scoreChanges: ZERO,
+      scores: ZERO,
+    });
+    const stats = createStats();
+    addGame(
+      stats,
+      game([
+        // Round 1: seats 0 and 2 make it, seat 1 makes a zero, seat 3 misses.
+        dealt(),
+        say(0, 5),
+        say(1, 0),
+        say(2, 4),
+        say(3, 2),
+        declared("under"),
+        won([5, 0, 4, 4]),
+        // Round 2 is cancelled: nobody makes it, seat 1's zero counts as declared.
+        dealt(),
+        say(0, 6),
+        say(1, 0),
+        say(2, 3),
+        say(3, 5),
+        declared("over"),
+        { type: "roundCancelled", tricksWon: [3, 3, 3, 4], counted: true },
+        // Round 3: seat 3 makes a zero, seat 1 fails one.
+        dealt(),
+        say(0, 7),
+        say(1, 0),
+        say(2, 7),
+        say(3, 0),
+        declared("over"),
+        won([6, 1, 6, 0]),
+        gameOver(ZERO, [0, 1, 2, 3]),
+      ]),
+    );
+    const summary = summarize(stats);
+    expect(summary.contractRate).toEqual([1 / 3, 1 / 3, 1 / 3, 1 / 3]);
+    expect(summary.zerosDeclared).toEqual([0, 3, 0, 1]);
+    expect(summary.zeroRate).toEqual([0, 1 / 3, 0, 1]);
+  });
+
   it("returns zeros when there are no games", () => {
     const summary = summarize(createStats());
     expect(summary.meanScoreAll).toBe(0);

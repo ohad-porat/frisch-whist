@@ -3,6 +3,7 @@ import { expect } from "vitest";
 
 import type { Action, ActionResult } from "./actions.js";
 import { NO_TRUMP, type Strain } from "./bid.js";
+import type { Bot } from "./bots/bot.js";
 import { type Card, parseCard } from "./cards.js";
 import {
   type EndCondition,
@@ -18,6 +19,7 @@ import { createRng, nextInt } from "./rng.js";
 import { openingBidder } from "./round.js";
 import { PLAYERS, type PerPlayer, type Player, perPlayer } from "./seating.js";
 import type { AuctionState, DeclarationState, GameState, Phase, PlayState } from "./state.js";
+import { getPlayerView } from "./view.js";
 
 export function testConfig(
   rules: Partial<RulesConfig> = {},
@@ -270,4 +272,35 @@ export function randomGame(
 /** The whole event log of a random game, starting with the first deal. */
 export function eventLog(game: RandomGame): GameEvent[] {
   return [...game.startEvents, ...game.steps.flatMap((step) => step.events)];
+}
+
+export interface BotGame {
+  readonly state: GameState;
+  readonly actions: readonly Action[];
+}
+
+/** Plays a whole game with one bot per seat, checking every choice is legal. */
+export function playWithBots(start: GameState, bots: PerPlayer<Bot>): BotGame {
+  let state = start;
+  const actions: Action[] = [];
+  while (state.phase !== "gameOver") {
+    if (actions.length > STUCK_AFTER_STEPS) {
+      throw new Error(`stuck in ${state.phase}`);
+    }
+    // During a frisch several players are active; let each act in seat order.
+    const player = getActivePlayers(state)[0];
+    if (player === undefined) {
+      throw new Error(`no active player in ${state.phase}`);
+    }
+    const legal = getLegalActions(state, player);
+    const action = bots[player].chooseAction(getPlayerView(state, player), legal);
+    expect(legal).toContain(action);
+    const result = applyAction(state, action);
+    if (!result.ok) {
+      throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(result.error)}`);
+    }
+    actions.push(action);
+    state = result.state;
+  }
+  return { state, actions };
 }

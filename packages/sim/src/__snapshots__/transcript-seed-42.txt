@@ -1,4 +1,4 @@
-Game seed 42 · 1 round, pass rate 50.0%
+Game seed 42 · 1 round, bots random,random,random,random, pass rate 50.0%
 
 === Deal 1 · round 1 · dealer P0 ===
   P0  6C 6D 9D AD 4H 5H 8H 10H QH 2S 8S QS KS

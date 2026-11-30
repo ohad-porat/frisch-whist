@@ -85,9 +85,10 @@ All rules follow `docs/RULES.md`. Every edge case listed there gets a test, list
 
 Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus public events, see B-05). Every bot is deterministic given its seed.
 
-- [ ] **B-01 Bot harness**
+- [x] **B-01 Bot harness**
       Bots get their randomness from a seeded RNG passed in at creation, so a game with bots replays exactly from its seed and action log.
       `sim --bots easy,medium,random,random` assigns a bot level per seat; stats are reported per seat (average score, win rate, contracts made, zeros made).
+      Done as `createBot(level, seed)` with the `BOT_LEVELS` registry (`random` for now; each later bot ticket adds its level) and `--bots`.
 - [ ] **B-02 Hand evaluation**
       Shared helpers that estimate the tricks a hand can take in each strain (high cards, length, voids, trump count), used for bidding and declaring.
       Done: unit tests on hand-picked hands with known expected estimates.

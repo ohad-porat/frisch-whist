@@ -50,7 +50,7 @@ pnpm install
 
 ### Simulation
 
-`pnpm sim` plays games between four random bots and prints statistics: game length, frisch, redeal, cancel and Over rates, and final scores per seat. Runs are deterministic: game `i` uses seed `S + i`, so the same command always prints the same numbers, and any game can be rerun from its seed.
+`pnpm sim` plays bot-vs-bot games and prints statistics: game length, frisch, redeal, cancel and Over rates, and per seat its bot level, final score, win rate, contracts made and zeros made. `--bots` picks the bot level for each seat (default: four random bots). Runs are deterministic: game `i` uses seed `S + i`, so the same command always prints the same numbers, and any game can be rerun from its seed.
 
 ```bash
 pnpm sim --games 1000 --seed 42 --rounds 10 --pass-rate 0.5

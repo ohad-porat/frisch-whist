@@ -27,6 +27,25 @@ describe("parseSimArgs", () => {
     expect(options.maxConsecutiveRedeals).toBe(100);
     expect(options.maxRounds).toBe(200);
     expect(options).not.toHaveProperty("passProbability");
+    expect(options.bots).toEqual(["random", "random", "random", "random"]);
+  });
+
+  it("reads a bot level per seat from --bots", () => {
+    expect(run(["--bots", "random, random,random ,random"]).bots).toEqual([
+      "random",
+      "random",
+      "random",
+      "random",
+    ]);
+  });
+
+  it("rejects --bots without exactly 4 known levels", () => {
+    expect(errorOf(["--bots", "random,random,random"])).toMatch(/exactly 4/);
+    expect(errorOf(["--bots", "random,random,random,random,random"])).toMatch(/exactly 4/);
+    expect(errorOf(["--bots", ""])).toMatch(/exactly 4/);
+    expect(errorOf(["--bots", "random,genius,random,Random"])).toMatch(
+      /unknown level "genius", "Random"/,
+    );
   });
 
   it("reads every flag", () => {
