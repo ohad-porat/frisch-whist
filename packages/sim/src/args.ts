@@ -1,6 +1,14 @@
 import { parseArgs } from "node:util";
 
-import { type EndCondition, type GameConfig, createGameConfig } from "@frisch-whist/engine";
+import {
+  BOT_LEVELS,
+  type BotLevel,
+  type EndCondition,
+  type GameConfig,
+  type PerPlayer,
+  createGameConfig,
+  isBotLevel,
+} from "@frisch-whist/engine";
 
 import type { GameSetup, SimulationOptions } from "./simulation.js";
 
@@ -8,8 +16,8 @@ export const USAGE = `Usage: pnpm sim [options]
        pnpm sim --check [options]
        pnpm sim --transcript S [options]
 
-Runs bot-vs-bot games between four random bots and prints statistics, or
-prints a transcript of one game and checks that it replays exactly.
+Runs bot-vs-bot games and prints statistics per seat, or prints a
+transcript of one game and checks that it replays exactly.
 With --check, every game is checked too, and any crash or replay mismatch
 is listed by seed and makes the command fail (used as a fuzz test in CI).
 
@@ -19,10 +27,12 @@ Options:
                    log; exits with code 1 if any game fails
   --transcript S   Print a transcript of the game with seed S instead of stats;
                    with the same other options it is game S of any stats run
+  --bots L,L,L,L   Bot level for seats 0-3 (default random,random,random,random);
+                   levels: ${BOT_LEVELS.join(", ")}
   --seed S         Seed of the first game, 0 to 4294967295; game i uses S + i (default 1)
   --rounds R       End after R rounds (default 10)
   --target T       End when a player reaches T points (instead of --rounds)
-  --pass-rate P    Bots pass with probability P (0-1) when passing is legal;
+  --pass-rate P    Random bots pass with probability P (0-1) when passing is legal;
                    omitted: pass is picked uniformly like any other action
   --max-redeals M  Stop a game after M consecutive redeals (default 100)
   --max-rounds M   Stop a game after M counted rounds (default 200)
@@ -47,6 +57,7 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
       options: {
         games: { type: "string" },
         seed: { type: "string" },
+        bots: { type: "string" },
         check: { type: "boolean" },
         transcript: { type: "string" },
         rounds: { type: "string" },
@@ -76,6 +87,7 @@ export function parseSimArgs(argv: readonly string[]): ParsedArgs {
     const passRate = values["pass-rate"];
     const setup: GameSetup = {
       config,
+      bots: botLevels(values.bots),
       maxConsecutiveRedeals,
       maxRounds,
       ...(passRate === undefined ? {} : { passProbability: probability("--pass-rate", passRate) }),
@@ -129,6 +141,32 @@ function probability(flag: string, raw: string): number {
     throw new ArgError(`${flag} must be a number from 0 to 1, got "${raw}"`);
   }
   return value;
+}
+
+const DEFAULT_BOTS: PerPlayer<BotLevel> = ["random", "random", "random", "random"];
+
+function botLevels(raw: string | undefined): PerPlayer<BotLevel> {
+  if (raw === undefined) {
+    return DEFAULT_BOTS;
+  }
+  const names = raw.split(",").map((name) => name.trim());
+  const [a, b, c, d] = names;
+  if (
+    names.length !== 4 ||
+    a === undefined ||
+    b === undefined ||
+    c === undefined ||
+    d === undefined
+  ) {
+    throw new ArgError(`--bots takes exactly 4 levels separated by commas, got "${raw}"`);
+  }
+  const unknown = names.filter((name) => !isBotLevel(name));
+  if (unknown.length > 0) {
+    throw new ArgError(
+      `--bots: unknown level "${unknown.join('", "')}"; levels: ${BOT_LEVELS.join(", ")}`,
+    );
+  }
+  return [a, b, c, d] as PerPlayer<BotLevel>;
 }
 
 function gameConfig(rounds: string | undefined, target: string | undefined): GameConfig {

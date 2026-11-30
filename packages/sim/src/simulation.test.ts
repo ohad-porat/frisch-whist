@@ -19,6 +19,7 @@ function options(overrides: Partial<SimulationOptions> = {}): SimulationOptions 
     games: 20,
     seed: 100,
     config: result.config,
+    bots: ["random", "random", "random", "random"],
     passProbability: 0.5,
     maxConsecutiveRedeals: 100,
     maxRounds: 200,

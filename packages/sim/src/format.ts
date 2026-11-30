@@ -31,11 +31,11 @@ export function formatReport(
     `  cancelled         ${percent(stats.cancelRate)} of played rounds`,
     `  over              ${percent(stats.overRate)} of played rounds`,
     "",
-    "Final scores (finished games)",
-    `  mean      ${stats.meanScoreAll.toFixed(1)}`,
+    "Per seat (scores and wins: finished games; contracts and zeros: all played rounds)",
+    `  all seats      mean ${stats.meanScoreAll.toFixed(1).padStart(7)}`,
     ...PLAYERS.map(
       (p) =>
-        `  seat ${String(p)}    mean ${stats.meanScore[p].toFixed(1).padStart(7)}   wins ${percent(stats.winRate[p]).padStart(6)}`,
+        `  ${String(p)} ${options.bots[p].padEnd(12)} mean ${stats.meanScore[p].toFixed(1).padStart(7)}   wins ${percent(stats.winRate[p]).padStart(6)}   contracts ${percent(stats.contractRate[p]).padStart(6)}   zeros ${percent(stats.zeroRate[p]).padStart(6)} of ${String(stats.zerosDeclared[p])}`,
     ),
   ];
   return lines.join("\n");
@@ -66,6 +66,7 @@ export function rerunCommand(setup: GameSetup, seed: number): string {
   const { end } = setup.config;
   const flags = [
     `--transcript ${String(seed)}`,
+    `--bots ${setup.bots.join(",")}`,
     end.type === "rounds" ? `--rounds ${String(end.rounds)}` : `--target ${String(end.target)}`,
     ...(setup.passProbability === undefined
       ? []
@@ -76,7 +77,7 @@ export function rerunCommand(setup: GameSetup, seed: number): string {
   return `pnpm sim ${flags.join(" ")}`;
 }
 
-/** The config and bot settings in one line, e.g. `10 rounds, pass rate 50.0%`. */
+/** The config and bot settings in one line, e.g. `10 rounds, bots random,…, pass rate 50.0%`. */
 export function describeSetup(setup: GameSetup): string {
   const { end } = setup.config;
   const endText =
@@ -84,7 +85,7 @@ export function describeSetup(setup: GameSetup): string {
       ? `${String(end.rounds)} round${end.rounds === 1 ? "" : "s"}`
       : `target ${String(end.target)}`;
   const passText = setup.passProbability === undefined ? "uniform" : percent(setup.passProbability);
-  return `${endText}, pass rate ${passText}`;
+  return `${endText}, bots ${setup.bots.join(",")}, pass rate ${passText}`;
 }
 
 const percent = (value: number): string => `${(value * 100).toFixed(1)}%`;

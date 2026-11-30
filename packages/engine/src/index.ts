@@ -3,6 +3,7 @@ export * from "./auction.js";
 export * from "./bid.js";
 export * from "./bots/bot.js";
 export * from "./bots/randomBot.js";
+export * from "./bots/registry.js";
 export * from "./cards.js";
 export * from "./config.js";
 export * from "./deal.js";

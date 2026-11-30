@@ -1,4 +1,10 @@
-import { type GameEvent, PLAYERS, type PerPlayer, perPlayer } from "@frisch-whist/engine";
+import {
+  type GameEvent,
+  PLAYERS,
+  type PerPlayer,
+  madeContract,
+  perPlayer,
+} from "@frisch-whist/engine";
 
 import type { SimGame } from "./runGame.js";
 
@@ -31,6 +37,10 @@ export interface StatsAccumulator {
   playedOut: number;
   cancelled: number;
   overRounds: number;
+  /** Per seat, over every played-out round. */
+  contractsMade: number[];
+  zerosDeclared: number[];
+  zerosMade: number[];
 }
 
 export function createStats(): StatsAccumulator {
@@ -51,6 +61,9 @@ export function createStats(): StatsAccumulator {
     playedOut: 0,
     cancelled: 0,
     overRounds: 0,
+    contractsMade: [0, 0, 0, 0],
+    zerosDeclared: [0, 0, 0, 0],
+    zerosMade: [0, 0, 0, 0],
   };
 }
 
@@ -86,12 +99,14 @@ export function addGame(stats: StatsAccumulator, game: SimGame): void {
 function countEvents(stats: StatsAccumulator, events: readonly GameEvent[]): number {
   let deals = 0;
   let frischInDeal = false;
+  let declarations: number[] = [0, 0, 0, 0];
   let previous: GameEvent | undefined;
   for (const event of events) {
     switch (event.type) {
       case "dealt":
         deals++;
         frischInDeal = false;
+        declarations = [0, 0, 0, 0];
         if (event.redeal && previous?.type !== "roundCancelled") {
           stats.passOutRedeals++;
         }
@@ -103,6 +118,9 @@ function countEvents(stats: StatsAccumulator, events: readonly GameEvent[]): num
           stats.dealsWithFrisch++;
         }
         break;
+      case "declared":
+        declarations[event.player] = event.tricks;
+        break;
       case "declarationsCompleted":
         if (event.roundType === "over") {
           stats.overRounds++;
@@ -110,10 +128,13 @@ function countEvents(stats: StatsAccumulator, events: readonly GameEvent[]): num
         break;
       case "roundScored":
         stats.playedOut++;
+        countContracts(stats, declarations, event.tricksWon);
         break;
       case "roundCancelled":
         stats.playedOut++;
         stats.cancelled++;
+        // Nobody made their contract, by definition; zeros still count as declared.
+        countContracts(stats, declarations, undefined);
         break;
       default:
         break;
@@ -122,6 +143,27 @@ function countEvents(stats: StatsAccumulator, events: readonly GameEvent[]): num
   }
   stats.allDeals += deals;
   return deals;
+}
+
+/** Adds one played-out round's contracts; `tricksWon` is undefined when it was cancelled. */
+function countContracts(
+  stats: StatsAccumulator,
+  declarations: readonly number[],
+  tricksWon: PerPlayer<number> | undefined,
+): void {
+  for (const player of PLAYERS) {
+    const declared = declarations[player] ?? 0;
+    const made = tricksWon !== undefined && madeContract(declared, tricksWon[player]);
+    if (made) {
+      stats.contractsMade[player] = (stats.contractsMade[player] ?? 0) + 1;
+    }
+    if (declared === 0) {
+      stats.zerosDeclared[player] = (stats.zerosDeclared[player] ?? 0) + 1;
+      if (made) {
+        stats.zerosMade[player] = (stats.zerosMade[player] ?? 0) + 1;
+      }
+    }
+  }
 }
 
 export interface Range {
@@ -154,6 +196,12 @@ export interface SimStats {
   readonly cancelRate: number;
   /** Share of played-out rounds that were Over. */
   readonly overRate: number;
+  /** Per seat: share of played-out rounds in which it took exactly its declaration. */
+  readonly contractRate: PerPlayer<number>;
+  /** Per seat: zeros declared, over every played-out round. */
+  readonly zerosDeclared: PerPlayer<number>;
+  /** Per seat: share of its declared zeros that it made. */
+  readonly zeroRate: PerPlayer<number>;
 }
 
 export function summarize(stats: StatsAccumulator): SimStats {
@@ -174,6 +222,9 @@ export function summarize(stats: StatsAccumulator): SimStats {
     passOutRedealRate: ratio(stats.passOutRedeals, stats.allDeals),
     cancelRate: ratio(stats.cancelled, stats.playedOut),
     overRate: ratio(stats.overRounds, stats.playedOut),
+    contractRate: perPlayer((p) => ratio(stats.contractsMade[p] ?? 0, stats.playedOut)),
+    zerosDeclared: perPlayer((p) => stats.zerosDeclared[p] ?? 0),
+    zeroRate: perPlayer((p) => ratio(stats.zerosMade[p] ?? 0, stats.zerosDeclared[p] ?? 0)),
   };
 }
 

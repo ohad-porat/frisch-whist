@@ -1,4 +1,11 @@
-import { type GameConfig, type Player, createRandomBot, perPlayer } from "@frisch-whist/engine";
+import {
+  type BotLevel,
+  type GameConfig,
+  type PerPlayer,
+  type Player,
+  createBot,
+  perPlayer,
+} from "@frisch-whist/engine";
 
 import { type SimGame, runGame } from "./runGame.js";
 import { type SimStats, addGame, createStats, summarize } from "./stats.js";
@@ -7,6 +14,8 @@ import { checkReplay } from "./transcript.js";
 /** How every game of a run is set up: config, bots and safety caps. */
 export interface GameSetup {
   readonly config: GameConfig;
+  /** The bot level playing each seat. */
+  readonly bots: PerPlayer<BotLevel>;
   /** Passed to every random bot; omitted for uniform choice. */
   readonly passProbability?: number;
   readonly maxConsecutiveRedeals: number;
@@ -31,18 +40,18 @@ export function botSeed(gameSeed: number, player: Player): number {
 }
 
 /**
- * Plays the game with seed `gameSeed` between four random bots. Both the
+ * Plays the game with seed `gameSeed` between the setup's bots. Both the
  * stats run and transcripts go through here, so a transcript of seed S shows
  * exactly game S of any run with the same setup.
  */
 export function simulateOne(setup: GameSetup, gameSeed: number): SimGame {
   const { config, passProbability, maxConsecutiveRedeals, maxRounds } = setup;
   const botOptions = passProbability === undefined ? {} : { passProbability };
-  const bots = perPlayer((p) => createRandomBot(botSeed(gameSeed, p), botOptions));
+  const bots = perPlayer((p) => createBot(setup.bots[p], botSeed(gameSeed, p), botOptions));
   return runGame({ config, seed: gameSeed, bots, maxConsecutiveRedeals, maxRounds });
 }
 
-/** Runs `games` random-bot games and returns their statistics. Deterministic. */
+/** Runs `games` bot-vs-bot games and returns their statistics. Deterministic. */
 export function runSimulation(options: SimulationOptions): SimStats {
   const stats = createStats();
   for (let i = 0; i < options.games; i++) {

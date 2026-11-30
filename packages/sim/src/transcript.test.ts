@@ -12,6 +12,7 @@ function setup(overrides: Partial<GameSetup> = {}): GameSetup {
   }
   return {
     config: result.config,
+    bots: ["random", "random", "random", "random"],
     passProbability: 0.5,
     maxConsecutiveRedeals: 100,
     maxRounds: 200,
