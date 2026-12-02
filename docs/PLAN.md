@@ -89,9 +89,10 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
       Bots get their randomness from a seeded RNG passed in at creation, so a game with bots replays exactly from its seed and action log.
       `sim --bots easy,medium,random,random` assigns a bot level per seat; stats are reported per seat (average score, win rate, contracts made, zeros made).
       Done as `createBot(level, seed)` with the `BOT_LEVELS` registry (`random` for now; each later bot ticket adds its level) and `--bots`.
-- [ ] **B-02 Hand evaluation**
+- [x] **B-02 Hand evaluation**
       Shared helpers that estimate the tricks a hand can take in each strain (high cards, length, voids, trump count), used for bidding and declaring.
       Done: unit tests on hand-picked hands with known expected estimates.
+      Done as `estimateTricks(hand, strain)` and `bestStrain(hand)`; tunable weights in `EVALUATION_WEIGHTS`, to be tuned in B-08.
 - [ ] **B-03 Easy bot: auction and frisch**
       Bids the best strain from the hand evaluation when it beats the current bid, otherwise passes. Frisch: passes its 3 least useful cards.
 - [ ] **B-04 Easy bot: declarations and play**
