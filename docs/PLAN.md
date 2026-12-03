@@ -93,8 +93,9 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
       Shared helpers that estimate the tricks a hand can take in each strain (high cards, length, voids, trump count), used for bidding and declaring.
       Done: unit tests on hand-picked hands with known expected estimates.
       Done as `estimateTricks(hand, strain)` and `bestStrain(hand)`; tunable weights in `EVALUATION_WEIGHTS`, to be tuned in B-08.
-- [ ] **B-03 Easy bot: auction and frisch**
+- [x] **B-03 Easy bot: auction and frisch**
       Bids the best strain from the hand evaluation when it beats the current bid, otherwise passes. Frisch: passes its 3 least useful cards.
+      Done as `createEasyBot` (level `easy`): always the cheapest legal bid in its best strain, up to its rounded estimate; frisch drops one card at a time, the one whose loss lowers its best estimate least. Declarations and play are random until B-04.
 - [ ] **B-04 Easy bot: declarations and play**
       Declares its estimated tricks, respecting the last-declarer restriction. Plays with simple rules from its own hand, the current trick and its tricks still needed (win cheaply when it needs tricks, shed high cards when it does not). No memory of earlier tricks.
 - [ ] **B-05 Card tracking**
