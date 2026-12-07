@@ -44,7 +44,7 @@ describe("createRandomBot", () => {
   });
 
   it("makes the same choices from the same seed", () => {
-    const start = createGame(testConfig(), 5).state;
+    const start = createGame(testConfig(), 5);
     const first = playWithBots(start, randomBots(11));
     const second = playWithBots(start, randomBots(11));
     expect(second.actions).toEqual(first.actions);
@@ -52,7 +52,7 @@ describe("createRandomBot", () => {
   });
 
   it("makes different choices from a different seed", () => {
-    const start = createGame(testConfig(), 5).state;
+    const start = createGame(testConfig(), 5);
     const first = playWithBots(start, randomBots(11));
     const other = playWithBots(start, randomBots(12));
     expect(other.actions).not.toEqual(first.actions);
@@ -128,7 +128,7 @@ describe("random bots playing whole games", () => {
         fc.nat(),
         (rules, rounds, gameSeed, botSeed) => {
           const config = testConfig(rules, { type: "rounds", rounds });
-          const { state } = playWithBots(createGame(config, gameSeed).state, randomBots(botSeed));
+          const { state } = playWithBots(createGame(config, gameSeed), randomBots(botSeed));
           expect(state.phase).toBe("gameOver");
           expect(state.roundsPlayed).toBe(rounds);
         },

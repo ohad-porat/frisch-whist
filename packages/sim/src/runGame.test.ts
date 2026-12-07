@@ -3,6 +3,7 @@ import {
   type Bot,
   type EndCondition,
   type GameConfig,
+  type GameEvent,
   createGameConfig,
   createRandomBot,
   perPlayer,
@@ -53,6 +54,22 @@ describe("runGame", () => {
       expect(replay.state).toEqual(game.state);
       expect(replay.events).toEqual(game.events);
     }
+  });
+
+  it("passes every event, in order, to bots that observe events", () => {
+    const seen: GameEvent[] = [];
+    const watcher = (seed: number): Bot => {
+      const inner = createRandomBot(seed, { passProbability: 0.5 });
+      return {
+        chooseAction: (view, legal) => inner.chooseAction(view, legal),
+        observe: (e) => seen.push(e),
+      };
+    };
+    const bots = perPlayer((p) =>
+      p === 2 ? watcher(10 * 4 + p) : createRandomBot(10 * 4 + p, { passProbability: 0.5 }),
+    );
+    const game = runGame({ config: config(), seed: 10, bots, ...NO_CAP });
+    expect(seen).toEqual(game.events);
   });
 
   it("is deterministic for the same seed and bot seeds", () => {

@@ -12,6 +12,7 @@ import {
   formatHand,
   handFromCards,
   handToCards,
+  handWithout,
   hasCard,
   parseHand,
   removeCard,
@@ -96,6 +97,21 @@ describe("hand bitmask", () => {
     expect(suitMask(hand, Suit.Hearts)).toBe(0b1_0000_0000_0101);
     expect(suitMask(hand, Suit.Spades)).toBe(0b0_1000_0000_0000);
     expect(suitMask(hand, Suit.Clubs)).toBe(0);
+  });
+});
+
+describe("handWithout", () => {
+  it("removes every card of the second hand, ignoring cards not in the first", () => {
+    expect(handWithout(parseHand("AS KS 2C 10H"), parseHand("KS 10H 3D"))).toBe(parseHand("AS 2C"));
+  });
+
+  it("matches removing the cards one by one", () => {
+    fc.assert(
+      fc.property(anyCardSet, anyCardSet, (keep, remove) => {
+        const expected = remove.reduce(removeCard, handFromCards(keep));
+        expect(handWithout(handFromCards(keep), handFromCards(remove))).toBe(expected);
+      }),
+    );
   });
 });
 

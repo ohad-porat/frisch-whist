@@ -5,7 +5,7 @@ import type { Action } from "./actions.js";
 import type { Card } from "./cards.js";
 import type { RulesConfig } from "./config.js";
 import { HAND_SIZE } from "./deal.js";
-import { giverTo } from "./frisch.js";
+import { giverTo, receiverFrom } from "./frisch.js";
 import { applyAction, getLegalActions } from "./game.js";
 import { FULL_DECK, countCards, handToCards, hasCard } from "./hand.js";
 import { PLAYERS, type Player, playerAcross, playerToLeft, playerToRight } from "./seating.js";
@@ -253,6 +253,16 @@ describe("giverTo", () => {
       expect(giverTo(playerToRight(player), "right")).toBe(player);
       expect(giverTo(playerToLeft(player), "left")).toBe(player);
       expect(giverTo(playerAcross(player), "across")).toBe(player);
+    }
+  });
+});
+
+describe("receiverFrom", () => {
+  it("is the inverse of giverTo", () => {
+    for (const player of PLAYERS) {
+      for (const direction of ["right", "across", "left"] as const) {
+        expect(giverTo(receiverFrom(player, direction), direction)).toBe(player);
+      }
     }
   });
 });

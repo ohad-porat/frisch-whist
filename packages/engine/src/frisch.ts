@@ -97,6 +97,18 @@ function passCards(
   };
 }
 
+/** The player who receives the cards `player` passes in a frisch going `direction`. */
+export function receiverFrom(player: Player, direction: FrischPassDirection): Player {
+  switch (direction) {
+    case "right":
+      return playerToRight(player);
+    case "across":
+      return playerAcross(player);
+    case "left":
+      return playerToLeft(player);
+  }
+}
+
 /** The player whose cards `player` receives (the inverse of the pass direction). */
 export function giverTo(player: Player, direction: FrischPassDirection): Player {
   switch (direction) {
