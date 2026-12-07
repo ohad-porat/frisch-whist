@@ -7,6 +7,7 @@ import {
   type GameState,
   type PerPlayer,
   applyAction,
+  broadcastEvents,
   createGame,
   getActivePlayers,
   getLegalActions,
@@ -17,7 +18,7 @@ import {
  * Plays one bot-vs-bot game to the end.
  *
  * Bots see only their `PlayerView` plus the legal actions computed here from
- * the real state. During a frisch several players are active at once; they
+ * the real state, and bots that observe events get every (public) event. During a frisch several players are active at once; they
  * choose in seat order, which is fine because no one sees another's choice.
  */
 
@@ -58,6 +59,7 @@ export function runGame(options: RunGameOptions): SimGame {
   let state = start.state;
   const actions: Action[] = [];
   const events: GameEvent[] = [...start.events];
+  broadcastEvents(bots, start.events);
   let redeals = 0;
 
   const finish = (outcome: GameOutcome): SimGame => ({
@@ -82,6 +84,7 @@ export function runGame(options: RunGameOptions): SimGame {
     }
     actions.push(action);
     events.push(...result.events);
+    broadcastEvents(bots, result.events);
     state = result.state;
 
     for (const event of result.events) {

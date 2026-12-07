@@ -65,6 +65,15 @@ export function countCards(hand: Hand): number {
   return total;
 }
 
+/** The cards of `hand` that are not in `remove`. */
+export function handWithout(hand: Hand, remove: Hand): Hand {
+  let result = EMPTY_HAND;
+  for (const suit of SUITS) {
+    result += (suitMask(hand, suit) & ~suitMask(remove, suit)) * 2 ** (suit * RANKS_PER_SUIT);
+  }
+  return result;
+}
+
 /** The cards in the hand, ascending (clubs first, two to ace within a suit). */
 export function handToCards(hand: Hand): Card[] {
   const cards: Card[] = [];

@@ -3,7 +3,7 @@ import { expect } from "vitest";
 
 import type { Action, ActionResult } from "./actions.js";
 import { NO_TRUMP, type Strain } from "./bid.js";
-import type { Bot } from "./bots/bot.js";
+import { type Bot, broadcastEvents } from "./bots/bot.js";
 import { type Card, parseCard } from "./cards.js";
 import {
   type EndCondition,
@@ -279,10 +279,17 @@ export interface BotGame {
   readonly actions: readonly Action[];
 }
 
-/** Plays a whole game with one bot per seat, checking every choice is legal. */
-export function playWithBots(start: GameState, bots: PerPlayer<Bot>): BotGame {
-  let state = start;
+/**
+ * Plays a whole game with one bot per seat, checking every choice is legal.
+ * `start` is what `createGame` returned; every event goes to the bots.
+ */
+export function playWithBots(
+  start: { readonly state: GameState; readonly events: readonly GameEvent[] },
+  bots: PerPlayer<Bot>,
+): BotGame {
+  let state = start.state;
   const actions: Action[] = [];
+  broadcastEvents(bots, start.events);
   while (state.phase !== "gameOver") {
     if (actions.length > STUCK_AFTER_STEPS) {
       throw new Error(`stuck in ${state.phase}`);
@@ -300,6 +307,7 @@ export function playWithBots(start: GameState, bots: PerPlayer<Bot>): BotGame {
       throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(result.error)}`);
     }
     actions.push(action);
+    broadcastEvents(bots, result.events);
     state = result.state;
   }
   return { state, actions };

@@ -19,7 +19,7 @@ describe("bot registry", () => {
     const config = testConfig({}, { type: "rounds", rounds: 3 });
     const play = (gameSeed: number, botSeed: number) =>
       playWithBots(
-        createGame(config, gameSeed).state,
+        createGame(config, gameSeed),
         perPlayer((p) => createBot(level, botSeed * 4 + p, { passProbability: 0.5 })),
       );
 
