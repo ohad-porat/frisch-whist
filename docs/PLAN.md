@@ -96,8 +96,9 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
 - [x] **B-03 Easy bot: auction and frisch**
       Bids the best strain from the hand evaluation when it beats the current bid, otherwise passes. Frisch: passes its 3 least useful cards.
       Done as `createEasyBot` (level `easy`): always the cheapest legal bid in its best strain, up to its rounded estimate; frisch drops one card at a time, the one whose loss lowers its best estimate least. Declarations and play are random until B-04.
-- [ ] **B-04 Easy bot: declarations and play**
+- [x] **B-04 Easy bot: declarations and play**
       Declares its estimated tricks, respecting the last-declarer restriction. Plays with simple rules from its own hand, the current trick and its tricks still needed (win cheaply when it needs tricks, shed high cards when it does not). No memory of earlier tricks.
+      Done: declares the legal value nearest its unrounded estimate in the contract's strain (lower on a tie). In play, while short of its contract it leads an ace or low from its longest side suit and wins with its cheapest winning card; otherwise it leads low and plays its highest card that does not win the trick so far. The random fallback is gone. Easy makes about 36% of its contracts in 4× Easy games, but only about 5% of its zeros (left to B-07).
 - [ ] **B-05 Card tracking**
       `PlayerView` has no trick history, so bots need the public event stream: add an optional way for a bot to observe public events (only events every player sees), and decide it in this ticket.
       A tracker built from that stream: cards played, known voids per player, cards this player passed and received in a frisch, cards still unseen per suit.
