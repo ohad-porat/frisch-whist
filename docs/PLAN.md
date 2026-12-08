@@ -104,8 +104,9 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
       A tracker built from that stream: cards played, known voids per player, cards this player passed and received in a frisch, cards still unseen per suit.
       Done: tests, including one that the tracker only ever sees public information.
       Done as an optional `Bot.observe(event)` that callers feed through `broadcastEvents` (sim and test bot loops), and a functional `CardTracker` (`createCardTracker`, `trackEvent`) holding only public facts: cards played per player and known voids. Queries that need private knowledge take the bot's own `PlayerView`: `unseenCards`, `unseenInSuit`, and `knownCards` (the cards it passed in the deal's last frisch, until played).
-- [ ] **B-06 Medium bot: play to the exact contract**
+- [x] **B-06 Medium bot: play to the exact contract**
       Uses the tracker to take exactly the tricks it declared: counts sure winners, ducks when it is already at its contract, takes tricks when short.
+      Done as `createMediumBot` (level `medium`), with Easy's auction, frisch and declaration until B-07. Each legal card is a sure win, a sure loss or a maybe (someone still to play might beat it, by a higher card or a ruff from a known void; cards it passed in the last frisch are placed). Short of its contract it cashes its cheapest sure win and ducks when its masters already cover what it needs; at its contract it sheds sure losses and leads the card most likely to lose. Over 400 games each way (`medium,easy,medium,easy` and the reverse) Medium wins about 30% per seat against about 20% for Easy.
 - [ ] **B-07 Medium bot: zeros and declaring**
       Over/Under-aware declaring. Zero-bid heuristics: protect its own zero (shed high cards early), attack an opponent's zero in an Under round (lead suits where the zero player is likely forced to win).
 - [ ] **B-08 Benchmark**

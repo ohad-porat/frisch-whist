@@ -1,12 +1,12 @@
 import type { Bot } from "./bot.js";
 import { createEasyBot } from "./easyBot.js";
+import { createMediumBot } from "./mediumBot.js";
 import { createRandomBot } from "./randomBot.js";
 
 /**
- * Every bot level, weakest first. Medium joins this list when it is
- * implemented (Phase 4); Hard and Expert later (Phase 7).
+ * Every bot level, weakest first. Hard and Expert join later (Phase 7).
  */
-export const BOT_LEVELS = ["random", "easy"] as const;
+export const BOT_LEVELS = ["random", "easy", "medium"] as const;
 
 export type BotLevel = (typeof BOT_LEVELS)[number];
 
@@ -35,4 +35,5 @@ export function createBot(level: BotLevel, seed: number, options: BotOptions = {
 const FACTORIES: Readonly<Record<BotLevel, (seed: number, options: BotOptions) => Bot>> = {
   random: createRandomBot,
   easy: (seed) => createEasyBot(seed),
+  medium: (seed) => createMediumBot(seed),
 };

@@ -1,13 +1,24 @@
-import type { Action, BidAction, DeclareAction, PlayAction } from "../actions.js";
-import { NO_TRUMP, type Strain } from "../bid.js";
-import { type Card, Rank, SUITS, rankOf, suitOf } from "../cards.js";
+import type { Action, BidAction, DeclareAction } from "../actions.js";
+import type { Strain } from "../bid.js";
+import { type Card, Rank, rankOf } from "../cards.js";
 import { EngineError } from "../errors.js";
 import { FRISCH_CARD_COUNT } from "../frisch.js";
-import { type Hand, cardsInSuit, handToCards, removeCard } from "../hand.js";
-import { trickWinner } from "../play.js";
+import { type Hand, handToCards, removeCard } from "../hand.js";
 import type { AuctionView, DeclarationView, FrischView, PlayView, PlayerView } from "../view.js";
 import type { Bot } from "./bot.js";
 import { bestStrain, estimateTricks } from "./handEvaluation.js";
+import {
+  findLegal,
+  highest,
+  legalPlays,
+  lowest,
+  lowestOfLongestSideSuit,
+  noLegalAction,
+  playOf,
+  winsSoFar,
+} from "./playHelpers.js";
+
+const BOT = "easy";
 
 /**
  * The Easy bot: simple rules from its own hand, no memory of earlier tricks.
@@ -38,7 +49,7 @@ export function createEasyBot(_seed: number): Bot {
         case "play":
           return choosePlayAction(view, legal);
         case "gameOver":
-          throw noLegalAction(view);
+          throw noLegalAction(view, BOT);
       }
     },
   };
@@ -61,7 +72,7 @@ export function chooseAuctionAction(view: AuctionView, legal: readonly Action[])
   if (cheapest !== undefined && cheapest.bid.tricks <= worth) {
     return cheapest;
   }
-  return findLegal(legal, (action) => action.type === "pass", view);
+  return findLegal(legal, (action) => action.type === "pass", view, BOT);
 }
 
 /**
@@ -91,7 +102,8 @@ export function chooseFrischCards(hand: Hand): Card[] {
   return chosen.sort((a, b) => a - b);
 }
 
-function chooseFrischAction(view: FrischView, legal: readonly Action[]): Action {
+/** The legal frisch action passing the cards `chooseFrischCards` picks. */
+export function chooseFrischAction(view: FrischView, legal: readonly Action[]): Action {
   const cards = chooseFrischCards(view.hand);
   return findLegal(
     legal,
@@ -100,6 +112,7 @@ function chooseFrischAction(view: FrischView, legal: readonly Action[]): Action 
       action.cards.length === cards.length &&
       cards.every((card) => action.cards.includes(card)),
     view,
+    BOT,
   );
 }
 
@@ -128,7 +141,7 @@ export function chooseDeclareAction(view: DeclarationView, legal: readonly Actio
       nearest = action;
     }
   }
-  return nearest ?? findLegal(legal, () => false, view);
+  return nearest ?? findLegal(legal, () => false, view, BOT);
 }
 
 /**
@@ -136,12 +149,7 @@ export function chooseDeclareAction(view: DeclarationView, legal: readonly Actio
  * still needs (see `chooseCard`).
  */
 export function choosePlayAction(view: PlayView, legal: readonly Action[]): Action {
-  const cards = legal.filter((action): action is PlayAction => action.type === "play");
-  const card = chooseCard(
-    view,
-    cards.map((action) => action.card),
-  );
-  return findLegal(legal, (action) => action.type === "play" && action.card === card, view);
+  return playOf(legal, chooseCard(view, legalPlays(legal)), view, BOT);
 }
 
 /**
@@ -170,71 +178,8 @@ function chooseCard(view: PlayView, legal: readonly Card[]): Card | undefined {
   return losers.length > 0 ? highest(losers) : highest(legal);
 }
 
-/** An ace (a side ace first), else the lowest card of the longest side suit, else the lowest card. */
+/** An ace (a side ace first), else the lowest card of the longest side suit. */
 function leadToWin(hand: Hand, legal: readonly Card[], trump: Strain): Card | undefined {
   const aces = legal.filter((card) => rankOf(card) === Rank.Ace);
-  if (aces.length > 0) {
-    return lowest(aces, trump);
-  }
-  let longest: Card[] = [];
-  for (const suit of SUITS) {
-    const inSuit = cardsInSuit(hand, suit);
-    if (suit !== trump && inSuit.length > longest.length) {
-      longest = inSuit;
-    }
-  }
-  return longest.length > 0 ? lowest(longest, trump) : lowest(legal, trump);
-}
-
-/** Whether `card` would be winning the current trick once played. */
-function winsSoFar(view: PlayView, card: Card): boolean {
-  const trick = { leader: view.trick.leader, cards: [...view.trick.cards, card] };
-  return trickWinner(trick, view.contract.bid.strain) === view.player;
-}
-
-/** The lowest-ranked card, keeping trumps when it can; ties go to the lower suit. */
-function lowest(cards: readonly Card[], trump: Strain): Card | undefined {
-  const key = (card: Card) => (isTrump(card, trump) ? 100 : 0) + rankOf(card) * 4 + suitOf(card);
-  return pickBy(cards, (a, b) => key(a) < key(b));
-}
-
-/** The highest-ranked card; ties go to the higher suit. */
-function highest(cards: readonly Card[]): Card | undefined {
-  const key = (card: Card) => rankOf(card) * 4 + suitOf(card);
-  return pickBy(cards, (a, b) => key(a) > key(b));
-}
-
-function isTrump(card: Card, trump: Strain): boolean {
-  return trump !== NO_TRUMP && suitOf(card) === trump;
-}
-
-function pickBy(cards: readonly Card[], better: (a: Card, b: Card) => boolean): Card | undefined {
-  let best: Card | undefined;
-  for (const card of cards) {
-    if (best === undefined || better(card, best)) {
-      best = card;
-    }
-  }
-  return best;
-}
-
-/** The legal action matching `predicate`; the bot never returns anything outside `legal`. */
-function findLegal(
-  legal: readonly Action[],
-  predicate: (action: Action) => boolean,
-  view: PlayerView,
-): Action {
-  const action = legal.find(predicate);
-  if (action === undefined) {
-    throw noLegalAction(view);
-  }
-  return action;
-}
-
-function noLegalAction(view: PlayerView): EngineError {
-  return new EngineError("NO_LEGAL_ACTIONS", {
-    bot: "easy",
-    player: view.player,
-    phase: view.phase,
-  });
+  return aces.length > 0 ? lowest(aces, trump) : lowestOfLongestSideSuit(hand, legal, trump);
 }
