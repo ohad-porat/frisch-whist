@@ -180,21 +180,28 @@ describe("card tracker: queries against the real state", () => {
     }
   }
 
-  it("is always right about played cards, unseen cards, voids and known cards", () => {
-    fc.assert(
-      fc.property(fc.nat(), (seed) => {
-        const game = randomGame(config, seed);
-        let tracker = track(game.startEvents);
-        for (const step of game.steps) {
-          tracker = track(step.events, tracker);
-          if (step.state.phase !== "gameOver") {
-            expectSound(tracker, step.state);
+  // Plays whole games and checks the tracker after every event, so it runs for
+  // seconds and its length depends on the random seeds. CI runners are about
+  // twice as slow as a laptop, which pushed it past vitest's 5 s default.
+  it(
+    "is always right about played cards, unseen cards, voids and known cards",
+    { timeout: 30_000 },
+    () => {
+      fc.assert(
+        fc.property(fc.nat(), (seed) => {
+          const game = randomGame(config, seed);
+          let tracker = track(game.startEvents);
+          for (const step of game.steps) {
+            tracker = track(step.events, tracker);
+            if (step.state.phase !== "gameOver") {
+              expectSound(tracker, step.state);
+            }
           }
-        }
-      }),
-      { numRuns: 25 },
-    );
-  });
+        }),
+        { numRuns: 25 },
+      );
+    },
+  );
 });
 
 describe("card tracker: public information only", () => {
