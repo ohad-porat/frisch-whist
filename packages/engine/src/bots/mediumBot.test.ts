@@ -10,7 +10,7 @@ import { type PerPlayer, type Player, seatAfter } from "../seating.js";
 import { trickPlay } from "../test-utils.js";
 import { type PlayerFrischRecord, getPlayerView } from "../view.js";
 import { createCardTracker, trackEvent } from "./cardTracker.js";
-import { countMasters, createMediumBot } from "./mediumBot.js";
+import { countMasters, createMediumBot, zeroAttackLead } from "./mediumBot.js";
 
 const ME: Player = 1;
 
@@ -35,6 +35,8 @@ interface Setup {
   readonly history?: readonly GameEvent[];
   readonly frisches?: readonly PlayerFrischRecord[];
   readonly strain?: Strain;
+  /** Everyone's declarations; by default players 0, 2 and 3 declared 5, 3 and 3 (Under). */
+  readonly declarations?: PerPlayer<number>;
 }
 
 function playSetup({
@@ -45,6 +47,7 @@ function playSetup({
   history = [],
   frisches = [],
   strain = Suit.Spades,
+  declarations = [5, declared, 3, 3],
 }: Setup) {
   const cards = current === "" ? [] : current.split(" ").map(parseCard);
   const leader = seatAfter(ME, 4 - cards.length);
@@ -62,7 +65,7 @@ function playSetup({
     ...base,
     hand: parseHand(hand),
     trick: { leader, cards },
-    declarations: [5, declared, 0, 0] as PerPlayer<number>,
+    declarations,
     tricksWon: [0, won, 0, 0] as PerPlayer<number>,
     frisches,
     toAct: ME,
@@ -165,9 +168,51 @@ describe("Medium bot: once it has its contract", () => {
     expect(mediumChoice({ ...done, hand: "2C 3H 9D 4S", history })).toBe("3H");
   });
 
+  it("sheds the losing card most likely to win a trick later, not just its highest", () => {
+    // The ace and king of diamonds are gone, so the queen is a master; the ace of hearts is out.
+    const history = trick(2, "AD 4D KD 5D");
+    expect(mediumChoice({ ...done, hand: "KH 2H QD 3D", current: "9C 10C 2C", history })).toBe(
+      "QD",
+    );
+  });
+
   it("when every card wins so far, plays the one most likely to be beaten", () => {
     // Both hearts win over the 2, but the 9 is far more likely to be beaten than the king.
     expect(mediumChoice({ ...done, hand: "KH 9H 4D 3C", current: "2H" })).toBe("9H");
+  });
+});
+
+describe("Medium bot: attacking an opponent's zero", () => {
+  const done = { declared: 1, won: 1 };
+  // Player 3 had no diamond: the 3 of diamonds would let a zero player there discard safely.
+  const history = trick(2, "AD 2C 6D 5D");
+  const hand = "9H 3D KC QC";
+
+  it("in an Under round, leads a suit the zero player must follow", () => {
+    const declarations: PerPlayer<number> = [5, 1, 4, 0];
+    expect(mediumChoice({ ...done, hand, history, declarations })).toBe("9H");
+  });
+
+  it("without a zero, leads the card most likely to lose", () => {
+    const declarations: PerPlayer<number> = [5, 1, 4, 2];
+    expect(mediumChoice({ ...done, hand, history, declarations })).toBe("3D");
+  });
+
+  it("leaves a zero alone in an Over round", () => {
+    const declarations: PerPlayer<number> = [9, 1, 4, 0];
+    expect(mediumChoice({ ...done, hand, history, declarations })).toBe("3D");
+  });
+
+  it("leaves a zero alone once it has taken a trick", () => {
+    const { view, events } = playSetup({
+      ...done,
+      hand,
+      history,
+      declarations: [5, 1, 4, 0],
+    });
+    const tracker = events.reduce(trackEvent, createCardTracker());
+    const failed = { ...view, tricksWon: [0, 1, 0, 1] as PerPlayer<number> };
+    expect(zeroAttackLead(failed, tracker, handToCards(view.hand))).toBeUndefined();
   });
 });
 

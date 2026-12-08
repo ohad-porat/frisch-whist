@@ -6,6 +6,7 @@ export * from "./bots/cardTracker.js";
 export * from "./bots/easyBot.js";
 export * from "./bots/handEvaluation.js";
 export * from "./bots/mediumBot.js";
+export * from "./bots/mediumDeclaration.js";
 export * from "./bots/randomBot.js";
 export * from "./bots/registry.js";
 export * from "./cards.js";
