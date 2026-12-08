@@ -92,7 +92,7 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
 - [x] **B-02 Hand evaluation**
       Shared helpers that estimate the tricks a hand can take in each strain (high cards, length, voids, trump count), used for bidding and declaring.
       Done: unit tests on hand-picked hands with known expected estimates.
-      Done as `estimateTricks(hand, strain)` and `bestStrain(hand)`; tunable weights in `EVALUATION_WEIGHTS`, to be tuned in B-08.
+      Done as `estimateTricks(hand, strain)` and `bestStrain(hand)`; tunable weights in `EVALUATION_WEIGHTS`, to be tuned in B-17.
 - [x] **B-03 Easy bot: auction and frisch**
       Bids the best strain from the hand evaluation when it beats the current bid, otherwise passes. Frisch: passes its 3 least useful cards.
       Done as `createEasyBot` (level `easy`): always the cheapest legal bid in its best strain, up to its rounded estimate; frisch drops one card at a time, the one whose loss lowers its best estimate least. Declarations and play are random until B-04.
@@ -110,9 +110,13 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
 - [x] **B-07 Medium bot: zeros and declaring**
       Over/Under-aware declaring. Zero-bid heuristics: protect its own zero (shed high cards early), attack an opponent's zero in an Under round (lead suits where the zero player is likely forced to win).
       Done as `chooseMediumDeclaration`: the legal value with the best expected score (the engine's `contractScore` over a spread of trick counts), with the round type predicted from the declarations so far and the estimate shaded down when the round looks Over; zeros come out of the scoring, not a hand-written rule. Weights in `MEDIUM_DECLARING`, set by head-to-head runs. Once at its contract it sheds the losing card most likely to win later, and in an Under round leads into an opponent's live zero (a suit the zero player must follow, low). Over 400 games each way Medium wins about 35% per seat against about 14% for Easy (from about 31% and 20%), and makes about 51% of its contracts (from 45%); the play changes alone measured neutral.
-- [ ] **B-08 Benchmark**
+- [x] **B-08 Benchmark**
       `sim` tournament comparing random, Easy and Medium; results and how to reproduce them in `docs/BOTS.md`.
       Done: Medium beats Easy and Easy beats random by a stated margin over a fixed seed range, checked by a small CI run so a regression fails the build.
+      Done as `pnpm bench`: each matchup in `BENCHMARK_MATCHUPS` plays every seed in both seatings (A,B,A,B and B,A,B,A) and reports the per-game score edge with a 95% interval and win rates. Over seeds 1–500, Easy beats random by about 769 points per game and Medium beats Easy by about 40. The **Benchmark** CI job runs `pnpm bench --gate`, which fails below a minimum edge of +300 and +20 (about half the measured edge). `docs/BOTS.md` describes every level, the weights and the results.
+- [ ] **B-17 Easy and Medium tuning**
+      Tune `EVALUATION_WEIGHTS` (hand-set in B-02) and the auction, measured with `pnpm bench`. Known weakness: in Under rounds the auction winner takes about 1.1 tricks more than its bid (its contract is made only about 25% of the time), because both bots win the auction with a bid cheaper than their estimate.
+      Done: changes kept only on a clear benchmark gain; new results and minimum edges in `docs/BOTS.md`.
 
 ## Phase 5 — Mobile app
 

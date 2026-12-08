@@ -10,6 +10,7 @@ import {
   isBotLevel,
 } from "@frisch-whist/engine";
 
+import type { BenchmarkOptions } from "./benchmark.js";
 import type { GameSetup, SimulationOptions } from "./simulation.js";
 
 export const USAGE = `Usage: pnpm sim [options]
@@ -40,6 +41,7 @@ Options:
 
 const DEFAULTS = { games: 1_000, seed: 1, rounds: 10, maxRedeals: 100, maxRounds: 200 } as const;
 const MAX_SEED = 2 ** 32 - 1;
+const BENCH_DEFAULTS_GAMES = 500;
 
 export type ParsedArgs =
   | { readonly kind: "run"; readonly options: SimulationOptions; readonly check: boolean }
@@ -184,4 +186,59 @@ function gameConfig(rounds: string | undefined, target: string | undefined): Gam
     throw new ArgError(`invalid ${flag}: ${detail}`);
   }
   return result.config;
+}
+
+export const BENCH_USAGE = `Usage: pnpm bench [options]
+
+Seat-balanced head-to-head benchmark of the bot levels (see docs/BOTS.md):
+each seed is played twice, as A,B,A,B and as B,A,B,A, over ${String(DEFAULTS.rounds)}-round games.
+With --gate, exits with code 1 if any matchup's edge is below its minimum
+(used in CI so a bot regression fails the build).
+
+Options:
+  --games N   Seeds per matchup, each played in both seatings (default ${String(BENCH_DEFAULTS_GAMES)})
+  --seed S    Seed of the first game, 0 to 4294967295; game i uses S + i (default 1)
+  --gate      Fail if any matchup misses its minimum edge
+  -h, --help  Show this help`;
+
+export type ParsedBenchArgs =
+  | { readonly kind: "run"; readonly options: BenchmarkOptions; readonly gate: boolean }
+  | { readonly kind: "help" }
+  | { readonly kind: "error"; readonly message: string };
+
+export function parseBenchArgs(argv: readonly string[]): ParsedBenchArgs {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: [...argv],
+      strict: true,
+      allowPositionals: false,
+      options: {
+        games: { type: "string" },
+        seed: { type: "string" },
+        gate: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+    }));
+  } catch (error) {
+    return { kind: "error", message: error instanceof Error ? error.message : String(error) };
+  }
+  if (values.help === true) {
+    return { kind: "help" };
+  }
+  try {
+    const options: BenchmarkOptions = {
+      config: gameConfig(undefined, undefined),
+      maxConsecutiveRedeals: DEFAULTS.maxRedeals,
+      maxRounds: DEFAULTS.maxRounds,
+      games: wholeNumber("--games", values.games, BENCH_DEFAULTS_GAMES, 1),
+      seed: wholeNumber("--seed", values.seed, DEFAULTS.seed, 0, MAX_SEED),
+    };
+    return { kind: "run", options, gate: values.gate === true };
+  } catch (error) {
+    if (error instanceof ArgError) {
+      return { kind: "error", message: error.message };
+    }
+    throw error;
+  }
 }

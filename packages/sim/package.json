@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "sim": "tsx src/cli.ts",
+    "bench": "tsx src/bench.ts",
     "test": "vitest run"
   },
   "dependencies": {

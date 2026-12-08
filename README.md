@@ -47,6 +47,7 @@ pnpm install
 | `pnpm test`      | Runs the test suites of all packages            |
 | `pnpm format`    | Formats all files with Prettier                 |
 | `pnpm sim`       | Runs bot-vs-bot games and prints statistics     |
+| `pnpm bench`     | Benchmarks the bot levels head to head          |
 
 ### Simulation
 
@@ -69,6 +70,14 @@ pnpm fuzz
 ```
 
 Run `pnpm sim --help` for all options. Random bots pick uniformly among legal actions, so in the auction they almost never pass; `--pass-rate` makes them pass more often, so frisches actually happen.
+
+### Bot benchmark
+
+`pnpm bench` plays each bot level against the one below it, seat-balanced (every seed in both seatings), and reports the score edge per game with a 95% interval. CI runs `pnpm bench --gate` as the Benchmark job, which fails if an edge drops below its minimum. The levels, results and how they were tuned are in [docs/BOTS.md](docs/BOTS.md).
+
+```bash
+pnpm bench
+```
 
 ## Engine principles
 
