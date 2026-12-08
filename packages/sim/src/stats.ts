@@ -118,6 +118,10 @@ function countEvents(stats: StatsAccumulator, events: readonly GameEvent[]): num
           stats.dealsWithFrisch++;
         }
         break;
+      case "auctionWon":
+        // The winner's declaration is its bid; it never emits a "declared" event.
+        declarations[event.contract.player] = event.contract.bid.tricks;
+        break;
       case "declared":
         declarations[event.player] = event.tricks;
         break;
