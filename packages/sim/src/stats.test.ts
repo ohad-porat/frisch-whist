@@ -1,4 +1,4 @@
-import type { GameEvent, GameState, PerPlayer } from "@frisch-whist/engine";
+import { type GameEvent, type GameState, type PerPlayer, Suit } from "@frisch-whist/engine";
 import { describe, expect, it } from "vitest";
 
 import type { GameOutcome, SimGame } from "./runGame.js";
@@ -121,6 +121,11 @@ describe("stats", () => {
       player,
       tricks,
     });
+    // As in the engine: the auction winner's declaration is its bid, with no "declared" event.
+    const win = (player: 0 | 1 | 2 | 3, tricks: number): GameEvent => ({
+      type: "auctionWon",
+      contract: { player, bid: { tricks, strain: Suit.Hearts } },
+    });
     const won = (tricksWon: PerPlayer<number>): GameEvent => ({
       type: "roundScored",
       tricksWon,
@@ -133,7 +138,7 @@ describe("stats", () => {
       game([
         // Round 1: seats 0 and 2 make it, seat 1 makes a zero, seat 3 misses.
         dealt(),
-        say(0, 5),
+        win(0, 5),
         say(1, 0),
         say(2, 4),
         say(3, 2),
@@ -141,7 +146,7 @@ describe("stats", () => {
         won([5, 0, 4, 4]),
         // Round 2 is cancelled: nobody makes it, seat 1's zero counts as declared.
         dealt(),
-        say(0, 6),
+        win(0, 6),
         say(1, 0),
         say(2, 3),
         say(3, 5),
@@ -149,7 +154,7 @@ describe("stats", () => {
         { type: "roundCancelled", tricksWon: [3, 3, 3, 4], counted: true },
         // Round 3: seat 3 makes a zero, seat 1 fails one.
         dealt(),
-        say(0, 7),
+        win(0, 7),
         say(1, 0),
         say(2, 7),
         say(3, 0),
