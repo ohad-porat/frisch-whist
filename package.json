@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "test": "pnpm -r --if-present run test",
     "sim": "pnpm --filter @frisch-whist/sim --silent sim",
+    "bench": "pnpm --filter @frisch-whist/sim --silent bench",
     "fuzz": "pnpm sim --check --games 1000 --seed 1 && pnpm sim --check --games 1000 --seed 1 --pass-rate 0.9"
   },
   "devDependencies": {

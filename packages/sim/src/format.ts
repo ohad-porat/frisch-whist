@@ -1,5 +1,6 @@
 import { PLAYERS } from "@frisch-whist/engine";
 
+import type { BenchmarkOptions, MatchupResult } from "./benchmark.js";
 import type { GameFailure, GameSetup, SimulationOptions } from "./simulation.js";
 import type { Range, SimStats } from "./stats.js";
 
@@ -102,3 +103,44 @@ function cappedSeedsText(seeds: readonly number[]): string {
     seeds.length > MAX_SEEDS_SHOWN ? `, +${String(seeds.length - MAX_SEEDS_SHOWN)} more` : "";
   return ` (seeds ${shown}${more})`;
 }
+
+/** The benchmark table: one line per matchup, with its gate when `gate` is set. */
+export function formatBenchmark(
+  options: BenchmarkOptions,
+  results: readonly MatchupResult[],
+  elapsedMs: number,
+  gate: boolean,
+): string {
+  const lines = [
+    `Benchmark   ${String(options.games)} seeds per matchup (${String(options.seed)}–${String(options.seed + options.games - 1)}), each in both seatings; ${describeEnd(options)}`,
+    `Time        ${(elapsedMs / 1_000).toFixed(2)} s`,
+    "",
+    "  A vs B            edge per game (95% CI)   A wins   B wins   min edge",
+    ...results.map((r) => {
+      const name = `${r.matchup.a} vs ${r.matchup.b}`.padEnd(16);
+      const edge = `${signed(r.edge)} ± ${r.margin.toFixed(1)}`.padEnd(22);
+      const status = gate ? (r.passed ? "  ok" : "  FAILED") : "";
+      const capped = r.capped > 0 ? `  (${String(r.capped)} seeds capped)` : "";
+      return `  ${name}  ${edge}   ${percent(r.winRateA).padStart(6)}   ${percent(r.winRateB).padStart(6)}   ${signed(r.matchup.minEdge).padStart(8)}${status}${capped}`;
+    }),
+  ];
+  if (gate) {
+    const failed = results.filter((r) => !r.passed).length;
+    lines.push(
+      "",
+      failed === 0
+        ? "Gate        OK (every matchup reached its minimum edge)"
+        : `Gate        FAILED in ${String(failed)} of ${String(results.length)} matchups`,
+    );
+  }
+  return lines.join("\n");
+}
+
+function describeEnd(setup: Omit<GameSetup, "bots">): string {
+  const { end } = setup.config;
+  return end.type === "rounds"
+    ? `${String(end.rounds)} rounds per game`
+    : `target ${String(end.target)}`;
+}
+
+const signed = (value: number): string => `${value >= 0 ? "+" : ""}${value.toFixed(1)}`;
