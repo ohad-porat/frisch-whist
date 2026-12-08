@@ -1,6 +1,7 @@
 import type { Action } from "../actions.js";
 import { type Card, type Suit, rankOf, suitOf } from "../cards.js";
 import type { GameEvent } from "../events.js";
+import { roundTypeOf } from "../declaration.js";
 import { handToCards, hasCard } from "../hand.js";
 import { PLAYERS, PLAYER_COUNT, type Player, seatAfter } from "../seating.js";
 import type { PlayView, PlayerView } from "../view.js";
@@ -13,7 +14,8 @@ import {
   trackEvent,
   unseenCards,
 } from "./cardTracker.js";
-import { chooseAuctionAction, chooseDeclareAction, chooseFrischAction } from "./easyBot.js";
+import { chooseAuctionAction, chooseFrischAction } from "./easyBot.js";
+import { chooseMediumDeclaration } from "./mediumDeclaration.js";
 import {
   highest,
   isTrump,
@@ -32,8 +34,9 @@ const BOT = "medium";
  * The Medium bot: plays toward its exact contract, remembering every card
  * played and who is out of which suit (the card tracker, fed by `observe`).
  *
- * Auction, frisch and declaration are the Easy bot's for now; B-07 brings
- * its own declaring and zero-bid play.
+ * Auction and frisch are the Easy bot's. It declares for the best expected
+ * score (`chooseMediumDeclaration`), and in an Under round it tries to make
+ * an opponent's zero take a trick once its own contract is safe.
  *
  * It makes no random choices, so `seed` is unused; it is kept so every level
  * is created the same way.
@@ -51,7 +54,7 @@ export function createMediumBot(_seed: number): Bot {
         case "frisch":
           return chooseFrischAction(view, legal);
         case "declaration":
-          return chooseDeclareAction(view, legal);
+          return chooseMediumDeclaration(view, legal);
         case "play":
           return playOf(legal, chooseMediumCard(view, tracker, legalPlays(legal)), view, BOT);
         case "gameOver":
@@ -70,9 +73,11 @@ export function createMediumBot(_seed: number): Bot {
  *   lead low from its longest side suit; when following, duck (play low) if
  *   its masters already cover what it still needs, else try its cheapest
  *   maybe.
- * - Has its contract (or declared zero): shed its highest sure loss. When
- *   leading, lead the card most likely to lose. When every card wins so far,
- *   play its lowest maybe, hoping to be beaten, else its highest card.
+ * - Has its contract (or declared zero): shed the sure loss most likely to
+ *   win a trick later. When leading, attack an opponent's live zero in an
+ *   Under round if it can (`zeroAttackLead`), else lead the card most likely
+ *   to lose. When every card wins so far, play its lowest maybe, hoping to
+ *   be beaten, else its highest card.
  */
 export function chooseMediumCard(
   view: PlayView,
@@ -110,10 +115,10 @@ export function chooseMediumCard(
   }
 
   if (sureLosses.length > 0) {
-    return highest(sureLosses);
+    return likeliestWinner(view, tracker, sureLosses);
   }
   if (leading) {
-    return likeliestLoser(view, tracker, legal);
+    return zeroAttackLead(view, tracker, legal) ?? likeliestLoser(view, tracker, legal);
   }
   return maybes.length > 0 ? lowest(maybes, trump) : highest(legal);
 }
@@ -179,6 +184,26 @@ function likeliestLoser(
   tracker: CardTracker,
   legal: readonly Card[],
 ): Card | undefined {
+  const key = loseKey(view, tracker);
+  return pickBy(legal, (a, b) => key(a) > key(b));
+}
+
+/**
+ * The opposite of `likeliestLoser`: the card most likely to win a trick
+ * later, so the one to get rid of while it is safe to (fewest unseen higher
+ * cards, trumps first, then the higher card).
+ */
+function likeliestWinner(
+  view: PlayView,
+  tracker: CardTracker,
+  cards: readonly Card[],
+): Card | undefined {
+  const key = loseKey(view, tracker);
+  return pickBy(cards, (a, b) => key(a) < key(b));
+}
+
+/** Higher for a card more likely to lose: see `likeliestLoser`. */
+function loseKey(view: PlayView, tracker: CardTracker): (card: Card) => number {
   const trump = view.contract.bid.strain;
   const unseen = handToCards(unseenCards(tracker, view));
   const others = otherPlayers(view.player);
@@ -189,9 +214,41 @@ function likeliestLoser(
         rankOf(threat) > rankOf(card) &&
         others.some((p) => !isVoid(tracker, p, suitOf(card))),
     ).length;
-  const key = (card: Card) =>
+  return (card) =>
     cover(card) * 1000 - (isTrump(card, trump) ? 100 : 0) - rankOf(card) * 4 - suitOf(card);
-  return pickBy(legal, (a, b) => key(a) > key(b));
+}
+
+/**
+ * In an Under round, a lead meant to give an opponent's live zero (declared
+ * zero, no trick yet) a trick: a side-suit card the zero player must follow,
+ * with as few unseen cards below it as possible, so the zero player is least
+ * likely to have a card to duck under it. Never a card nobody could beat.
+ * Undefined when there is no live zero or no such lead.
+ */
+export function zeroAttackLead(
+  view: PlayView,
+  tracker: CardTracker,
+  legal: readonly Card[],
+): Card | undefined {
+  const trump = view.contract.bid.strain;
+  const total = view.declarations.reduce((a, b) => a + b, 0);
+  if (roundTypeOf(total) !== "under") {
+    return undefined;
+  }
+  const targets = otherPlayers(view.player).filter(
+    (p) => view.declarations[p] === 0 && view.tricksWon[p] === 0,
+  );
+  const unseen = handToCards(unseenCards(tracker, view));
+  const candidates = legal.filter(
+    (card) =>
+      !isTrump(card, trump) &&
+      targets.some((p) => !isVoid(tracker, p, suitOf(card))) &&
+      beatenBy(view, tracker, card, suitOf(card), otherPlayers(view.player)),
+  );
+  const below = (card: Card) =>
+    unseen.filter((other) => suitOf(other) === suitOf(card) && rankOf(other) < rankOf(card)).length;
+  const key = (card: Card) => below(card) * 100 + rankOf(card) * 4 + suitOf(card);
+  return pickBy(candidates, (a, b) => key(a) < key(b));
 }
 
 /** The players who have not yet played to the current trick, in play order after this player. */
