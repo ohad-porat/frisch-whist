@@ -3,6 +3,7 @@ import { builtinModules } from "node:module";
 
 import eslint from "@eslint/js";
 import { defineConfig } from "eslint/config";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 /**
@@ -32,7 +33,7 @@ const engineForbiddenImports = {
 
 export default defineConfig(
   {
-    ignores: ["**/dist/", "**/coverage/", "**/node_modules/"],
+    ignores: ["**/dist/", "**/build/", "**/coverage/", "**/node_modules/", "**/.expo/"],
   },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -59,8 +60,19 @@ export default defineConfig(
   },
   {
     // Config files are plain JS without @types/node, so skip type-aware rules there.
-    files: ["**/*.mjs"],
+    files: ["**/*.mjs", "**/*.cjs"],
     extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
+    // CommonJS tool configs (e.g. Metro) run on Node.
+    files: ["**/*.cjs"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: { require: "readonly", module: "writable", __dirname: "readonly" },
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
   },
   {
     // Repo scripts run on Node.
@@ -74,5 +86,9 @@ export default defineConfig(
     rules: {
       "no-restricted-imports": ["error", engineForbiddenImports],
     },
+  },
+  {
+    files: ["apps/mobile/**/*.{ts,tsx}"],
+    extends: [reactHooks.configs.flat["recommended-latest"]],
   },
 );

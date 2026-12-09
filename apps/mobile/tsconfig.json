@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Expo-specific settings (mirrors expo/tsconfig.base). Metro does the
+    // real compilation; tsc only type-checks and emits declarations to dist.
+    "lib": ["ES2022", "DOM"],
+    "jsx": "react-jsx",
+    "module": "preserve",
+    "moduleDetection": "force",
+    "customConditions": ["react-native"],
+    "resolveJsonModule": true,
+    "esModuleInterop": true
+  },
+  "include": ["src"],
+  "references": [{ "path": "../../packages/engine" }]
+}
