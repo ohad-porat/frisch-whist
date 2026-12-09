@@ -4,7 +4,7 @@ import { roundTypeOf } from "../declaration.js";
 import type { RoundType } from "../events.js";
 import { contractScore } from "../scoring.js";
 import type { DeclarationView } from "../view.js";
-import { estimateTricks } from "./handEvaluation.js";
+import { EVALUATION_WEIGHTS, type EvaluationWeights, estimateTricks } from "./handEvaluation.js";
 import { findLegal } from "./playHelpers.js";
 
 const BOT = "medium";
@@ -47,8 +47,9 @@ export function chooseMediumDeclaration(
   view: DeclarationView,
   legal: readonly Action[],
   weights: DeclaringWeights = MEDIUM_DECLARING,
+  evaluation: EvaluationWeights = EVALUATION_WEIGHTS,
 ): Action {
-  const estimate = estimateTricks(view.hand, view.contract.bid.strain);
+  const estimate = estimateTricks(view.hand, view.contract.bid.strain, evaluation);
   const declared = view.declarations.filter((d): d is number => d !== null);
   const declaredSum = declared.reduce((a, b) => a + b, 0);
   const stillToDeclare = view.declarations.length - declared.length - 1;

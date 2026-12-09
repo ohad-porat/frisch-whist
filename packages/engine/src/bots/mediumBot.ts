@@ -14,8 +14,17 @@ import {
   trackEvent,
   unseenCards,
 } from "./cardTracker.js";
-import { chooseAuctionAction, chooseFrischAction } from "./easyBot.js";
-import { chooseMediumDeclaration } from "./mediumDeclaration.js";
+import {
+  EASY_TUNING,
+  type EasyTuning,
+  chooseAuctionAction,
+  chooseFrischAction,
+} from "./easyBot.js";
+import {
+  type DeclaringWeights,
+  MEDIUM_DECLARING,
+  chooseMediumDeclaration,
+} from "./mediumDeclaration.js";
 import {
   highest,
   isTrump,
@@ -30,6 +39,13 @@ import {
 
 const BOT = "medium";
 
+/** Everything a caller may tune in the Medium bot; the defaults are `MEDIUM_TUNING`. */
+export interface MediumTuning extends EasyTuning {
+  readonly declaring: DeclaringWeights;
+}
+
+export const MEDIUM_TUNING: MediumTuning = { ...EASY_TUNING, declaring: MEDIUM_DECLARING };
+
 /**
  * The Medium bot: plays toward its exact contract, remembering every card
  * played and who is out of which suit (the card tracker, fed by `observe`).
@@ -39,9 +55,10 @@ const BOT = "medium";
  * an opponent's zero take a trick once its own contract is safe.
  *
  * It makes no random choices, so `seed` is unused; it is kept so every level
- * is created the same way.
+ * is created the same way. `tuning` exists for measuring weight changes
+ * against the defaults.
  */
-export function createMediumBot(_seed: number): Bot {
+export function createMediumBot(_seed: number, tuning: MediumTuning = MEDIUM_TUNING): Bot {
   let tracker = createCardTracker();
   return {
     observe(event: GameEvent): void {
@@ -50,11 +67,11 @@ export function createMediumBot(_seed: number): Bot {
     chooseAction(view: PlayerView, legal: readonly Action[]): Action {
       switch (view.phase) {
         case "auction":
-          return chooseAuctionAction(view, legal);
+          return chooseAuctionAction(view, legal, tuning);
         case "frisch":
-          return chooseFrischAction(view, legal);
+          return chooseFrischAction(view, legal, tuning.evaluation);
         case "declaration":
-          return chooseMediumDeclaration(view, legal);
+          return chooseMediumDeclaration(view, legal, tuning.declaring, tuning.evaluation);
         case "play":
           return playOf(legal, chooseMediumCard(view, tracker, legalPlays(legal)), view, BOT);
         case "gameOver":

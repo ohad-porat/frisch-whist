@@ -10,20 +10,26 @@ import { type Player, type PerPlayer, seatAfter } from "../seating.js";
 import type { AuctionState } from "../state.js";
 import { allPass, auction, declaration, expectPhase, run, trickPlay } from "../test-utils.js";
 import { getPlayerView } from "../view.js";
-import { chooseFrischCards, createEasyBot } from "./easyBot.js";
+import { EASY_TUNING, type EasyTuning, chooseFrischCards, createEasyBot } from "./easyBot.js";
 
 /** Estimated at about 9 tricks in hearts. */
 const STRONG_HEARTS = "AH KH QH JH 10H 9H 2H AS KS 3D 2D 4C 5C";
-/** Estimated at about 6 tricks in spades. */
+/** Estimated at 5.5 tricks in spades: a target of 6 with the default `bidAdjust`. */
 const SIX_SPADES = "AS KS 10S 8S 3S AH KH 4H 6D 5D 2C 3C 4C";
-/** Estimated at about 4 tricks in spades: below the minimum bid of 5. */
-const FOUR_SPADES = "AS KS 9S 8S 3S AH 5H 4H 6D 5D 2C 3C 4C";
+/** Estimated at 4.25 tricks in spades. */
+const FOUR_SPADES = "AS KS 9S 8S 3S KH 5H 4H 6D 5D 2C 3C 4C";
+/** Estimated at 3.5 tricks in spades: a target of 4, below the minimum bid of 5. */
+const WEAK_SPADES = "AS KS 9S 8S 3S QH 5H 4H 6D 5D 2C 3C 4C";
 
 /** What the Easy bot does for player 1 (first to speak, dealer 0) holding `hand`. */
-function auctionChoice(hand: string, overrides: Partial<AuctionState> = {}): Action {
+function auctionChoice(
+  hand: string,
+  overrides: Partial<AuctionState> = {},
+  tuning: EasyTuning = EASY_TUNING,
+): Action {
   const state = auction({}, overrides);
   const view = { ...getPlayerView(state, 1), hand: parseHand(hand) };
-  return createEasyBot(1).chooseAction(view, getLegalActions(state, 1));
+  return createEasyBot(1, tuning).chooseAction(view, getLegalActions(state, 1));
 }
 
 const bidAction = (tricks: number, strain: Strain): Action => ({
@@ -33,33 +39,38 @@ const bidAction = (tricks: number, strain: Strain): Action => ({
 });
 
 describe("Easy bot: auction", () => {
-  it("opens with the cheapest legal bid in its best strain", () => {
-    expect(auctionChoice(STRONG_HEARTS)).toEqual(bidAction(5, Suit.Hearts));
+  it("bids its target straight away, not the cheapest legal bid", () => {
+    expect(auctionChoice(STRONG_HEARTS)).toEqual(bidAction(9, Suit.Hearts));
   });
 
-  it("passes when even the minimum bid is above its estimate", () => {
-    expect(auctionChoice(FOUR_SPADES)).toEqual({ type: "pass", player: 1 });
+  it("aims at its estimate plus bidAdjust, rounded", () => {
+    expect(auctionChoice(SIX_SPADES)).toEqual(bidAction(6, Suit.Spades));
+    const cautious = { ...EASY_TUNING, auction: { bidAdjust: -1 } };
+    expect(auctionChoice(SIX_SPADES, {}, cautious)).toEqual(bidAction(5, Suit.Spades));
   });
 
-  it("raises only as far as needed to outbid", () => {
+  it("passes when even the minimum bid is above its target", () => {
+    expect(auctionChoice(WEAK_SPADES)).toEqual({ type: "pass", player: 1 });
+  });
+
+  it("bids its target over a lower bid", () => {
     const highestBid = { player: 0, bid: { tricks: 7, strain: Suit.Spades } } as const;
-    // 7 hearts is below 7 spades, so it needs 8.
-    expect(auctionChoice(STRONG_HEARTS, { highestBid })).toEqual(bidAction(8, Suit.Hearts));
+    expect(auctionChoice(STRONG_HEARTS, { highestBid })).toEqual(bidAction(9, Suit.Hearts));
   });
 
-  it("passes when outbidding would take more than its estimate", () => {
+  it("passes once its target is no longer a legal bid", () => {
+    // 9 hearts is below 9 spades.
     const highestBid = { player: 0, bid: { tricks: 9, strain: Suit.Spades } } as const;
     expect(auctionChoice(STRONG_HEARTS, { highestBid })).toEqual({ type: "pass", player: 1 });
   });
 
-  it("follows the minimum bid as it rises after each frisch", () => {
-    expect(auctionChoice(SIX_SPADES)).toEqual(bidAction(5, Suit.Spades));
+  it("passes when the minimum bid rises above its target after a frisch", () => {
     expect(auctionChoice(SIX_SPADES, { frischCount: 1 })).toEqual(bidAction(6, Suit.Spades));
     expect(auctionChoice(SIX_SPADES, { frischCount: 2 })).toEqual({ type: "pass", player: 1 });
   });
 
   it("bids No Trump when that is its best strain", () => {
-    expect(auctionChoice("AC KC QC 2C AD KD QD 3D AH KH 4H 5S 6S")).toEqual(bidAction(5, NO_TRUMP));
+    expect(auctionChoice("AC KC QC 2C AD KD QD 3D AH KH 4H 5S 6S")).toEqual(bidAction(8, NO_TRUMP));
   });
 });
 
@@ -112,14 +123,14 @@ describe("Easy bot: declaration", () => {
   const declareAction = (tricks: number): Action => ({ type: "declare", player: 3, tricks });
 
   it("declares its estimate in the contract's strain, rounded to the nearest value", () => {
-    // About 4.4 tricks with spades as trump.
+    // 4.25 tricks with spades as trump.
     expect(declareChoice(FOUR_SPADES)).toEqual(declareAction(4));
     // About 1.75: strong in hearts, but hearts are not trump.
     expect(declareChoice("KS 9S 3S AH 5H 4H 6D 5D 2D 3C 4C 5C 6C")).toEqual(declareAction(2));
   });
 
   it("as the last declarer, moves off the forbidden value the way its hand leans", () => {
-    // Others total 9, so 4 is forbidden; 4.4 is nearer 5 than 3.
+    // Others total 9, so 4 is forbidden; 4.25 is nearer 5 than 3.
     expect(declareChoice(FOUR_SPADES, [3, 1])).toEqual(declareAction(5));
   });
 

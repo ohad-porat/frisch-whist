@@ -1,4 +1,4 @@
-import type { Action, BidAction, DeclareAction } from "../actions.js";
+import type { Action, DeclareAction } from "../actions.js";
 import type { Strain } from "../bid.js";
 import { type Card, Rank, rankOf } from "../cards.js";
 import { EngineError } from "../errors.js";
@@ -6,7 +6,12 @@ import { FRISCH_CARD_COUNT } from "../frisch.js";
 import { type Hand, handToCards, removeCard } from "../hand.js";
 import type { AuctionView, DeclarationView, FrischView, PlayView, PlayerView } from "../view.js";
 import type { Bot } from "./bot.js";
-import { bestStrain, estimateTricks } from "./handEvaluation.js";
+import {
+  EVALUATION_WEIGHTS,
+  type EvaluationWeights,
+  bestStrain,
+  estimateTricks,
+} from "./handEvaluation.js";
 import {
   findLegal,
   highest,
@@ -20,12 +25,40 @@ import {
 
 const BOT = "easy";
 
+/** Auction weights, shared by Easy and Medium. */
+export interface AuctionWeights {
+  /**
+   * Added to the best estimate before rounding it to the bot's target bid.
+   */
+  readonly bidAdjust: number;
+}
+
+/**
+ * Tuned defaults (B-17, see docs/BOTS.md). With the tuned hand evaluation, the
+ * auction winner takes a little more than its estimate (it picks the trump
+ * and leads first), so it bids slightly above it.
+ */
+export const AUCTION_WEIGHTS: AuctionWeights = {
+  bidAdjust: 0.25,
+};
+
+/** Everything a caller may tune in the Easy bot; the defaults are `EASY_TUNING`. */
+export interface EasyTuning {
+  readonly evaluation: EvaluationWeights;
+  readonly auction: AuctionWeights;
+}
+
+export const EASY_TUNING: EasyTuning = {
+  evaluation: EVALUATION_WEIGHTS,
+  auction: AUCTION_WEIGHTS,
+};
+
 /**
  * The Easy bot: simple rules from its own hand, no memory of earlier tricks.
  *
- * - Auction: bids its best strain from the hand evaluation, always the
- *   cheapest legal bid there, while that bid is within its estimate
- *   (rounded); otherwise passes.
+ * - Auction: bids its target in its best strain from the hand evaluation
+ *   (the estimate plus `bidAdjust`, rounded) while that bid is still legal;
+ *   otherwise passes.
  * - Frisch: passes the 3 cards whose loss lowers its best estimate the least.
  * - Declaration: the legal value nearest its estimate in the contract's
  *   strain, so the last declarer's forbidden value is never chosen.
@@ -34,18 +67,19 @@ const BOT = "easy";
  *
  * It never reads `view.played`: remembering earlier tricks is the Medium
  * bot's job. It makes no random choices, so `seed` is unused; it is kept so
- * every level is created the same way.
+ * every level is created the same way. `tuning` exists for measuring weight
+ * changes against the defaults.
  */
-export function createEasyBot(_seed: number): Bot {
+export function createEasyBot(_seed: number, tuning: EasyTuning = EASY_TUNING): Bot {
   return {
     chooseAction(view: PlayerView, legal: readonly Action[]): Action {
       switch (view.phase) {
         case "auction":
-          return chooseAuctionAction(view, legal);
+          return chooseAuctionAction(view, legal, tuning);
         case "frisch":
-          return chooseFrischAction(view, legal);
+          return chooseFrischAction(view, legal, tuning.evaluation);
         case "declaration":
-          return chooseDeclareAction(view, legal);
+          return chooseDeclareAction(view, legal, tuning.evaluation);
         case "play":
           return choosePlayAction(view, legal);
         case "gameOver":
@@ -55,31 +89,34 @@ export function createEasyBot(_seed: number): Bot {
   };
 }
 
-/** The cheapest legal bid in the best strain, if the hand is worth it; otherwise pass. */
-export function chooseAuctionAction(view: AuctionView, legal: readonly Action[]): Action {
-  const best = bestStrain(view.hand);
-  const worth = Math.round(best.tricks);
-  let cheapest: BidAction | undefined;
-  for (const action of legal) {
-    if (
-      action.type === "bid" &&
-      action.bid.strain === best.strain &&
-      (cheapest === undefined || action.bid.tricks < cheapest.bid.tricks)
-    ) {
-      cheapest = action;
-    }
-  }
-  if (cheapest !== undefined && cheapest.bid.tricks <= worth) {
-    return cheapest;
-  }
-  return findLegal(legal, (action) => action.type === "pass", view, BOT);
+/**
+ * Bids its target straight away: the best strain's estimate plus
+ * `bidAdjust`, rounded. The auction winner's contract is its bid, so a bid
+ * cheaper than the hand leaves it with tricks it cannot get rid of. Passes
+ * once the target is no longer a legal bid.
+ */
+export function chooseAuctionAction(
+  view: AuctionView,
+  legal: readonly Action[],
+  tuning: EasyTuning = EASY_TUNING,
+): Action {
+  const best = bestStrain(view.hand, tuning.evaluation);
+  const target = Math.round(best.tricks + tuning.auction.bidAdjust);
+  const bid = legal.find(
+    (action) =>
+      action.type === "bid" && action.bid.strain === best.strain && action.bid.tricks === target,
+  );
+  return bid ?? findLegal(legal, (action) => action.type === "pass", view, BOT);
 }
 
 /**
  * The cards to pass in a frisch: removes one card at a time, each time the
  * one that leaves the best estimate highest. On a tie, the lower card goes.
  */
-export function chooseFrischCards(hand: Hand): Card[] {
+export function chooseFrischCards(
+  hand: Hand,
+  evaluation: EvaluationWeights = EVALUATION_WEIGHTS,
+): Card[] {
   let remaining = hand;
   const chosen: Card[] = [];
   for (let i = 0; i < FRISCH_CARD_COUNT; i++) {
@@ -87,7 +124,7 @@ export function chooseFrischCards(hand: Hand): Card[] {
     let pickValue = Number.NEGATIVE_INFINITY;
     // Ascending order with a strict comparison keeps the lower card on a tie.
     for (const card of handToCards(remaining)) {
-      const value = bestStrain(removeCard(remaining, card)).tricks;
+      const value = bestStrain(removeCard(remaining, card), evaluation).tricks;
       if (value > pickValue) {
         pick = card;
         pickValue = value;
@@ -103,8 +140,12 @@ export function chooseFrischCards(hand: Hand): Card[] {
 }
 
 /** The legal frisch action passing the cards `chooseFrischCards` picks. */
-export function chooseFrischAction(view: FrischView, legal: readonly Action[]): Action {
-  const cards = chooseFrischCards(view.hand);
+export function chooseFrischAction(
+  view: FrischView,
+  legal: readonly Action[],
+  evaluation: EvaluationWeights = EVALUATION_WEIGHTS,
+): Action {
+  const cards = chooseFrischCards(view.hand, evaluation);
   return findLegal(
     legal,
     (action) =>
@@ -121,8 +162,12 @@ export function chooseFrischAction(view: FrischView, legal: readonly Action[]): 
  * The estimate is not rounded first, so when the nearest value is forbidden
  * the bot moves the way its hand leans; on an exact tie it takes the lower.
  */
-export function chooseDeclareAction(view: DeclarationView, legal: readonly Action[]): Action {
-  const estimate = estimateTricks(view.hand, view.contract.bid.strain);
+export function chooseDeclareAction(
+  view: DeclarationView,
+  legal: readonly Action[],
+  evaluation: EvaluationWeights = EVALUATION_WEIGHTS,
+): Action {
+  const estimate = estimateTricks(view.hand, view.contract.bid.strain, evaluation);
   let nearest: DeclareAction | undefined;
   for (const action of legal) {
     if (action.type !== "declare") {
