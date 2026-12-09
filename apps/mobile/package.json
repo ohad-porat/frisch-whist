@@ -1,0 +1,27 @@
+{
+  "name": "@frisch-whist/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Israeli Whist mobile app (Expo): UI only, all game logic comes from the engine",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "export": "expo export --platform all --output-dir build"
+  },
+  "dependencies": {
+    "@frisch-whist/engine": "workspace:*",
+    "expo": "~58.1.2",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-web": "^0.21.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -134,6 +134,7 @@ Tickets:
 - [ ] **A-01 Expo app skeleton**
       `apps/mobile` with Expo (current SDK), TypeScript strict on the shared base config, `engine` as a workspace dependency resolved by Metro. Typecheck and lint in CI.
       Done: a placeholder screen that imports from `engine` runs in the iOS simulator and the Android emulator.
+      Status: runs in the iOS simulator (Expo Go) and in a browser; the Android bundle builds in CI. Still open: a run in the Android emulator.
 - [ ] **A-02 Bot worker spike**
       Find how to run a bot off the UI thread in Expo with a time budget, and measure the cost of passing a `PlayerView` across. Write the decision and its trade-offs in `docs/ARCHITECTURE.md`.
       Done early on purpose: the answer shapes the Hard and Expert bots (Phase 7).

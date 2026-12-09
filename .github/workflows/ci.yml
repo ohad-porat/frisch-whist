@@ -44,6 +44,17 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm test
 
+  # Bundles the app for iOS, Android and web with Metro, without a simulator.
+  # Catches resolution errors that typecheck cannot see (e.g. engine imports).
+  app-bundle:
+    name: App bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @frisch-whist/mobile export
+
   # Bot-vs-bot games with the replay check, to catch engine crashes.
   # Fixed seeds: the same commit always plays the same games.
   fuzz:
