@@ -18,7 +18,7 @@ The goal is a polished mobile app with bots at four levels, from rule-based Easy
 ```
 packages/engine   # rules, state machine, scoring, bots: no React, no platform deps
 packages/sim      # CLI: run thousands of bot-vs-bot games, print stats / transcripts
-apps/mobile       # (planned) Expo app: UI only, all game logic comes from engine
+apps/mobile       # Expo app: UI only, all game logic comes from engine
 apps/server       # (planned) online play, reusing the engine as-is
 docs/             # rules spec and work plan
 ```
@@ -29,7 +29,7 @@ docs/             # rules spec and work plan
 - **Tests:** Vitest, with fast-check for property-based tests
 - **Quality:** ESLint (typescript-eslint, type-aware rules), Prettier
 - **CI:** GitHub Actions: typecheck, lint and test on every PR
-- **App (planned):** Expo + React Native, with Reanimated and Gesture Handler for card animations, and multi-language support with full RTL
+- **App:** Expo + React Native (in progress), with Reanimated and Gesture Handler for card animations (planned), and multi-language support with full RTL (planned)
 
 ## Getting started
 
@@ -78,6 +78,20 @@ Run `pnpm sim --help` for all options. Random bots pick uniformly among legal ac
 ```bash
 pnpm bench
 ```
+
+### Mobile app
+
+The app lives in `apps/mobile` and uses the engine straight from its TypeScript source, as a workspace dependency bundled by Metro.
+
+```bash
+pnpm --filter @frisch-whist/mobile start
+```
+
+This starts the Expo dev server. Press `i` for the iOS simulator (needs Xcode), `a` for the Android emulator (needs Android Studio), `w` for a browser, or scan the QR code with Expo Go on a phone. Code changes reload in place.
+
+`pnpm --filter @frisch-whist/mobile export` bundles the app for iOS, Android and web without a simulator; CI runs it as the App bundle job to catch bundling errors that typecheck cannot see.
+
+The web build is a development aid only, for quick checks in a browser. iOS and Android are the supported platforms.
 
 ## Engine principles
 
