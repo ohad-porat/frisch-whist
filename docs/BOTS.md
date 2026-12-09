@@ -8,13 +8,13 @@ Bots live in `packages/engine/src/bots`. Every bot:
 
 ## Levels
 
-| Level    | Auction and frisch                                                                                                               | Declaring                        | Play                                                                                                              |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `random` | Uniform over legal actions (the sim's `--pass-rate` makes it pass more)                                                          | Uniform                          | Uniform                                                                                                           |
-| `easy`   | Cheapest legal bid in its best strain, up to its rounded estimate. Frisch passes the cards whose loss lowers its estimate least. | Legal value nearest its estimate | Rules from its own hand and the current trick only: win cheaply while short, shed high cards once at its contract |
-| `medium` | As Easy                                                                                                                          | Best expected score (below)      | Card tracking (below)                                                                                             |
-| `hard`   | Planned (Phase 7): determinized Monte Carlo search                                                                               |                                  |                                                                                                                   |
-| `expert` | Planned (Phase 7): Hard with bid-aware sampling and relative-score evaluation                                                    |                                  |                                                                                                                   |
+| Level    | Auction and frisch                                                                                                                                               | Declaring                        | Play                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `random` | Uniform over legal actions (the sim's `--pass-rate` makes it pass more)                                                                                          | Uniform                          | Uniform                                                                                                           |
+| `easy`   | Bids its target (estimate plus `bidAdjust`, rounded) in its best strain while that is still legal. Frisch passes the cards whose loss lowers its estimate least. | Legal value nearest its estimate | Rules from its own hand and the current trick only: win cheaply while short, shed high cards once at its contract |
+| `medium` | As Easy                                                                                                                                                          | Best expected score (below)      | Card tracking (below)                                                                                             |
+| `hard`   | Planned (Phase 7): determinized Monte Carlo search                                                                                                               |                                  |                                                                                                                   |
+| `expert` | Planned (Phase 7): Hard with bid-aware sampling and relative-score evaluation                                                                                    |                                  |                                                                                                                   |
 
 ### Hand evaluation (`handEvaluation.ts`)
 
@@ -25,6 +25,14 @@ Bots live in `packages/engine/src/bots`. Every bot:
 - ruffs from short side suits.
 
 `bestStrain(hand)` picks the strain with the highest estimate. Weights are in `EVALUATION_WEIGHTS`.
+
+### Auction (`easyBot.ts`, shared by Medium)
+
+The auction winner's declaration is its bid, so a bid cheaper than the hand leaves it with tricks it cannot shed. The bot therefore bids its target straight away, not the cheapest legal bid: its best estimate plus `bidAdjust` (in `AUCTION_WEIGHTS`), rounded. Once the target is no longer a legal bid, it passes.
+
+### Tuning hooks
+
+`createEasyBot(seed, tuning)` and `createMediumBot(seed, tuning)` take every weight they use (`EASY_TUNING`, `MEDIUM_TUNING` by default). The registry always uses the defaults; the hooks exist so a candidate can play against the current version.
 
 ### Medium play (`mediumBot.ts`)
 
@@ -69,8 +77,10 @@ Results at the end of Phase 4 (`pnpm bench`, seeds 1–500, 1,000 games per matc
 
 | A vs B         | Edge per game | A wins | B wins | Minimum edge (gate) |
 | -------------- | ------------- | ------ | ------ | ------------------- |
-| easy vs random | +769.2 ± 4.4  | 100.0% | 0.0%   | +300                |
-| medium vs easy | +39.6 ± 3.8   | 71.2%  | 29.0%  | +20                 |
+| easy vs random | +724.5 ± 4.7  | 100.0% | 0.0%   | +300                |
+| medium vs easy | +35.3 ± 4.8   | 63.2%  | 36.8%  | +20                 |
+
+The B-17 tuning made both Easy and Medium stronger, so Medium's edge over Easy shrank a little (it was +39.6 ± 3.8). The minimums are unchanged.
 
 To reproduce, or try other seeds:
 
@@ -95,16 +105,26 @@ When a change legitimately moves an edge, update the table above in the same PR.
 
 ## Tuning
 
-The weights were set by head-to-head runs: a candidate against the current version with everything else the same. Only clear gains were kept.
+The weights were set by head-to-head runs: a candidate against the current version with everything else the same, seat-balanced like the benchmark, 1,600–8,000 games each. Only clear gains (well beyond the 95% interval) were kept, and the final set was checked again on fresh seeds.
 
 - **`MEDIUM_DECLARING`** (B-07):
   - `overShade` of 1 trick beat 0.5.
   - A larger `pull` (how far playing toward a declaration pulls the result) won more. It did so by declaring zero in about a quarter of rounds, which pays only because these bots barely punish zeros. It was kept moderate on purpose.
-- **`EVALUATION_WEIGHTS`** (B-02): hand-set, not yet tuned.
+- **Auction** (B-17): bidding the target straight away beat bidding the cheapest legal bid by about +31 points per game for Medium and +15 for Easy (with the old evaluation weights).
+- **`EVALUATION_WEIGHTS`** (B-17), tuned one weight at a time, then in small combinations:
+  - `guardedHonor[2]` and `[3]` went from 0.4 and 0.15 to 0: with three opponents and no partner, a card with two or more higher cards out almost never wins a trick, even when guarded. This was the largest gain.
+  - `trumpLength` went from 0.9 to 1: every trump from the 5th one takes a trick.
+  - `bareHonor[2]` went from 0.05 to 0, so a bare card is never worth more than a guarded one. Neutral on its own.
+  - `ruff`, `noTrumpLength`, `guardedHonor[1]` and `bareHonor[1]` stayed: changing them lost or made no clear difference.
+- **`bidAdjust`** (B-17): 0 was best with the old weights. The tuned weights estimate lower, and +0.25 beat 0 by about +5 points per game; values up to +0.75 were no better.
 
-Known weaknesses, for the tuning ticket in `docs/PLAN.md`:
+Result on fresh seeds, each tuned bot against its pre-B-17 version: Medium +52.1 ± 1.8 points per game (73% wins against 27%), Easy +26.1 ± 1.6 (64% against 36%).
 
-- In Under rounds, the auction winner takes about 1.1 tricks more than its bid and makes only about 25% of its contracts. Both Easy and Medium win the auction with a bid cheaper than their estimate, and the declaration is fixed at the bid.
+In 4× Medium games the auction winner in an Under round now takes about 0.4 tricks more than its bid (it was about 1.0) and makes its contract about 40% of the time (it was about 28%). For 4× Easy, about 43% (it was about 29%).
+
+Known weaknesses:
+
+- The auction winner in an Over round falls short of its bid by about 0.5 tricks (Medium) and 0.9 (Easy). Easy makes only about 29% of those contracts.
 
 ## Measuring a change
 

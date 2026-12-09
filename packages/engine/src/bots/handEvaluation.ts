@@ -21,23 +21,39 @@ import { type Hand, countInSuit, suitMask } from "../hand.js";
  * Estimates are fractional and lie in 0–13; each bot rounds them its own way.
  */
 
-/** Tunable weights. Bot heuristics, not house rules, so they live here rather than in `RulesConfig`. */
-export const EVALUATION_WEIGHTS = {
+/** The weights the estimates use; `EVALUATION_WEIGHTS` holds the tuned defaults. */
+export interface EvaluationWeights {
   /**
    * Chance that a card wins a trick, by how many higher cards of its suit
    * others hold (index 0–3; more than 3 counts as 0), when the card has at
    * least that many lower cards to give up first ("guarded").
    */
-  guardedHonor: [1, 0.75, 0.4, 0.15],
+  readonly guardedHonor: readonly number[];
   /** The same for a card without enough lower cards to protect it. */
-  bareHonor: [1, 0.25, 0.05, 0],
+  readonly bareHonor: readonly number[];
   /** Value of each trump from the 5th one down, when not already a sure winner. */
-  trumpLength: 0.9,
+  readonly trumpLength: number;
   /** Value of each card from the 5th one down in No Trump. */
-  noTrumpLength: 0.5,
+  readonly noTrumpLength: number;
   /** Value of each possible ruff (void: 3, singleton: 2, doubleton: 1). */
+  readonly ruff: number;
+}
+
+/**
+ * Tuned defaults (B-17, see docs/BOTS.md). Bot heuristics, not house rules,
+ * so they live here rather than in `RulesConfig`.
+ *
+ * With three opponents and no partner, a card with two or more higher cards
+ * out almost never wins a trick, even when guarded, while a long trump suit
+ * reliably takes its length.
+ */
+export const EVALUATION_WEIGHTS: EvaluationWeights = {
+  guardedHonor: [1, 0.75, 0, 0],
+  bareHonor: [1, 0.25, 0, 0],
+  trumpLength: 1,
+  noTrumpLength: 0.5,
   ruff: 0.5,
-} as const;
+};
 
 /** Positions from this one on (0-based, the 5th card) count as length tricks. */
 const LENGTH_FROM_POSITION = 4;
@@ -49,8 +65,13 @@ export interface StrainEstimate {
 }
 
 /** Expected tricks for `hand` with `strain` as trump (or No Trump), in 0–13. */
-export function estimateTricks(hand: Hand, strain: Strain): number {
-  const total = strain === NO_TRUMP ? noTrumpTricks(hand) : trumpTricks(hand, strain);
+export function estimateTricks(
+  hand: Hand,
+  strain: Strain,
+  weights: EvaluationWeights = EVALUATION_WEIGHTS,
+): number {
+  const total =
+    strain === NO_TRUMP ? noTrumpTricks(hand, weights) : trumpTricks(hand, strain, weights);
   return Math.min(Math.max(total, 0), RANKS_PER_SUIT);
 }
 
@@ -58,10 +79,13 @@ export function estimateTricks(hand: Hand, strain: Strain): number {
  * The strain with the highest estimate. On a tie the higher strain wins,
  * since the same number of tricks is a higher bid in a higher strain.
  */
-export function bestStrain(hand: Hand): StrainEstimate {
-  let best: StrainEstimate = { strain: NO_TRUMP, tricks: estimateTricks(hand, NO_TRUMP) };
+export function bestStrain(
+  hand: Hand,
+  weights: EvaluationWeights = EVALUATION_WEIGHTS,
+): StrainEstimate {
+  let best: StrainEstimate = { strain: NO_TRUMP, tricks: estimateTricks(hand, NO_TRUMP, weights) };
   for (const strain of STRAINS) {
-    const tricks = estimateTricks(hand, strain);
+    const tricks = estimateTricks(hand, strain, weights);
     if (tricks >= best.tricks) {
       best = { strain, tricks };
     }
@@ -69,15 +93,15 @@ export function bestStrain(hand: Hand): StrainEstimate {
   return best;
 }
 
-function noTrumpTricks(hand: Hand): number {
+function noTrumpTricks(hand: Hand, weights: EvaluationWeights): number {
   let total = 0;
   for (const suit of SUITS) {
-    total += suitTricks(hand, suit, EVALUATION_WEIGHTS.noTrumpLength);
+    total += suitTricks(hand, suit, weights.noTrumpLength, weights);
   }
   return total;
 }
 
-function trumpTricks(hand: Hand, trump: Suit): number {
+function trumpTricks(hand: Hand, trump: Suit, weights: EvaluationWeights): number {
   const trumps = countInSuit(hand, trump);
   let side = 0;
   let ruffs = 0;
@@ -86,12 +110,12 @@ function trumpTricks(hand: Hand, trump: Suit): number {
       continue;
     }
     const length = countInSuit(hand, suit);
-    side += Math.min(suitTricks(hand, suit, 0), sideSuitCap(length));
+    side += Math.min(suitTricks(hand, suit, 0, weights), sideSuitCap(length));
     ruffs += Math.max(0, 3 - length);
   }
   // Trump winners and ruffs together can never exceed the number of trumps held.
-  const trumpWinners = suitTricks(hand, trump, EVALUATION_WEIGHTS.trumpLength);
-  const fromTrumps = Math.min(trumpWinners + ruffs * EVALUATION_WEIGHTS.ruff, trumps);
+  const trumpWinners = suitTricks(hand, trump, weights.trumpLength, weights);
+  const fromTrumps = Math.min(trumpWinners + ruffs * weights.ruff, trumps);
   return side + fromTrumps;
 }
 
@@ -109,7 +133,12 @@ function sideSuitCap(length: number): number {
  * Tricks from one suit, ignoring ruffs: each position scores the better of
  * its high-card value and, from the 5th card on, `lengthValue`.
  */
-function suitTricks(hand: Hand, suit: Suit, lengthValue: number): number {
+function suitTricks(
+  hand: Hand,
+  suit: Suit,
+  lengthValue: number,
+  weights: EvaluationWeights,
+): number {
   const mask = suitMask(hand, suit);
   const length = countInSuit(hand, suit);
   let total = 0;
@@ -120,8 +149,7 @@ function suitTricks(hand: Hand, suit: Suit, lengthValue: number): number {
     }
     const above = RANKS_PER_SUIT - 1 - rank - position;
     const lowerCards = length - 1 - position;
-    const table =
-      lowerCards >= above ? EVALUATION_WEIGHTS.guardedHonor : EVALUATION_WEIGHTS.bareHonor;
+    const table = lowerCards >= above ? weights.guardedHonor : weights.bareHonor;
     const highCard = table[above] ?? 0;
     const lengthTrick = position >= LENGTH_FROM_POSITION ? lengthValue : 0;
     total += Math.max(highCard, lengthTrick);

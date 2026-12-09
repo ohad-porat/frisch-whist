@@ -7,10 +7,11 @@ import type { GameEvent } from "../events.js";
 import { handToCards, parseHand } from "../hand.js";
 import { legalCards } from "../play.js";
 import { type PerPlayer, type Player, seatAfter } from "../seating.js";
-import { trickPlay } from "../test-utils.js";
+import { auction, trickPlay } from "../test-utils.js";
 import { type PlayerFrischRecord, getPlayerView } from "../view.js";
 import { createCardTracker, trackEvent } from "./cardTracker.js";
-import { countMasters, createMediumBot, zeroAttackLead } from "./mediumBot.js";
+import { getLegalActions } from "../game.js";
+import { countMasters, createMediumBot, MEDIUM_TUNING, zeroAttackLead } from "./mediumBot.js";
 
 const ME: Player = 1;
 
@@ -213,6 +214,26 @@ describe("Medium bot: attacking an opponent's zero", () => {
     const tracker = events.reduce(trackEvent, createCardTracker());
     const failed = { ...view, tricksWon: [0, 1, 0, 1] as PerPlayer<number> };
     expect(zeroAttackLead(failed, tracker, handToCards(view.hand))).toBeUndefined();
+  });
+});
+
+describe("Medium bot: tuning", () => {
+  it("passes its tuning on to the shared auction", () => {
+    // Estimated at 5.5 tricks in spades.
+    const state = auction();
+    const view = {
+      ...getPlayerView(state, 1),
+      hand: parseHand("AS KS 10S 8S 3S AH KH 4H 6D 5D 2C 3C 4C"),
+    };
+    const legal = getLegalActions(state, 1);
+    const bid = (tuning = MEDIUM_TUNING) => createMediumBot(1, tuning).chooseAction(view, legal);
+    expect(bid()).toEqual({ type: "bid", player: 1, bid: { tricks: 6, strain: Suit.Spades } });
+    const cautious = { ...MEDIUM_TUNING, auction: { bidAdjust: -1 } };
+    expect(bid(cautious)).toEqual({
+      type: "bid",
+      player: 1,
+      bid: { tricks: 5, strain: Suit.Spades },
+    });
   });
 });
 

@@ -114,9 +114,10 @@ Bots live in `packages/engine/src/bots` and act only on a `PlayerView` (plus pub
       `sim` tournament comparing random, Easy and Medium; results and how to reproduce them in `docs/BOTS.md`.
       Done: Medium beats Easy and Easy beats random by a stated margin over a fixed seed range, checked by a small CI run so a regression fails the build.
       Done as `pnpm bench`: each matchup in `BENCHMARK_MATCHUPS` plays every seed in both seatings (A,B,A,B and B,A,B,A) and reports the per-game score edge with a 95% interval and win rates. Over seeds 1–500, Easy beats random by about 769 points per game and Medium beats Easy by about 40. The **Benchmark** CI job runs `pnpm bench --gate`, which fails below a minimum edge of +300 and +20 (about half the measured edge). `docs/BOTS.md` describes every level, the weights and the results.
-- [ ] **B-17 Easy and Medium tuning**
+- [x] **B-17 Easy and Medium tuning**
       Tune `EVALUATION_WEIGHTS` (hand-set in B-02) and the auction, measured with `pnpm bench`. Known weakness: in Under rounds the auction winner takes about 1.1 tricks more than its bid (its contract is made only about 25% of the time), because both bots win the auction with a bid cheaper than their estimate.
       Done: changes kept only on a clear benchmark gain; new results and minimum edges in `docs/BOTS.md`.
+      Done: the shared auction bids its target (estimate plus `bidAdjust`, 0.25) straight away instead of the cheapest legal bid. In `EVALUATION_WEIGHTS`, a card with two or more higher cards out is worth nothing, and long trumps are worth a full trick. All weights can be injected (`EASY_TUNING`, `MEDIUM_TUNING`) for A/B runs. Against their pre-B-17 versions, Medium gains about +52 points per game and Easy about +26. The Under auction winner now makes about 40% of its contracts. Benchmark minimums are unchanged.
 
 ## Phase 5 — Mobile app
 
