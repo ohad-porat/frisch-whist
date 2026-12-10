@@ -131,14 +131,13 @@ The app is UI only: all game logic comes from `engine`. Multi-language rules:
 
 Tickets:
 
-- [ ] **A-01 Expo app skeleton**
+- [x] **A-01 Expo app skeleton**
       `apps/mobile` with Expo (current SDK), TypeScript strict on the shared base config, `engine` as a workspace dependency resolved by Metro. Typecheck and lint in CI.
       Done: a placeholder screen that imports from `engine` runs in the iOS simulator and the Android emulator.
-      Status: runs in the iOS simulator (Expo Go) and in a browser; the Android bundle builds in CI. Still open: a run in the Android emulator.
 - [x] **A-02 Bot worker spike**
       Find how to run a bot off the UI thread in Expo with a time budget, and measure the cost of passing a `PlayerView` across. Write the decision and its trade-offs in `docs/ARCHITECTURE.md`.
       Done early on purpose: the answer shapes the Hard and Expert bots (Phase 7).
-- [ ] **A-03 i18n foundation**
+- [x] **A-03 i18n foundation**
       Translation files with typed keys, language registry, device-language default with English fallback, RTL/LTR switch (including any app restart it needs).
       Done: a test fails if any language is missing a key; Hebrew and English placeholder screens render in the right direction.
 - [ ] **A-04 Engine code translations**
@@ -173,6 +172,9 @@ Tickets:
       Component tests for the game screens and an end-to-end smoke test that plays a full game against bots on a simulator, in CI.
 - [ ] **A-18 Accessibility**
       Screen-reader labels for cards and controls, font scaling, optional four-color deck.
+- [ ] **A-19 Native build check**
+      Checks that Expo Go cannot cover, in a development build on iOS and on Android: the app runs in the Android emulator (left open from A-01), and switching between Hebrew and English flips the layout direction after the reload (left open from A-03; Expo Go ignores a runtime direction change).
+      Done: both checked on iOS and Android, with screenshots in the PR.
 
 ## Phase 6 — Polish and release
 
