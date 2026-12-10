@@ -1,6 +1,9 @@
 import { createGame, createGameConfig, formatHand, getPlayerView } from "@frisch-whist/engine";
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Button, StyleSheet, Text, View } from "react-native";
+
+import { BotBenchScreen } from "./dev/BotBenchScreen";
 
 // Placeholder screen for A-01: proves the engine runs inside the app.
 // Text is hardcoded until the i18n foundation (A-03) lands; replaced by the real screens.
@@ -17,6 +20,10 @@ function dealPlaceholderHand(): string {
 }
 
 export default function App() {
+  const [showBench, setShowBench] = useState(false);
+  if (showBench) {
+    return <BotBenchScreen />;
+  }
   const hand = dealPlaceholderHand();
   return (
     <View style={styles.container}>
@@ -25,6 +32,12 @@ export default function App() {
       <Text testID="placeholder-hand" style={styles.hand}>
         {hand}
       </Text>
+      <Button
+        title="Bot runner bench"
+        onPress={() => {
+          setShowBench(true);
+        }}
+      />
       <StatusBar style="auto" />
     </View>
   );
