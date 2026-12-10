@@ -29,7 +29,7 @@ docs/             # rules spec and work plan
 - **Tests:** Vitest, with fast-check for property-based tests
 - **Quality:** ESLint (typescript-eslint, type-aware rules), Prettier
 - **CI:** GitHub Actions: typecheck, lint and test on every PR
-- **App:** Expo + React Native (in progress), with Reanimated and Gesture Handler for card animations (planned), and multi-language support with full RTL (planned)
+- **App:** Expo + React Native (in progress), with Reanimated and Gesture Handler for card animations (planned), and multi-language support with full RTL
 
 ## Getting started
 
@@ -92,6 +92,8 @@ This starts the Expo dev server. Press `i` for the iOS simulator (needs Xcode), 
 `pnpm --filter @frisch-whist/mobile export` bundles the app for iOS, Android and web without a simulator; CI runs it as the App bundle job to catch bundling errors that typecheck cannot see.
 
 The web build is a development aid only, for quick checks in a browser. iOS and Android are the supported platforms.
+
+All text comes from translation files (English and Hebrew so far), and the layout direction follows the language. Expo Go ignores a runtime change of layout direction, so switching between Hebrew and English there changes the text but not the direction; see `docs/ARCHITECTURE.md`.
 
 ## Engine principles
 

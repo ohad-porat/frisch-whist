@@ -91,3 +91,33 @@ interface Search {
 ```
 
 The runner calls `step` once per slice until the budget is spent, then takes `best()`. The same interface lets `sim` run search bots synchronously, and a worker runner call `step` once with the full budget.
+
+## Translations and layout direction (A-03)
+
+### Translation files
+
+All user-facing text lives in `apps/mobile/src/i18n/languages/<code>.ts`. English (`en.ts`) is the source of truth; every other language is declared with `satisfies Translations`, so a missing or extra key is a compile error, and `i18n.test.ts` checks the same at run time along with empty messages, placeholders and plural forms.
+
+- **Keys** are dotted paths (`"placeholder.dealt"`), typed as a union derived from `en.ts`, so `t` rejects unknown keys.
+- **Placeholders** are written `{name}` and filled from `t`'s second argument.
+- **Plurals** are objects keyed by CLDR category (`one`, `two`, `other`, ...) and chosen with `Intl.PluralRules`, so each language uses its own rules (Hebrew needs `two`). A plural key requires a `count` parameter.
+- **Adding a language:** add `languages/<code>.ts`, register it in `registry.ts` with its native name and direction, and add its code to `supportedLocales` in `app.json` (a test keeps the two lists in sync). Nothing else changes.
+
+The translation layer is about 150 lines of our own code instead of a library such as i18next: typed keys, interpolation and plurals are all we need, and TypeScript and `Intl` cover them without a dependency.
+
+### Choosing the language
+
+At startup the app uses the language the player chose before (stored with AsyncStorage), otherwise the first of the device's preferred languages that the app supports (`expo-localization`), otherwise English. Region is ignored (`he-IL` is `he`).
+
+### Layout direction
+
+The layout follows the language's direction through React Native's `I18nManager`, so layout, `start`/`end` styles, text alignment and, later, navigation and gestures all flip together. React Native reads the direction once, when the app starts:
+
+- **Native builds:** switching to a language with the other direction saves the choice, calls `I18nManager.forceRTL` and reloads the app (`reloadAppAsync` from `expo`). If the direction is still wrong after one reload, the app gives up rather than reload forever.
+- **Expo Go:** Expo Go resets the direction from the app config on every load, so a runtime change never sticks. The app skips the reload there: the text switches language, the layout keeps the device's direction. Use a development or release build to see the direction follow the language.
+- **Web:** the app sets `dir` and `lang` on `<html>`, which React Native Web follows at once, with no reload.
+
+Styles must use `start`/`end` (not `left`/`right`) and `flexDirection: "row"` so they flip. Two things must not flip:
+
+- **The card table.** Seating is physical: the next player is to the right in every language. The table layout (A-10) fixes its own direction to LTR.
+- **Card codes and other notation** (`7C JC QC`), which set `writingDirection: "ltr"`.
