@@ -9,7 +9,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "export": "expo export --platform all --output-dir build"
+    "export": "expo export --platform all --output-dir build",
+    "test": "vitest run"
   },
   "dependencies": {
     "@frisch-whist/engine": "workspace:*",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
   }
 }

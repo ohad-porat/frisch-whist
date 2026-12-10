@@ -135,7 +135,7 @@ Tickets:
       `apps/mobile` with Expo (current SDK), TypeScript strict on the shared base config, `engine` as a workspace dependency resolved by Metro. Typecheck and lint in CI.
       Done: a placeholder screen that imports from `engine` runs in the iOS simulator and the Android emulator.
       Status: runs in the iOS simulator (Expo Go) and in a browser; the Android bundle builds in CI. Still open: a run in the Android emulator.
-- [ ] **A-02 Bot worker spike**
+- [x] **A-02 Bot worker spike**
       Find how to run a bot off the UI thread in Expo with a time budget, and measure the cost of passing a `PlayerView` across. Write the decision and its trade-offs in `docs/ARCHITECTURE.md`.
       Done early on purpose: the answer shapes the Hard and Expert bots (Phase 7).
 - [ ] **A-03 i18n foundation**
@@ -202,7 +202,7 @@ Start R-01 during Phase 5: store accounts take time, and a new personal Google P
 
 ## Phase 7 — Hard and Expert bots
 
-Shipped as an app update. Search runs in the worker from A-02 and is time-bounded.
+Shipped as an app update. Search runs through the `BotRunner` from A-02 (time-sliced on the JS thread, see `docs/ARCHITECTURE.md`) and is time-bounded.
 
 - [ ] **B-09 Determinization sampler**
       Sample full deals of the hidden cards consistent with what the bot knows (its hand, played cards, voids, frisch cards it passed and received).
@@ -211,6 +211,7 @@ Shipped as an app update. Search runs in the worker from A-02 and is time-bounde
       Benchmarks for random playouts from a sampled state; optimize the hot path (cloning, legal moves, trick resolution) and record the numbers in `docs/BOTS.md`.
 - [ ] **B-11 Hard bot: play**
       Determinized Monte Carlo for trick play within a time budget; falls back to Medium if the budget allows no search.
+      Search is incremental (`step(deadline)` plus `best()`) so the app can time-slice it (`docs/ARCHITECTURE.md`).
 - [ ] **B-12 Hard bot: bidding and declaring**
       Choose bids and declarations by simulating candidate contracts on sampled deals.
 - [ ] **B-13 Expert bot: bid-biased sampling**
