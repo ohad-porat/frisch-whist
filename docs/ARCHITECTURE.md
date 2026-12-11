@@ -121,3 +121,28 @@ Styles must use `start`/`end` (not `left`/`right`) and `flexDirection: "row"` so
 
 - **The card table.** Seating is physical: the next player is to the right in every language. The table layout (A-10) fixes its own direction to LTR.
 - **Card codes and other notation** (`7C JC QC`), which set `writingDirection: "ltr"`.
+
+## Engine codes in the app (A-04)
+
+The engine emits codes plus data, never text. The app turns them into text in `apps/mobile/src/i18n/engineText.ts`.
+
+### Runtime code lists
+
+The engine exports every code as a runtime list as well as a type: `ACTION_ERROR_CODES`, `ILLEGAL_ACTION_REASONS`, `CONFIG_ERROR_CODES`, `RECORD_ERROR_CODES` and `GAME_EVENT_TYPES`. The types are derived from the lists (or, for events, the list is checked against the `GameEvent` union), so the two cannot drift. `illegal()` takes an `IllegalActionReason`, so a new reason that is not in the list is a compile error inside the engine.
+
+### Keeping translations complete
+
+Adding a code to the engine breaks the app in two places until it is translated:
+
+- **Compile time:** the `events` and `errors.*` sections of `en.ts` are checked with `satisfies Record<Code, ...>`, and every other language must match English.
+- **Test time:** `engineText.test.ts` checks every code from the runtime lists against every language, and describes a real engine error for every code and reason (provoked by trying wrong actions through whole games), so the data the describers read is what the engine really sends.
+
+### Wording
+
+- **Players are named relative to the viewer:** "You", "Right player", "Player across", "Left player". Seats have no names yet, and the next player is always on the right.
+- **"You" and "player" wordings:** each event about a player has a `you` message and a `player` message. Many languages, Hebrew among them, conjugate the verb by person ("הצעת" / "הציע"), so `{player}` cannot simply be replaced by "you". Hebrew refers to other players in the masculine until players have names.
+- **Missing or unexpected data:** error `data` is loosely typed, so the describers read each field defensively. If a reason is unknown or its data is missing, they fall back to the generic "That move is not allowed" rather than show a raw placeholder.
+
+### Errors that are not translated
+
+`EngineError` (thrown, e.g. `INVALID_CARD`, `INVALID_SEED`, `UNREACHABLE`) means a bug in the caller or the engine, not a player mistake. The app shows one generic "Something went wrong" message for all of them (`describeUnexpectedError`) and keeps the code for logs.

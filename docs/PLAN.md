@@ -140,7 +140,7 @@ Tickets:
 - [x] **A-03 i18n foundation**
       Translation files with typed keys, language registry, device-language default with English fallback, RTL/LTR switch (including any app restart it needs).
       Done: a test fails if any language is missing a key; Hebrew and English placeholder screens render in the right direction.
-- [ ] **A-04 Engine code translations**
+- [x] **A-04 Engine code translations**
       A translation for every engine error code and event code, in every language.
       Done: a test that fails when the engine adds a code without a translation.
 - [ ] **A-05 Game session controller**

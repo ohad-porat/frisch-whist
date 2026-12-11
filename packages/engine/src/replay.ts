@@ -22,9 +22,14 @@ export interface GameRecord {
   readonly actions: readonly Action[];
 }
 
+/** Every code a `RecordError` can carry. Apps translate each one. */
+export const RECORD_ERROR_CODES = ["INVALID_RECORD"] as const;
+
+export type RecordErrorCode = (typeof RECORD_ERROR_CODES)[number];
+
 /** The record itself is malformed: a bad config, seed or action list. */
 export interface RecordError {
-  readonly code: "INVALID_RECORD";
+  readonly code: RecordErrorCode;
   readonly data: {
     readonly field: "config" | "seed" | "actions";
     readonly configErrors?: readonly ConfigError[];

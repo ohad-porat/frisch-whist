@@ -9,3 +9,15 @@ export {
   type TextKey,
 } from "./registry";
 export type { Translate } from "./translate";
+export {
+  bidName,
+  cardName,
+  describeActionError,
+  describeConfigError,
+  describeEvent,
+  describeRecordError,
+  describeUnexpectedError,
+  seatName,
+  strainName,
+  suitName,
+} from "./engineText";

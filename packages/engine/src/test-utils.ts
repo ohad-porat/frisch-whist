@@ -1,7 +1,7 @@
 // Shared helpers for engine tests. Not exported from the package.
 import { expect } from "vitest";
 
-import type { Action, ActionResult } from "./actions.js";
+import type { Action, ActionErrorCode, ActionResult, IllegalActionReason } from "./actions.js";
 import { NO_TRUMP, type Strain } from "./bid.js";
 import { type Bot, broadcastEvents } from "./bots/bot.js";
 import { type Card, parseCard } from "./cards.js";
@@ -91,7 +91,7 @@ export function run(
   return { state: current, events };
 }
 
-export function expectIllegal(result: ActionResult, reason: string): void {
+export function expectIllegal(result: ActionResult, reason: IllegalActionReason): void {
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(result.error.code).toBe("ILLEGAL_ACTION");
@@ -99,7 +99,7 @@ export function expectIllegal(result: ActionResult, reason: string): void {
   }
 }
 
-export function expectRejected(result: ActionResult, code: string): void {
+export function expectRejected(result: ActionResult, code: ActionErrorCode): void {
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(result.error.code).toBe(code);

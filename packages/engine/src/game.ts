@@ -1,4 +1,10 @@
-import { ACTION_PHASE, type Action, type ActionError, type ActionResult } from "./actions.js";
+import {
+  ACTION_PHASE,
+  type Action,
+  type ActionError,
+  type ActionResult,
+  illegalActionError,
+} from "./actions.js";
 import { applyAuctionAction, getAuctionActions } from "./auction.js";
 import type { GameConfig } from "./config.js";
 import { applyDeclarationAction, getDeclarationActions } from "./declaration.js";
@@ -103,10 +109,10 @@ function checkAction(state: GameState, action: Action): ActionError | null {
     return { code: "GAME_OVER", data: {} };
   }
   if (typeof loose.type !== "string" || !Object.hasOwn(ACTION_PHASE, loose.type)) {
-    return { code: "ILLEGAL_ACTION", data: { reason: "UNKNOWN_ACTION_TYPE", type: loose.type } };
+    return illegalActionError("UNKNOWN_ACTION_TYPE", { type: loose.type });
   }
   if (!isPlayer(loose.player)) {
-    return { code: "ILLEGAL_ACTION", data: { reason: "UNKNOWN_PLAYER", player: loose.player } };
+    return illegalActionError("UNKNOWN_PLAYER", { player: loose.player });
   }
   const expectedPhase = ACTION_PHASE[action.type];
   if (expectedPhase !== state.phase) {
