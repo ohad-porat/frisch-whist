@@ -51,7 +51,31 @@ export const ACTION_PHASE = {
 
 // --- Results --------------------------------------------------------------
 
-export type ActionErrorCode = "GAME_OVER" | "WRONG_PHASE" | "NOT_YOUR_TURN" | "ILLEGAL_ACTION";
+/** Every code an `ActionError` can carry. Apps translate each one. */
+export const ACTION_ERROR_CODES = [
+  "GAME_OVER",
+  "WRONG_PHASE",
+  "NOT_YOUR_TURN",
+  "ILLEGAL_ACTION",
+] as const;
+
+export type ActionErrorCode = (typeof ACTION_ERROR_CODES)[number];
+
+/** Every `reason` an `ILLEGAL_ACTION` error can carry. Apps translate each one. */
+export const ILLEGAL_ACTION_REASONS = [
+  "UNKNOWN_ACTION_TYPE",
+  "UNKNOWN_PLAYER",
+  "INVALID_BID",
+  "BID_TOO_LOW",
+  "INVALID_FRISCH_CARDS",
+  "CARD_NOT_IN_HAND",
+  "INVALID_DECLARATION",
+  "DECLARATION_MAKES_THIRTEEN",
+  "INVALID_CARD",
+  "MUST_FOLLOW_SUIT",
+] as const;
+
+export type IllegalActionReason = (typeof ILLEGAL_ACTION_REASONS)[number];
 
 /** Why an action was rejected. `ILLEGAL_ACTION` carries a `reason` code in `data`. */
 export interface ActionError {
@@ -63,10 +87,18 @@ export type ActionResult =
   | { readonly ok: true; readonly state: GameState; readonly events: readonly GameEvent[] }
   | { readonly ok: false; readonly error: ActionError };
 
+/** Builds an `ILLEGAL_ACTION` error; `reason` goes into `data` next to the details. */
+export function illegalActionError(
+  reason: IllegalActionReason,
+  data: Readonly<Record<string, unknown>> = {},
+): ActionError {
+  return { code: "ILLEGAL_ACTION", data: { reason, ...data } };
+}
+
 /** Shorthand for rejecting an action that breaks a phase rule. */
 export function illegal(
-  reason: string,
+  reason: IllegalActionReason,
   data: Readonly<Record<string, unknown>> = {},
 ): ActionResult {
-  return { ok: false, error: { code: "ILLEGAL_ACTION", data: { reason, ...data } } };
+  return { ok: false, error: illegalActionError(reason, data) };
 }

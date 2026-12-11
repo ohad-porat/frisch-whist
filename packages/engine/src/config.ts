@@ -75,7 +75,15 @@ export interface GameConfigInput {
   readonly rules?: Partial<RulesConfig>;
 }
 
-export type ConfigErrorCode = "NOT_INTEGER" | "OUT_OF_RANGE" | "INVALID_VALUE" | "UNKNOWN_FIELD";
+/** Every code a `ConfigError` can carry. Apps translate each one. */
+export const CONFIG_ERROR_CODES = [
+  "NOT_INTEGER",
+  "OUT_OF_RANGE",
+  "INVALID_VALUE",
+  "UNKNOWN_FIELD",
+] as const;
+
+export type ConfigErrorCode = (typeof CONFIG_ERROR_CODES)[number];
 
 /** A validation problem, with a dotted `field` path (e.g. `"end.rounds"`) for the UI. */
 export interface ConfigError {

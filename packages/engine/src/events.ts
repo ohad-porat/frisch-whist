@@ -61,3 +61,24 @@ export type GameEvent =
     };
 
 export type GameEventType = GameEvent["type"];
+
+/** Checked by the compiler to name every event type exactly once. */
+const EVENT_TYPE_SET = {
+  dealt: true,
+  bid: true,
+  passed: true,
+  auctionWon: true,
+  frischStarted: true,
+  frischSelected: true,
+  frischCompleted: true,
+  declared: true,
+  declarationsCompleted: true,
+  cardPlayed: true,
+  trickWon: true,
+  roundScored: true,
+  roundCancelled: true,
+  gameOver: true,
+} as const satisfies Record<GameEventType, true>;
+
+/** Every event type, for code that must handle them all (e.g. translations). */
+export const GAME_EVENT_TYPES = Object.keys(EVENT_TYPE_SET) as readonly GameEventType[];
