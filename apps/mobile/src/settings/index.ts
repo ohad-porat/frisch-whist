@@ -1,0 +1,13 @@
+export {
+  ANIMATION_SPEEDS,
+  APPEARANCES,
+  type AnimationSpeed,
+  type Appearance,
+  DEFAULT_SETTINGS,
+  type GameSetup,
+  type Settings,
+  animationDurationFactor,
+  botDelayMs,
+  resolveColorScheme,
+} from "./settings";
+export { SettingsProvider, type SettingsContextValue, useSettings } from "./SettingsProvider";

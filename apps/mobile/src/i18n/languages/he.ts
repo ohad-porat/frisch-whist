@@ -28,6 +28,18 @@ export const he = {
   },
   settings: {
     language: "שפה",
+    appearance: {
+      title: "מראה",
+      system: "לפי המכשיר",
+      light: "בהיר",
+      dark: "כהה",
+    },
+    animationSpeed: {
+      title: "מהירות אנימציה",
+      slow: "איטית",
+      normal: "רגילה",
+      fast: "מהירה",
+    },
   },
   rules: {
     intro: "החוקים הרגילים, כמו שמשחקים בצבא. חוקי בית יכולים לשנות חלק מהפרטים.",

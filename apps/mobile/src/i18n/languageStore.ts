@@ -3,7 +3,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { LanguageCode } from "./registry";
 
 // The player's language choice survives the reload that a direction change
-// needs. A-07 (settings) builds the rest of the saved settings next to it.
+// needs. It is kept apart from the other settings (`src/settings`), which
+// load after startup has picked the language.
 
 const LANGUAGE_KEY = "i18n.language";
 const RELOAD_ATTEMPTED_KEY = "i18n.directionReloadAttempted";

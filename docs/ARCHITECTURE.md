@@ -152,7 +152,7 @@ Adding a code to the engine breaks the app in two places until it is translated:
 `apps/mobile/src/game/gameSession.ts` runs one game for the app. It is plain TypeScript with no React; the game screen will read it through `useSyncExternalStore` (A-10).
 
 - **Screens never see the `GameState`.** The snapshot holds the viewer's `PlayerView` (the human's seat, or seat 0 in a bots-only game), the human's legal actions, the active players, which bot is thinking and the events still to animate. Hidden cards cannot leak into the UI by mistake.
-- **Bots wait for the screen.** Every applied action adds its events to a queue. A bot is asked for its move only when the queue is empty, after the screen has called `acknowledge` for the events it has shown. Without this the bots would finish a round in a fraction of a second while the animations fell behind. `botDelayMs` adds a pause before each bot move (to become a setting in A-07).
+- **Bots wait for the screen.** Every applied action adds its events to a queue. A bot is asked for its move only when the queue is empty, after the screen has called `acknowledge` for the events it has shown. Without this the bots would finish a round in a fraction of a second while the animations fell behind. `botDelayMs` adds a pause before each bot move; the game screen takes it from the animation speed setting (`botDelayMs(speed)`, A-07).
 - **Frisch is simultaneous.** All players choose at once: bots one after another, the human whenever they like. If the human moves while a bot is thinking, the bot's answer was computed on an older state, so it is dropped and the bot is asked again.
 - **Bots get every event in order** through the `BotRunner` before their next decision. Bot seeds come from the engine's `botSeed`, which the simulator uses too, so a game from the app can be rerun in `packages/sim` with the same bots.
 - **A bad bot stops the game.** An illegal action from a bot, or an error from the runner, is a bug: the session moves to `failed` instead of continuing silently, and the screen shows the generic error (A-04).
@@ -175,8 +175,20 @@ React Navigation with the native stack (`@react-navigation/native-stack`). Expo 
 
 ### Theme
 
-`theme/tokens.ts` holds light and dark palettes with the same keys, spacing, corner radii, text styles and the minimum touch size (44 pt). `ThemeProvider` picks the palette from the device's appearance; forcing light or dark comes with the settings in A-07. React Navigation's theme (header and background colors) is derived from the same palette.
+`theme/tokens.ts` holds light and dark palettes with the same keys, spacing, corner radii, text styles and the minimum touch size (44 pt). `ThemeProvider` picks the palette from the appearance setting: the device's appearance by default, or forced light or dark (A-07). React Navigation's theme (header and background colors) is derived from the same palette.
 
-Screens use three shared components instead of raw React Native ones: `ScreenContainer` (safe area, scrolling, background), `AppText` (variants `title`, `heading`, `body`, `caption`) and `AppButton` (`primary` or `secondary`, never smaller than the touch size).
+Screens use three shared components instead of raw React Native ones: `ScreenContainer` (safe area, scrolling, background), `AppText` (variants `title`, `heading`, `body`, `caption`) and `AppButton` (`primary` or `secondary`, never smaller than the touch size). `ChoiceGroup` is a titled set of buttons with one selected, used for each setting.
 
 `tokens.test.ts` checks every text color against the backgrounds it is used on for WCAG AA contrast (4.5:1), in both palettes, so a color change that makes text hard to read fails the tests.
+
+## Settings (A-07)
+
+`apps/mobile/src/settings/` keeps the player's settings on the device.
+
+- **One versioned record.** Appearance, animation speed, sound and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
+- **Validated on every load.** `parseSettings` never throws: missing or broken data gives the defaults, and each invalid field falls back to its own default without discarding the others. The last game setup is checked by the engine's `createGameConfig` and `BOT_LEVELS`, so a setup saved before a rules change is dropped instead of starting an invalid game.
+- **The language stays apart** in its own key (`i18n/languageStore.ts`): it is needed before the first render and across the reload a direction change triggers, which the settings provider does not handle.
+- **Storage behind an interface.** `settingsStore.ts` takes a two-method key-value interface: AsyncStorage in the app, a map in the tests, so the tests load no native module.
+- **`SettingsProvider`** loads the settings before rendering anything (no flash of the wrong theme), applies `update` at once and saves in an effect. A failed write is logged in development and otherwise ignored: the change still holds until the app closes.
+- **Sound** is stored but not shown until there are sounds (Phase 6): a switch that does nothing would confuse players.
+- **Animation speed** maps to a duration factor for the animations (A-11) and to the session's `botDelayMs`.
