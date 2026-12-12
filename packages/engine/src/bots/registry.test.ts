@@ -4,7 +4,7 @@ import { createGame } from "../game.js";
 import { replayGame } from "../replay.js";
 import { perPlayer } from "../seating.js";
 import { playWithBots, testConfig } from "../test-utils.js";
-import { BOT_LEVELS, createBot, isBotLevel } from "./registry.js";
+import { BOT_LEVELS, botSeed, createBot, isBotLevel } from "./registry.js";
 
 describe("bot registry", () => {
   it("recognizes exactly the listed levels", () => {
@@ -39,5 +39,20 @@ describe("bot registry", () => {
         expect(replay.state).toEqual(game.state);
       }
     });
+  });
+});
+
+describe("botSeed", () => {
+  it("never overlaps game seeds and is unique per game and seat", () => {
+    const seeds = new Set<number>();
+    for (const game of [0, 1, 2, 2 ** 32 - 1]) {
+      for (const player of [0, 1, 2, 3] as const) {
+        const seed = botSeed(game, player);
+        expect(seed).toBeGreaterThan(2 ** 32);
+        expect(Number.isSafeInteger(seed)).toBe(true);
+        seeds.add(seed);
+      }
+    }
+    expect(seeds.size).toBe(16);
   });
 });
