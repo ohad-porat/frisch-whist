@@ -9,6 +9,7 @@ import type { ComponentType } from "react";
 import { useMemo } from "react";
 
 import { BotBenchScreen } from "../dev/BotBenchScreen";
+import { CardGalleryScreen } from "../dev/CardGalleryScreen";
 import { type TextKey, type Translate, useI18n } from "../i18n";
 import { isLayoutRtl } from "../i18n/layoutDirection";
 import {
@@ -47,6 +48,7 @@ const SCREENS: ScreenTable = {
   Rules: { component: RulesScreen, title: "screens.rules" },
   About: { component: AboutScreen, title: "screens.about" },
   BotBench: { component: BotBenchScreen, title: "about.botBench", devOnly: true },
+  CardGallery: { component: CardGalleryScreen, title: "about.cardGallery", devOnly: true },
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();

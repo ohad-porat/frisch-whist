@@ -6,6 +6,7 @@ import { LANGUAGES, LANGUAGE_CODES, useI18n } from "../i18n";
 import { ANIMATION_SPEEDS, APPEARANCES, useSettings } from "../settings";
 import { useTheme } from "../theme";
 
+import { CardBackPicker } from "./CardBackPicker";
 import { HouseRulesPicker } from "./HouseRulesPicker";
 
 // The sound setting is saved but not shown until there are sounds (Phase 6).
@@ -48,6 +49,13 @@ export function SettingsScreen() {
           selected={settings.animationSpeed}
           onSelect={(animationSpeed) => {
             update({ animationSpeed });
+          }}
+        />
+        <CardBackPicker
+          t={t}
+          selected={settings.cardBack}
+          onSelect={(cardBack) => {
+            update({ cardBack });
           }}
         />
         <Section testID="settings-house-rules" title={t("settings.houseRules.title")}>

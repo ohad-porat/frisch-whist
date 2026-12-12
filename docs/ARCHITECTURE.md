@@ -186,7 +186,7 @@ Screens use three shared components instead of raw React Native ones: `ScreenCon
 
 `apps/mobile/src/settings/` keeps the player's settings on the device.
 
-- **One versioned record.** Appearance, animation speed, house rules, sound and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
+- **One versioned record.** Appearance, animation speed, card back colour, house rules, sound and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
 - **Validated on every load.** `parseSettings` never throws: missing or broken data gives the defaults, and each invalid field falls back to its own default without discarding the others. The last game setup is checked by the engine's `createGameConfig` and `BOT_LEVELS`, so a setup saved before a rules change is dropped instead of starting an invalid game.
 - **The language stays apart** in its own key (`i18n/languageStore.ts`): it is needed before the first render and across the reload a direction change triggers, which the settings provider does not handle.
 - **Storage behind an interface.** `settingsStore.ts` takes a two-method key-value interface: AsyncStorage in the app, a map in the tests, so the tests load no native module.
@@ -206,3 +206,13 @@ Screens use three shared components instead of raw React Native ones: `ScreenCon
 - **Starting** saves the setup as the last one (A-07) and opens the game screen with `{ setup, seed }`, plain data the game screen turns into a `GameSession` (A-10). The seed is random per game; with the action log it replays the game.
 - **Sections:** game length, opponents and the house rules summary each sit in an outlined `Section` with a heading; the controls inside use the smaller `label` text, so it is clear where each part ends.
 - **First game:** 10 rounds, medium bots, the standard rules. RULES.md gives no default length, so this is an app choice.
+
+## Card assets (A-09)
+
+`src/cards/` draws the cards with `react-native-svg`.
+
+- **Faces** are Dmitry Fomin's "English pattern" SVGs (CC0; source, licence check and changes in `apps/mobile/assets/cards/CREDITS.md`, credited on the About screen too). The optimised SVGs are committed in `assets/cards/`, and `pnpm --filter @frisch-whist/mobile cards:generate` turns them into a module of strings (`cardFaces.generated.ts`). Strings rather than imported `.svg` files, so Metro needs no SVG transformer.
+- **One parse per card:** `PlayingCard` parses a face the first time it is drawn and keeps the tree (`parse` and `SvgAst`), so later cards, such as a 13-card hand, only build views. `cardFaceKey` maps an engine card (0–51) to its file name (`10H`); tests check that every card has exactly one face and that each face scales (a viewBox, no fixed size) and holds only shapes (no text that needs a font).
+- **Back:** our own design, drawn in code: a white border around a diamond lattice in red or blue, on the faces' 360×540 grid with the same corners. The colour is a setting (`cardBack`, red by default), picked on the settings screen by tapping the back itself (`CardBackPicker`). Back colours are fixed, like a printed deck, and do not follow the theme.
+- **States:** `selected` changes only what screen readers announce, since the hand shows the choice by raising the card (A-11); `disabled` greys it with a shade on top, not transparency, so overlapping cards do not show through (A-13). In dark mode a light shade over the white face keeps it from glaring. Each card has a screen-reader label from `cardName` (A-04).
+- **Gallery:** a development-only screen (About → Card gallery) shows every face and back at three widths, a sample hand with the states, and how long a deck and a hand take to mount.

@@ -67,6 +67,11 @@ export const he = {
       normal: "רגילה",
       fast: "מהירה",
     },
+    cardBack: {
+      title: "גב הקלפים",
+      red: "אדום",
+      blue: "כחול",
+    },
     houseRules: {
       title: "חוקי בית",
       reset: "חזרה לחוקים הרגילים",
@@ -137,7 +142,9 @@ export const he = {
   about: {
     description:
       "ויסט ישראלי כמו שמשחקים בצבא: מכרז על השליט, פריש וחוזים מדויקים. משחקים נגד שחקני מחשב.",
+    cardCredit: "ציורי הקלפים: דמיטרי פומין, בנחלת הכלל (CC0).",
     version: "גרסה {version}",
+    cardGallery: "גלריית קלפים (למפתחים)",
     botBench: "השוואת הרצת בוטים (למפתחים)",
   },
   game: {

@@ -76,7 +76,7 @@ export default defineConfig(
   },
   {
     // Repo scripts run on Node.
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "apps/*/scripts/**/*.mjs"],
     languageOptions: {
       globals: { console: "readonly", process: "readonly" },
     },

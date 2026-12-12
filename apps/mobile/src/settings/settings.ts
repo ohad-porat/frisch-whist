@@ -27,6 +27,10 @@ export type Appearance = (typeof APPEARANCES)[number];
 export const ANIMATION_SPEEDS = ["slow", "normal", "fast"] as const;
 export type AnimationSpeed = (typeof ANIMATION_SPEEDS)[number];
 
+/** Colour of the card backs (A-09). */
+export const CARD_BACKS = ["red", "blue"] as const;
+export type CardBack = (typeof CARD_BACKS)[number];
+
 /**
  * The setup of the last game started, offered again by the new-game screen
  * (A-08). Its house rules are the ones that game used; new games take them
@@ -42,6 +46,7 @@ export interface GameSetup {
 export interface Settings {
   readonly appearance: Appearance;
   readonly animationSpeed: AnimationSpeed;
+  readonly cardBack: CardBack;
   /** How this player's group plays; every new game uses them. */
   readonly houseRules: RulesConfig;
   /** Stored now; nothing plays sounds until Phase 6, so the screen hides it. */
@@ -55,6 +60,7 @@ export const SETTINGS_VERSION = 1;
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
   appearance: "system",
   animationSpeed: "normal",
+  cardBack: "red",
   houseRules: DEFAULT_RULES,
   sound: true,
   lastGameSetup: null,
@@ -116,6 +122,7 @@ export function parseSettings(stored: string | null): Settings {
   return {
     appearance: oneOf(APPEARANCES, raw.appearance) ?? DEFAULT_SETTINGS.appearance,
     animationSpeed: oneOf(ANIMATION_SPEEDS, raw.animationSpeed) ?? DEFAULT_SETTINGS.animationSpeed,
+    cardBack: oneOf(CARD_BACKS, raw.cardBack) ?? DEFAULT_SETTINGS.cardBack,
     houseRules: parseHouseRules(raw.houseRules) ?? DEFAULT_SETTINGS.houseRules,
     sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
     lastGameSetup: parseGameSetup(raw.lastGameSetup),

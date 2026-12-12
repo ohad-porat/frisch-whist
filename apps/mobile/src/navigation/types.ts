@@ -19,6 +19,8 @@ export type RootStackParamList = {
   About: undefined;
   /** Developer tool from A-02; registered in development builds only. */
   BotBench: undefined;
+  /** Developer tool from A-09; registered in development builds only. */
+  CardGallery: undefined;
 };
 
 export type ScreenName = keyof RootStackParamList;
