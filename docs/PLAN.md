@@ -158,8 +158,9 @@ Tickets:
 - [x] **A-09 Card assets**
       Card faces and back, our own design or a license that allows store distribution; readable at small sizes.
       Done: faces are Dmitry Fomin's "English pattern" SVGs (CC0, every file's licence checked, credited on the About screen), optimised with SVGO and drawn with `react-native-svg`, each parsed once; the back is our own diamond lattice in red or blue, chosen in settings; a disabled (greyed) state, a dark-mode shade, screen-reader labels; a development-only gallery measures drawing time.
-- [ ] **A-10 Table layout**
+- [x] **A-10 Table layout**
       Four seats with the human at the bottom, current player indicator, each seat's bid, declaration and tricks won, the trick in the middle. Fits small phones and tablets.
+      Done: the game screen runs a session through a `TableFeed` and `useSyncExternalStore`; seats sit physically (the next player on the right) and never flip with the language; each panel shows name, dealer and contract badges, the phase status (latest call, frisch choice, declaration, tricks against the declaration), score and cards left; the player the game waits for is outlined; the centre shows the trump and, once all have declared, Over or Under by how much; the trick is a cross with each card on its player's side; sizes come from the screen width (hand cards 56 pt on a small phone, up to 100 pt on a tablet); a development-only bots-only game shows every phase.
 - [ ] **A-11 Hand and card play**
       Hand fan, legal cards highlighted, tap or drag to play (Gesture Handler). Deal, play and trick-collect animations (Reanimated), driven by engine events.
       Decided (A-09 review): a first tap raises the card (tapping another moves the choice), a second tap on the raised card plays it, dragging a card up plays it at once, and a tap outside the hand clears the choice. The raise alone shows the choice; the card gets no outline.

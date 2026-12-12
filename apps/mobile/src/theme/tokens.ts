@@ -20,6 +20,8 @@ export interface Palette {
   readonly table: string;
   /** Text on `table`. */
   readonly onTable: string;
+  /** Marks the player the game waits for, and their status, on `table`. */
+  readonly tableHighlight: string;
   /** Errors and destructive actions. */
   readonly danger: string;
 }
@@ -37,6 +39,7 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     border: "#d8d3c8",
     table: "#24603f",
     onTable: "#ffffff",
+    tableHighlight: "#f6d365",
     danger: "#b3261e",
   },
   dark: {
@@ -49,6 +52,7 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     border: "#363a37",
     table: "#1c4a32",
     onTable: "#f1f0ea",
+    tableHighlight: "#f0cf6a",
     danger: "#f2a7a1",
   },
 };
@@ -66,6 +70,7 @@ export const TEXT_PAIRS: readonly (readonly [keyof Palette, keyof Palette])[] = 
   ["primary", "surface"],
   ["onPrimary", "primary"],
   ["onTable", "table"],
+  ["tableHighlight", "table"],
   ["danger", "background"],
   ["danger", "surface"],
 ];
