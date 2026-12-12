@@ -25,7 +25,7 @@ Other libraries for separate JS threads were left out. `react-native-threads` is
 
 ### Method
 
-`apps/mobile/src/dev/BotBenchScreen.tsx` (open it from the placeholder screen) runs each option against the same position: a seeded game four tricks into its first deal, with four Medium bots.
+`apps/mobile/src/dev/BotBenchScreen.tsx` (in development builds, open it from the About screen) runs each option against the same position: a seeded game four tricks into its first deal, with four Medium bots.
 
 - **Search workload:** random playouts that finish the deal from that position (`src/bots/workload.ts`). This is the hot path of the planned Monte Carlo bots (`getLegalActions` plus `applyAction`) and stands in for them until they exist.
 - **Transfer cost:** the median round trip of one Medium-bot decision (`choose`), and the time to pass all 30 events so far to the four bots (`observe`). The decision payload (`PlayerView` plus legal actions) is about 850 characters as JSON; the 30 events about 1,400.
@@ -98,7 +98,7 @@ The runner calls `step` once per slice until the budget is spent, then takes `be
 
 All user-facing text lives in `apps/mobile/src/i18n/languages/<code>.ts`. English (`en.ts`) is the source of truth; every other language is declared with `satisfies Translations`, so a missing or extra key is a compile error, and `i18n.test.ts` checks the same at run time along with empty messages, placeholders and plural forms.
 
-- **Keys** are dotted paths (`"placeholder.dealt"`), typed as a union derived from `en.ts`, so `t` rejects unknown keys.
+- **Keys** are dotted paths (`"events.declared.player"`), typed as a union derived from `en.ts`, so `t` rejects unknown keys.
 - **Placeholders** are written `{name}` and filled from `t`'s second argument.
 - **Plurals** are objects keyed by CLDR category (`one`, `two`, `other`, ...) and chosen with `Intl.PluralRules`, so each language uses its own rules (Hebrew needs `two`). A plural key requires a `count` parameter.
 - **Adding a language:** add `languages/<code>.ts`, register it in `registry.ts` with its native name and direction, and add its code to `supportedLocales` in `app.json` (a test keeps the two lists in sync). Nothing else changes.
@@ -160,3 +160,23 @@ Adding a code to the engine breaks the app in two places until it is translated:
 - **Record:** `getRecord()` returns config, seed and accepted actions, which `replayGame` turns back into the same game. Save and resume (A-16) builds on it.
 
 The tests play whole games through the session with the real JS-thread runner (bots only at every level, a random human in every seat, and a game with a frisch) and check that the events shown and the final view match a replay of the record.
+
+## Navigation and theme (A-06)
+
+### Navigation
+
+React Navigation with the native stack (`@react-navigation/native-stack`). Expo Router was the other option; it is URL-based, so screen parameters travel as strings, while the game screen will take a game setup and create a live `GameSession`. The app has no deep links or website that would use URLs, so a typed stack is simpler.
+
+- `navigation/types.ts` lists every screen and its parameters (`RootStackParamList`). It is a type alias, not an interface, because React Navigation needs it to be assignable to a record type.
+- `navigation/RootNavigator.tsx` registers screens from one table typed `{ [Name in ScreenName]: ScreenEntry<Name> }`: a screen in the param list that is missing from the table does not compile, and each screen's component is checked against its own route params.
+- Every screen has a translated title, including home, whose header is hidden. Back buttons show only the arrow: a back title is fixed when a screen is pushed, so it would keep the old language after a switch.
+- The container gets the layout's actual direction (`isLayoutRtl`), not the language's, so the header and back gesture match the layout even when the two differ (Expo Go, or before the reload; see "Layout direction").
+- The bot bench (A-02) is a development-only screen, reached from About.
+
+### Theme
+
+`theme/tokens.ts` holds light and dark palettes with the same keys, spacing, corner radii, text styles and the minimum touch size (44 pt). `ThemeProvider` picks the palette from the device's appearance; forcing light or dark comes with the settings in A-07. React Navigation's theme (header and background colors) is derived from the same palette.
+
+Screens use three shared components instead of raw React Native ones: `ScreenContainer` (safe area, scrolling, background), `AppText` (variants `title`, `heading`, `body`, `caption`) and `AppButton` (`primary` or `secondary`, never smaller than the touch size).
+
+`tokens.test.ts` checks every text color against the backgrounds it is used on for WCAG AA contrast (4.5:1), in both palettes, so a color change that makes text hard to read fails the tests.

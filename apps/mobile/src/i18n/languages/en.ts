@@ -22,15 +22,67 @@ export const en = {
   app: {
     title: "Israeli Whist",
   },
-  placeholder: {
-    dealt: {
-      one: "Engine check: player {player} was dealt {count} card",
-      other: "Engine check: player {player} was dealt {count} cards",
-    },
+  screens: {
+    home: "Home",
+    newGame: "New game",
+    game: "Game",
+    settings: "Settings",
+    rules: "Rules",
+    about: "About",
+  },
+  home: {
+    subtitle: "Bid for trump, call your tricks, take exactly that many",
+  },
+  newGame: {
+    comingSoon: "Here you will choose the bots, the game length and the house rules.",
+    start: "Start game",
+  },
+  gameScreen: {
+    comingSoon: "The card table will appear here.",
+  },
+  settings: {
     language: "Language",
-    directionStart: "Start",
-    directionEnd: "End",
-    botBench: "Bot runner bench",
+  },
+  rules: {
+    intro: "The standard rules, as played in the IDF. House rules can change some details.",
+    overview: {
+      title: "The game",
+      body: "Four players, each playing for themselves, with a standard 52-card deck. Everyone gets 13 cards. Turns and the deal pass to the right. In every round each player commits to an exact number of tricks, and only an exact hit scores well.",
+    },
+    auction: {
+      title: "Trump auction",
+      body: "Starting to the right of the dealer, players bid a number of tricks and a trump suit, or pass. The minimum bid is 5. A higher bid has more tricks, or the same number in a higher suit: no trump, clubs, diamonds, hearts, spades. A pass is final. The last player left with a bid wins the auction, sets trump and must take exactly that many tricks.",
+    },
+    frisch: {
+      title: "Frisch",
+      body: "If all four players pass, everyone chooses 3 cards and passes them to the player on the right, all at once. The auction starts again and the minimum bid goes up by 1. After 3 frisches with no bid, the same dealer deals again.",
+    },
+    declarations: {
+      title: "Declarations",
+      body: "Starting to the right of the auction winner, every other player declares how many tricks they will take, from 0 to 13. The total may not be exactly 13, so the last player may be blocked from one number. A total above 13 makes an over round, below 13 an under round.",
+    },
+    play: {
+      title: "Playing tricks",
+      body: "The auction winner leads the first trick, and whoever wins a trick leads the next. Follow the suit led if you can; otherwise play any card, trump included. The highest trump wins the trick, or else the highest card of the suit led.",
+    },
+    scoring: {
+      title: "Scoring",
+      body: "A made contract of 1 to 13 scores the number of tricks squared plus 10 (4 tricks: 26). A missed contract costs 10 per trick of difference. A made zero scores 50 in an under round and 25 in an over round. A failed zero scores −50, plus 10 for each trick after the first.",
+    },
+    cancelled: {
+      title: "Cancelled round",
+      body: "If nobody makes their contract, the round is cancelled: nobody scores, and the same dealer deals again.",
+    },
+    end: {
+      title: "End of game",
+      body: "The game ends after a set number of rounds, or when someone reaches a target score. The highest score wins, and a tie means several winners.",
+    },
+  },
+  about: {
+    description:
+      "Israeli Whist as played in the IDF: a trump auction, frisch and exact contracts. Play against computer players.",
+    version: "Version {version}",
+    botBench: "Bot runner bench (developers)",
   },
   game: {
     seats: {
