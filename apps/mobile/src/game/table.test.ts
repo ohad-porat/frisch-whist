@@ -1,0 +1,347 @@
+import {
+  type Action,
+  type GameConfig,
+  type GameEvent,
+  type GameState,
+  NO_TRUMP,
+  PLAYERS,
+  type Player,
+  type PlayerView,
+  Suit,
+  applyAction,
+  createGame,
+  createGameConfig,
+  getActivePlayers,
+  getLegalActions,
+  getPlayerView,
+  handFromCards,
+  makeCard,
+  nextPlayer,
+  Rank,
+} from "@frisch-whist/engine";
+import { describe, expect, it } from "vitest";
+
+import {
+  EMPTY_AUCTION_LOG,
+  TABLE_SIDES,
+  contractOf,
+  gameProgress,
+  handOrder,
+  playerAt,
+  sideOf,
+  tableCentre,
+  tableSeats,
+  trickCards,
+  updateAuctionLog,
+} from "./table";
+
+function config(end: GameConfig["end"] = { type: "rounds", rounds: 5 }): GameConfig {
+  const result = createGameConfig({ end });
+  if (!result.ok) {
+    throw new Error("invalid test config");
+  }
+  return result.config;
+}
+
+interface Run {
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+}
+
+/**
+ * Plays from a fresh deal until `until` holds, each player taking its first
+ * legal action unless `choose` picks another.
+ */
+function playUntil(
+  until: (state: GameState) => boolean,
+  choose: (actions: readonly Action[]) => Action | undefined = (actions) => actions[0],
+  seed = 11,
+): Run {
+  const start = createGame(config(), seed);
+  let state = start.state;
+  const events: GameEvent[] = [...start.events];
+  for (let step = 0; step < 2000 && !until(state); step++) {
+    const player = getActivePlayers(state)[0];
+    if (player === undefined) {
+      break;
+    }
+    const action = choose(getLegalActions(state, player));
+    if (action === undefined) {
+      throw new Error("no action chosen");
+    }
+    const result = applyAction(state, action);
+    if (!result.ok) {
+      throw new Error(`illegal test action: ${result.error.code}`);
+    }
+    state = result.state;
+    events.push(...result.events);
+  }
+  if (!until(state)) {
+    throw new Error("test game never reached the wanted state");
+  }
+  return { state, events };
+}
+
+/** Prefers a bid, so auctions end with a contract instead of a frisch. */
+const bidFirst = (actions: readonly Action[]): Action | undefined =>
+  actions.find((action) => action.type === "bid") ?? actions[0];
+
+function viewOf(state: GameState, viewer: Player = 0): PlayerView {
+  return getPlayerView(state, viewer);
+}
+
+describe("seating", () => {
+  it("puts the viewer at the bottom and the next player on the right", () => {
+    for (const viewer of PLAYERS) {
+      expect(playerAt("bottom", viewer)).toBe(viewer);
+      expect(playerAt("right", viewer)).toBe(nextPlayer(viewer));
+      expect(playerAt("left", nextPlayer(viewer))).toBe(viewer);
+    }
+  });
+
+  it("seats every player on exactly one side", () => {
+    for (const viewer of PLAYERS) {
+      const seated = TABLE_SIDES.map((side) => playerAt(side, viewer));
+      expect([...seated].sort()).toEqual([...PLAYERS]);
+      for (const side of TABLE_SIDES) {
+        expect(sideOf(playerAt(side, viewer), viewer)).toBe(side);
+      }
+    }
+  });
+});
+
+describe("updateAuctionLog", () => {
+  const twoHearts = { tricks: 5, strain: Suit.Hearts };
+
+  it("keeps each player's latest call", () => {
+    const log = updateAuctionLog(EMPTY_AUCTION_LOG, [
+      { type: "bid", player: 1, bid: twoHearts },
+      { type: "passed", player: 2 },
+      { type: "bid", player: 1, bid: { tricks: 6, strain: NO_TRUMP } },
+    ]);
+    expect(log).toEqual([
+      null,
+      { kind: "bid", bid: { tricks: 6, strain: NO_TRUMP } },
+      { kind: "pass" },
+      null,
+    ]);
+  });
+
+  it("starts again after a new deal or a frisch", () => {
+    const log = updateAuctionLog(EMPTY_AUCTION_LOG, [{ type: "passed", player: 3 }]);
+    expect(updateAuctionLog(log, [{ type: "dealt", dealer: 0, redeal: false }])).toEqual(
+      EMPTY_AUCTION_LOG,
+    );
+    expect(
+      updateAuctionLog(log, [{ type: "frischCompleted", frischCount: 1, minimumBid: 6 }]),
+    ).toEqual(EMPTY_AUCTION_LOG);
+  });
+
+  it("ignores events that are not calls", () => {
+    const log = updateAuctionLog(EMPTY_AUCTION_LOG, [{ type: "passed", player: 3 }]);
+    expect(updateAuctionLog(log, [{ type: "cardPlayed", player: 0, card: 5 }])).toBe(log);
+  });
+});
+
+describe("tableSeats", () => {
+  it("shows each player's latest call during the auction", () => {
+    const { state, events } = playUntil((s) => s.phase === "auction" && s.passed.some(Boolean));
+    const log = updateAuctionLog(EMPTY_AUCTION_LOG, events);
+    const seats = tableSeats({
+      view: viewOf(state),
+      activePlayers: getActivePlayers(state),
+      thinkingPlayer: null,
+      viewerCanAct: false,
+      auctionLog: log,
+    });
+    expect(seats.map((seat) => seat.side)).toEqual(TABLE_SIDES);
+    for (const seat of seats) {
+      const call = log[seat.player];
+      expect(seat.status).toEqual(call === null ? { kind: "none" } : { kind: "call", call });
+    }
+  });
+
+  it("marks the viewer, the dealer, who is to act and who is thinking", () => {
+    const { state } = playUntil((s) => s.phase === "auction");
+    const view = viewOf(state, 2);
+    const active = getActivePlayers(state);
+    const seats = tableSeats({
+      view,
+      activePlayers: active,
+      thinkingPlayer: active[0] ?? null,
+      viewerCanAct: false,
+      auctionLog: EMPTY_AUCTION_LOG,
+    });
+    expect(seats.filter((seat) => seat.isViewer).map((seat) => seat.player)).toEqual([2]);
+    expect(seats.filter((seat) => seat.isDealer).map((seat) => seat.player)).toEqual([view.dealer]);
+    expect(seats.filter((seat) => seat.isActive).map((seat) => seat.player)).toEqual(active);
+    expect(seats.filter((seat) => seat.isThinking).map((seat) => seat.player)).toEqual(active);
+    expect(seats.every((seat) => seat.cardsLeft === 13)).toBe(true);
+  });
+
+  it("says it is your turn only when the viewer has legal moves", () => {
+    const { state } = playUntil((s) => s.phase === "auction");
+    const active = getActivePlayers(state);
+    const viewer = active[0] ?? 0;
+    const seatsFor = (viewerCanAct: boolean) =>
+      tableSeats({
+        view: viewOf(state, viewer),
+        activePlayers: active,
+        thinkingPlayer: null,
+        viewerCanAct,
+        auctionLog: EMPTY_AUCTION_LOG,
+      });
+    // A human viewer whose turn it is.
+    expect(
+      seatsFor(true)
+        .filter((seat) => seat.isYourTurn)
+        .map((seat) => seat.player),
+    ).toEqual([viewer]);
+    // A bot in the viewer's seat (bots-only game), between moves.
+    expect(seatsFor(false).some((seat) => seat.isYourTurn)).toBe(false);
+  });
+
+  it("shows declarations, then tricks won against them", () => {
+    const declaring = playUntil(
+      (s) => s.phase === "declaration" && s.declarations.some((d) => d !== null),
+      bidFirst,
+    );
+    const declaredSeats = tableSeats({
+      view: viewOf(declaring.state),
+      activePlayers: [],
+      thinkingPlayer: null,
+      viewerCanAct: false,
+      auctionLog: EMPTY_AUCTION_LOG,
+    });
+    const contract = contractOf(viewOf(declaring.state));
+    expect(declaredSeats.filter((seat) => seat.isContractor).map((seat) => seat.player)).toEqual([
+      contract?.player,
+    ]);
+    expect(declaredSeats.some((seat) => seat.status.kind === "declared")).toBe(true);
+
+    const playing = playUntil((s) => s.phase === "play" && s.trick.cards.length > 0, bidFirst);
+    const view = viewOf(playing.state);
+    if (view.phase !== "play") {
+      throw new Error("expected the play phase");
+    }
+    for (const seat of tableSeats({
+      view,
+      activePlayers: [],
+      thinkingPlayer: null,
+      viewerCanAct: false,
+      auctionLog: EMPTY_AUCTION_LOG,
+    })) {
+      expect(seat.status).toEqual({
+        kind: "tricks",
+        won: view.tricksWon[seat.player],
+        declared: view.declarations[seat.player],
+      });
+    }
+  });
+
+  it("shows who still chooses frisch cards", () => {
+    const passAll = (actions: readonly Action[]) =>
+      actions.find((action) => action.type === "pass") ?? actions[0];
+    const { state } = playUntil((s) => s.phase === "frisch", passAll);
+    const seats = tableSeats({
+      view: viewOf(state),
+      activePlayers: getActivePlayers(state),
+      thinkingPlayer: null,
+      viewerCanAct: false,
+      auctionLog: EMPTY_AUCTION_LOG,
+    });
+    expect(seats.every((seat) => seat.status.kind === "choosing")).toBe(true);
+  });
+});
+
+describe("centre of the table", () => {
+  it("has no contract or trick during the auction", () => {
+    const { state } = playUntil((s) => s.phase === "auction");
+    expect(contractOf(viewOf(state))).toBeNull();
+    expect(trickCards(viewOf(state))).toEqual([]);
+  });
+
+  it("names the phase during the auction and frisch", () => {
+    const { state } = playUntil((s) => s.phase === "auction");
+    expect(tableCentre(viewOf(state))).toEqual({ kind: "auction" });
+    const passAll = (actions: readonly Action[]) =>
+      actions.find((action) => action.type === "pass") ?? actions[0];
+    const frisch = playUntil((s) => s.phase === "frisch", passAll);
+    expect(tableCentre(viewOf(frisch.state))).toEqual({ kind: "frisch" });
+  });
+
+  it("shows only the trump while players declare", () => {
+    const { state } = playUntil((s) => s.phase === "declaration", bidFirst);
+    const view = viewOf(state);
+    if (view.phase !== "declaration") {
+      throw new Error("expected the declaration phase");
+    }
+    expect(tableCentre(view)).toEqual({
+      kind: "trump",
+      strain: view.contract.bid.strain,
+      balance: null,
+    });
+  });
+
+  it("adds Over or Under, and by how much, once all have declared", () => {
+    const { state } = playUntil((s) => s.phase === "play", bidFirst);
+    const view = viewOf(state);
+    if (view.phase !== "play") {
+      throw new Error("expected the play phase");
+    }
+    const total = view.declarations.reduce((sum, declared) => sum + declared, 0);
+    const centre = tableCentre(view);
+    expect(centre).toEqual({
+      kind: "trump",
+      strain: view.contract.bid.strain,
+      balance: { type: total > 13 ? "over" : "under", by: Math.abs(total - 13) },
+    });
+    expect(centre.kind === "trump" && centre.balance !== null && centre.balance.by > 0).toBe(true);
+  });
+
+  it("places each trick card on its player's side, in play order", () => {
+    const { state } = playUntil((s) => s.phase === "play" && s.trick.cards.length === 3, bidFirst);
+    const view = viewOf(state, 1);
+    if (view.phase !== "play") {
+      throw new Error("expected the play phase");
+    }
+    const cards = trickCards(view);
+    expect(cards.map((entry) => entry.card)).toEqual(view.trick.cards);
+    expect(cards[0]?.player).toBe(view.trick.leader);
+    for (const entry of cards) {
+      expect(entry.side).toBe(sideOf(entry.player, 1));
+    }
+  });
+
+  it("reports the round being played and the end condition", () => {
+    const { state } = playUntil((s) => s.phase === "auction");
+    expect(gameProgress(viewOf(state))).toEqual({ kind: "rounds", round: 1, rounds: 5 });
+    const target = createGame(config({ type: "targetScore", target: 100 }), 3).state;
+    expect(gameProgress(viewOf(target))).toEqual({ kind: "targetScore", round: 1, target: 100 });
+  });
+});
+
+describe("handOrder", () => {
+  it("groups suits with alternating colours, high cards first", () => {
+    const hand = handFromCards([
+      makeCard(Suit.Clubs, Rank.Two),
+      makeCard(Suit.Diamonds, Rank.Ace),
+      makeCard(Suit.Spades, Rank.Three),
+      makeCard(Suit.Spades, Rank.King),
+      makeCard(Suit.Hearts, Rank.Ten),
+      makeCard(Suit.Clubs, Rank.Queen),
+    ]);
+    expect(handOrder(hand)).toEqual([
+      makeCard(Suit.Spades, Rank.King),
+      makeCard(Suit.Spades, Rank.Three),
+      makeCard(Suit.Hearts, Rank.Ten),
+      makeCard(Suit.Clubs, Rank.Queen),
+      makeCard(Suit.Clubs, Rank.Two),
+      makeCard(Suit.Diamonds, Rank.Ace),
+    ]);
+  });
+
+  it("shows an empty hand as no cards", () => {
+    expect(handOrder(handFromCards([]))).toEqual([]);
+  });
+});

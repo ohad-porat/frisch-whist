@@ -13,7 +13,8 @@ import type { GameSetup } from "../settings";
 export type RootStackParamList = {
   Home: undefined;
   NewGame: undefined;
-  Game: { readonly setup: GameSetup; readonly seed: number };
+  /** `botsOnly` (development only): bots take every seat, including the human's. */
+  Game: { readonly setup: GameSetup; readonly seed: number; readonly botsOnly?: boolean };
   Settings: undefined;
   Rules: undefined;
   About: undefined;
