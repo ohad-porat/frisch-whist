@@ -9,7 +9,9 @@ import {
   type Settings,
   animationDurationFactor,
   botDelayMs,
+  changedRuleCount,
   parseGameSetup,
+  parseHouseRules,
   parseSettings,
   resolveColorScheme,
   serializeSettings,
@@ -28,6 +30,7 @@ const SETUP: GameSetup = {
 const CUSTOM: Settings = {
   appearance: "dark",
   animationSpeed: "fast",
+  houseRules: { ...DEFAULT_RULES, frischDirection: "left", cancelledRound: "count" },
   sound: false,
   lastGameSetup: SETUP,
 };
@@ -107,6 +110,40 @@ describe("parseSettings", () => {
       ...CUSTOM,
       lastGameSetup: null,
     });
+  });
+});
+
+describe("parseHouseRules", () => {
+  it("accepts valid rules", () => {
+    expect(parseHouseRules(CUSTOM.houseRules)).toEqual(CUSTOM.houseRules);
+  });
+
+  it("gives a rule missing from storage its standard value", () => {
+    expect(parseHouseRules({ frischDirection: "rotating" })).toEqual({
+      ...DEFAULT_RULES,
+      frischDirection: "rotating",
+    });
+  });
+
+  it.each<[string, unknown]>([
+    ["nothing", undefined],
+    ["an array", []],
+    ["a value the engine rejects", { frischesBeforeRedeal: 4 }],
+    ["a rule the engine does not know", { removedRule: true }],
+  ])("rejects %s", (_name, raw) => {
+    expect(parseHouseRules(raw)).toBeNull();
+  });
+
+  it("resets only invalid house rules in stored settings", () => {
+    expect(parseSettings(stored({ houseRules: { frischDirection: "up" } }))).toEqual({
+      ...CUSTOM,
+      houseRules: DEFAULT_RULES,
+    });
+  });
+
+  it("counts the rules that differ from the standard ones", () => {
+    expect(changedRuleCount(DEFAULT_RULES)).toBe(0);
+    expect(changedRuleCount(CUSTOM.houseRules)).toBe(2);
   });
 });
 

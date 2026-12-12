@@ -1,21 +1,265 @@
-import { AppButton, AppText, ScreenContainer } from "../components";
-import { useI18n } from "../i18n";
-import type { ScreenProps } from "../navigation/types";
+import {
+  type BotLevel,
+  type ConfigError,
+  ROUND_PRESETS,
+  ROUNDS_MAX,
+  ROUNDS_MIN,
+  TARGET_MAX,
+  TARGET_MIN,
+  TARGET_PRESETS,
+} from "@frisch-whist/engine";
+import { useState } from "react";
+import { View } from "react-native";
 
-// Placeholder until the game setup screen (A-08).
+import {
+  AppButton,
+  AppText,
+  ChoiceGroup,
+  NumberField,
+  ScreenContainer,
+  Section,
+} from "../components";
+import {
+  BOT_SEATS,
+  type EndMode,
+  type EndValueField,
+  HUMAN_SEAT,
+  type NewGameForm,
+  SELECTABLE_BOT_LEVELS,
+  buildSetup,
+  commonBotLevel,
+  formFromSetup,
+  newGameSeed,
+  setAllBotLevels,
+  setBotLevel,
+  splitErrors,
+} from "../game/newGameForm";
+import { type Translate, describeConfigError, seatName, useI18n, useTextLayout } from "../i18n";
+import type { ScreenProps } from "../navigation/types";
+import { changedRuleCount, useSettings } from "../settings";
+import { useTheme } from "../theme";
+
+const CUSTOM = "custom";
+const END_MODES: readonly EndMode[] = ["rounds", "targetScore"];
+
+/**
+ * Game setup (A-08): game length and opponents, starting from the last
+ * setup used. House rules are a general setting; this screen shows whether
+ * they differ from the standard ones and links to them. The engine validates the setup; this screen only
+ * shows its errors.
+ */
 export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
   const { t } = useI18n();
+  const { settings, update } = useSettings();
+  const { spacing } = useTheme();
+  const [form, setForm] = useState(() => formFromSetup(settings.lastGameSetup));
+  const [errors, setErrors] = useState<readonly ConfigError[]>([]);
+
+  // Any edit clears the errors; they come back on the next start.
+  const edit = (change: (current: NewGameForm) => NewGameForm) => {
+    setForm(change);
+    setErrors([]);
+  };
+
+  const start = () => {
+    const result = buildSetup(form, settings.houseRules);
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+    update({ lastGameSetup: result.setup });
+    navigation.navigate("Game", { setup: result.setup, seed: newGameSeed() });
+  };
+
+  const { end: endErrors, other: otherErrors } = splitErrors(errors);
+  const changed = changedRuleCount(settings.houseRules);
+  const rounds = form.endMode === "rounds";
+  const levelLabel = (level: BotLevel) =>
+    level === "easy" ? t("newGame.opponents.levels.easy") : t("newGame.opponents.levels.medium");
+
   return (
     <ScreenContainer>
-      <AppText muted>{t("newGame.comingSoon")}</AppText>
-      <AppButton
-        testID="new-game-start"
-        variant="primary"
-        title={t("newGame.start")}
-        onPress={() => {
-          navigation.navigate("Game");
-        }}
-      />
+      <View style={{ gap: spacing.lg }}>
+        <Section testID="new-game-length" title={t("newGame.length.title")}>
+          <ChoiceGroup
+            testID="new-game-mode"
+            title={t("newGame.length.title")}
+            showTitle={false}
+            layout="row"
+            choices={END_MODES.map((mode) => ({
+              value: mode,
+              label:
+                mode === "rounds" ? t("newGame.length.rounds") : t("newGame.length.targetScore"),
+            }))}
+            selected={form.endMode}
+            onSelect={(endMode) => {
+              edit((current) => ({ ...current, endMode }));
+            }}
+          />
+          <EndValueChoice
+            t={t}
+            hint={
+              rounds
+                ? t("newGame.length.roundsHint", { min: ROUNDS_MIN, max: ROUNDS_MAX })
+                : t("newGame.length.targetHint", { min: TARGET_MIN, max: TARGET_MAX })
+            }
+            customLabel={
+              rounds ? t("newGame.length.customRounds") : t("newGame.length.customTarget")
+            }
+            presets={rounds ? ROUND_PRESETS : TARGET_PRESETS}
+            field={rounds ? form.rounds : form.target}
+            errors={endErrors}
+            onChange={(field) => {
+              edit((current) =>
+                current.endMode === "rounds"
+                  ? { ...current, rounds: field }
+                  : { ...current, target: field },
+              );
+            }}
+          />
+        </Section>
+
+        <Section testID="new-game-opponents" title={t("newGame.opponents.title")}>
+          <ChoiceGroup
+            testID="new-game-bots-all"
+            title={t("newGame.opponents.all")}
+            titleVariant="label"
+            layout="row"
+            choices={SELECTABLE_BOT_LEVELS.map((level) => ({
+              value: level,
+              label: levelLabel(level),
+            }))}
+            selected={commonBotLevel(form)}
+            onSelect={(level) => {
+              edit((current) => setAllBotLevels(current, level));
+            }}
+          />
+          {BOT_SEATS.map((seat) => (
+            <ChoiceGroup
+              key={seat}
+              testID={`new-game-bot-${String(seat)}`}
+              title={seatName(t, seat, HUMAN_SEAT)}
+              titleVariant="label"
+              layout="row"
+              choices={SELECTABLE_BOT_LEVELS.map((level) => ({
+                value: level,
+                label: levelLabel(level),
+              }))}
+              selected={form.botLevels[seat]}
+              onSelect={(level) => {
+                edit((current) => setBotLevel(current, seat, level));
+              }}
+            />
+          ))}
+        </Section>
+
+        <Section testID="new-game-rules" title={t("newGame.houseRules.title")}>
+          <AppText muted>
+            {changed === 0
+              ? t("newGame.houseRules.standard")
+              : t("newGame.houseRules.changed", { count: changed })}
+          </AppText>
+          <AppButton
+            testID="new-game-house-rules"
+            title={t("newGame.houseRules.edit")}
+            onPress={() => {
+              navigation.navigate("Settings");
+            }}
+          />
+        </Section>
+
+        <View style={{ gap: spacing.sm }}>
+          <ErrorList t={t} errors={otherErrors} />
+          <AppButton
+            testID="new-game-start"
+            variant="primary"
+            title={t("newGame.start")}
+            onPress={start}
+          />
+        </View>
+      </View>
     </ScreenContainer>
   );
+}
+
+interface EndValueChoiceProps {
+  readonly t: Translate;
+  readonly hint: string;
+  readonly customLabel: string;
+  readonly presets: readonly number[];
+  readonly field: EndValueField;
+  readonly errors: readonly ConfigError[];
+  readonly onChange: (field: EndValueField) => void;
+}
+
+/** The presets for the game length, plus a custom number. */
+function EndValueChoice({
+  t,
+  hint,
+  customLabel,
+  presets,
+  field,
+  errors,
+  onChange,
+}: EndValueChoiceProps) {
+  const { spacing } = useTheme();
+  const { rowDirection } = useTextLayout();
+  const [firstError] = errors;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <AppText muted>{hint}</AppText>
+      <View style={{ flexDirection: rowDirection, gap: spacing.sm }}>
+        {[...presets.map(String), CUSTOM].map((choice) => {
+          const selected =
+            choice === CUSTOM ? field.preset === null : field.preset === Number(choice);
+          return (
+            <View key={choice} style={{ flex: 1 }}>
+              <AppButton
+                testID={`new-game-length-${choice}`}
+                title={choice === CUSTOM ? t("newGame.length.custom") : choice}
+                variant={selected ? "primary" : "secondary"}
+                selected={selected}
+                onPress={() => {
+                  onChange({
+                    ...field,
+                    preset: choice === CUSTOM ? null : Number(choice),
+                  });
+                }}
+              />
+            </View>
+          );
+        })}
+      </View>
+      {field.preset === null ? (
+        <NumberField
+          testID="new-game-length-input"
+          label={customLabel}
+          value={field.customText}
+          onChangeText={(customText) => {
+            onChange({ ...field, customText });
+          }}
+          error={firstError === undefined ? undefined : describeConfigError(t, firstError)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function ErrorList({
+  t,
+  errors,
+}: {
+  readonly t: Translate;
+  readonly errors: readonly ConfigError[];
+}) {
+  const { colors } = useTheme();
+  return errors.map((error) => (
+    <AppText
+      key={`${error.field}-${error.code}`}
+      accessibilityLiveRegion="polite"
+      style={{ color: colors.danger }}
+    >
+      {describeConfigError(t, error)}
+    </AppText>
+  ));
 }

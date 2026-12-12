@@ -8,6 +8,7 @@ export {
   type Settings,
   animationDurationFactor,
   botDelayMs,
+  changedRuleCount,
   resolveColorScheme,
 } from "./settings";
 export { SettingsProvider, type SettingsContextValue, useSettings } from "./SettingsProvider";

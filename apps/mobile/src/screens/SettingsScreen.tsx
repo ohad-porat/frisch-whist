@@ -1,9 +1,12 @@
+import { DEFAULT_RULES } from "@frisch-whist/engine";
 import { View } from "react-native";
 
-import { ChoiceGroup, ScreenContainer } from "../components";
+import { ChoiceGroup, ScreenContainer, Section } from "../components";
 import { LANGUAGES, LANGUAGE_CODES, useI18n } from "../i18n";
 import { ANIMATION_SPEEDS, APPEARANCES, useSettings } from "../settings";
 import { useTheme } from "../theme";
+
+import { HouseRulesPicker } from "./HouseRulesPicker";
 
 // The sound setting is saved but not shown until there are sounds (Phase 6).
 export function SettingsScreen() {
@@ -47,6 +50,18 @@ export function SettingsScreen() {
             update({ animationSpeed });
           }}
         />
+        <Section testID="settings-house-rules" title={t("settings.houseRules.title")}>
+          <HouseRulesPicker
+            t={t}
+            rules={settings.houseRules}
+            onChange={(rule, value) => {
+              update({ houseRules: { ...settings.houseRules, [rule]: value } });
+            }}
+            onReset={() => {
+              update({ houseRules: DEFAULT_RULES });
+            }}
+          />
+        </Section>
       </View>
     </ScreenContainer>
   );

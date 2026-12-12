@@ -86,6 +86,7 @@ export const RADIUS = {
 export const TYPOGRAPHY = {
   title: { fontSize: 30, fontWeight: "700" },
   heading: { fontSize: 20, fontWeight: "600" },
+  label: { fontSize: 17, fontWeight: "600" },
   body: { fontSize: 16, lineHeight: 24 },
   button: { fontSize: 17, fontWeight: "600" },
   caption: { fontSize: 13 },
