@@ -192,3 +192,14 @@ Screens use three shared components instead of raw React Native ones: `ScreenCon
 - **`SettingsProvider`** loads the settings before rendering anything (no flash of the wrong theme), applies `update` at once and saves in an effect. A failed write is logged in development and otherwise ignored: the change still holds until the app closes.
 - **Sound** is stored but not shown until there are sounds (Phase 6): a switch that does nothing would confuse players.
 - **Animation speed** maps to a duration factor for the animations (A-11) and to the session's `botDelayMs`.
+
+## Game setup (A-08)
+
+`screens/NewGameScreen.tsx` shows the setup; `game/newGameForm.ts` holds its state as plain data with pure functions, so the logic is tested without React.
+
+- **The engine validates.** Starting a game sends the form to `createGameConfig`. The screen never checks ranges or rule values itself: a custom number is only turned from text into a number (anything that is not a plain number becomes `NaN`, which the engine rejects as not a whole number). Errors are shown with `describeConfigError`; those for `end.*` sit under the number field, any others by the start button.
+- **Ranges and presets come from the engine** (`ROUND_PRESETS`, `ROUNDS_MIN`/`MAX` and the target equivalents, `RULE_OPTIONS`, `DEFAULT_RULES`), so a rules change needs no screen change.
+- **Each length mode keeps its own value**, so switching between rounds and target score does not lose what was typed.
+- **Seats:** the human always plays seat 0. The first dealer is random, so the seat changes nothing against bots; `humanSeat` stays in `GameSetup` for later (online play). Only `easy` and `medium` are offered: `random` is a testing bot.
+- **Starting** saves the setup as the last one (A-07) and opens the game screen with `{ setup, seed }`, plain data the game screen turns into a `GameSession` (A-10). The seed is random per game; with the action log it replays the game.
+- **First game:** 10 rounds, medium bots, the standard rules. RULES.md gives no default length, so this is an app choice.

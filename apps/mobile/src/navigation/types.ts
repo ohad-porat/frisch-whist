@@ -1,9 +1,11 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
+import type { GameSetup } from "../settings";
+
 /**
- * Every screen and the parameters it takes. Screens that need a live
- * object (the game screen will take a game setup in A-08) still get plain
- * data here; anything stateful is created inside the screen.
+ * Every screen and the parameters it takes. Parameters are plain data:
+ * the game screen gets a validated setup and a seed, and creates the live
+ * game session itself (A-10).
  */
 // A type alias, not an interface: React Navigation needs the param list to
 // be assignable to Record<string, object | undefined>, which interfaces are not.
@@ -11,7 +13,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 export type RootStackParamList = {
   Home: undefined;
   NewGame: undefined;
-  Game: undefined;
+  Game: { readonly setup: GameSetup; readonly seed: number };
   Settings: undefined;
   Rules: undefined;
   About: undefined;

@@ -34,7 +34,57 @@ export const en = {
     subtitle: "Bid for trump, call your tricks, take exactly that many",
   },
   newGame: {
-    comingSoon: "Here you will choose the bots, the game length and the house rules.",
+    length: {
+      title: "Game length",
+      rounds: "Rounds",
+      targetScore: "Target score",
+      roundsHint: "The game ends after this many rounds ({min}–{max}).",
+      targetHint: "The game ends when a player reaches this score ({min}–{max}).",
+      custom: "Custom",
+      customRounds: "Number of rounds",
+      customTarget: "Target score",
+    },
+    opponents: {
+      title: "Opponents",
+      all: "All opponents",
+      levels: {
+        easy: "Easy",
+        medium: "Medium",
+      },
+    },
+    houseRules: {
+      title: "House rules",
+      show: "Show house rules",
+      hide: "Hide house rules",
+      reset: "Back to the standard rules",
+      default: "{value} (standard)",
+      openingBidder: {
+        title: "Who opens the auction",
+        rightOfDealer: "Right of the dealer",
+        dealer: "The dealer",
+      },
+      frischDirection: {
+        title: "Frisch cards go",
+        right: "Right",
+        left: "Left",
+        rotating: "Rotating",
+        hint: "Rotating passes right, then across, then left.",
+      },
+      frischesBeforeRedeal: {
+        title: "Frisches before a redeal",
+      },
+      raiseMinimumBidAfterFrisch: {
+        title: "Minimum bid rises after a frisch",
+        yes: "Yes",
+        no: "No",
+      },
+      cancelledRound: {
+        title: "A round where nobody made their contract",
+        replay: "Replayed",
+        count: "Counted",
+        hint: "Nobody scores either way. Replayed: the same dealer deals again and the round doesn't count toward the game length.",
+      },
+    },
     start: "Start game",
   },
   gameScreen: {

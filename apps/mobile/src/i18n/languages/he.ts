@@ -20,7 +20,57 @@ export const he = {
     subtitle: "מכרז על השליט, הכרזה מדויקת, ולקיחות בדיוק לפי ההכרזה",
   },
   newGame: {
-    comingSoon: "כאן תבחר את הבוטים, את אורך המשחק ואת חוקי הבית.",
+    length: {
+      title: "אורך המשחק",
+      rounds: "סיבובים",
+      targetScore: "ניקוד יעד",
+      roundsHint: "המשחק נגמר אחרי מספר הסיבובים הזה ({min}–{max}).",
+      targetHint: "המשחק נגמר כששחקן מגיע לניקוד הזה ({min}–{max}).",
+      custom: "אחר",
+      customRounds: "מספר סיבובים",
+      customTarget: "ניקוד יעד",
+    },
+    opponents: {
+      title: "יריבים",
+      all: "כל היריבים",
+      levels: {
+        easy: "קל",
+        medium: "בינוני",
+      },
+    },
+    houseRules: {
+      title: "חוקי בית",
+      show: "הצגת חוקי הבית",
+      hide: "הסתרת חוקי הבית",
+      reset: "חזרה לחוקים הרגילים",
+      default: "{value} (רגיל)",
+      openingBidder: {
+        title: "מי פותח את המכרז",
+        rightOfDealer: "השחקן מימין למחלק",
+        dealer: "המחלק",
+      },
+      frischDirection: {
+        title: "לאן עוברים קלפי הפריש",
+        right: "ימינה",
+        left: "שמאלה",
+        rotating: "מתחלף",
+        hint: "מתחלף: ימינה, אחר כך לשחקן ממול, ואז שמאלה.",
+      },
+      frischesBeforeRedeal: {
+        title: "פרישים לפני חלוקה מחדש",
+      },
+      raiseMinimumBidAfterFrisch: {
+        title: "ההצעה המינימלית עולה אחרי פריש",
+        yes: "כן",
+        no: "לא",
+      },
+      cancelledRound: {
+        title: "סיבוב שבו אף אחד לא עמד בחוזה",
+        replay: "משוחק מחדש",
+        count: "נספר",
+        hint: "בכל מקרה אף אחד לא מקבל נקודות. משוחק מחדש: אותו מחלק מחלק שוב, והסיבוב לא נספר באורך המשחק.",
+      },
+    },
     start: "התחלת משחק",
   },
   gameScreen: {
