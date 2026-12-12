@@ -102,8 +102,7 @@ export function BotBenchScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Bot runner bench</Text>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <View style={styles.row}>
         <NativeSpinner />
         <JsTicker />
@@ -141,14 +140,13 @@ export function BotBenchScreen() {
 }
 
 const styles = StyleSheet.create({
+  // A developer tool: always light, with default text colors, whatever the theme.
+  screen: {
+    backgroundColor: "#ffffff",
+  },
   container: {
     padding: 16,
-    paddingTop: 64,
     gap: 12,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
   },
   row: {
     flexDirection: "row",

@@ -146,8 +146,9 @@ Tickets:
 - [x] **A-05 Game session controller**
       App-side TypeScript layer (no React): holds the `GameState`, applies human actions, asks bots for moves through the `BotRunner`, exposes the human's `PlayerView` and an event queue for animations.
       Done: unit tests play full games through the controller.
-- [ ] **A-06 Navigation and theme**
+- [x] **A-06 Navigation and theme**
       Screens: home, new game, game, settings, rules, about. Shared theme (colors, spacing, typography), light and dark.
+      Done: React Navigation native stack with typed routes; light and dark palettes checked for WCAG AA contrast; the language picker moved to settings; new game and game are placeholders until A-08 and A-10.
 - [ ] **A-07 Settings and persistence**
       Language, sound, animation speed, last-used game setup; saved on the device.
 - [ ] **A-08 Game setup screen**

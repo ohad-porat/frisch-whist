@@ -122,11 +122,9 @@ describe("createTranslator", () => {
 
   it("picks English plural forms", () => {
     const t = createTranslator("en");
-    expect(t("placeholder.dealt", { player: 2, count: 1 })).toBe(
-      "Engine check: player 2 was dealt 1 card",
-    );
-    expect(t("placeholder.dealt", { player: 2, count: 13 })).toBe(
-      "Engine check: player 2 was dealt 13 cards",
+    expect(t("events.declared.player", { player: "Dana", count: 1 })).toBe("Dana declared 1 trick");
+    expect(t("events.declared.player", { player: "Dana", count: 13 })).toBe(
+      "Dana declared 13 tricks",
     );
   });
 
@@ -134,10 +132,10 @@ describe("createTranslator", () => {
     const t = createTranslator("he");
     const forms: Record<number, "one" | "two" | "other"> = { 1: "one", 2: "two", 13: "other" };
     for (const [count, category] of Object.entries(forms)) {
-      const expected = LANGUAGES.he.messages.placeholder.dealt[category]
-        .replace("{player}", "0")
+      const expected = LANGUAGES.he.messages.events.declared.player[category]
+        .replace("{player}", "דנה")
         .replace("{count}", count);
-      expect(t("placeholder.dealt", { player: 0, count: Number(count) })).toBe(expected);
+      expect(t("events.declared.player", { player: "דנה", count: Number(count) })).toBe(expected);
     }
   });
 });
