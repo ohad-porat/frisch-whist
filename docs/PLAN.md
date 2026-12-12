@@ -149,8 +149,9 @@ Tickets:
 - [x] **A-06 Navigation and theme**
       Screens: home, new game, game, settings, rules, about. Shared theme (colors, spacing, typography), light and dark.
       Done: React Navigation native stack with typed routes; light and dark palettes checked for WCAG AA contrast; the language picker moved to settings; new game and game are placeholders until A-08 and A-10.
-- [ ] **A-07 Settings and persistence**
+- [x] **A-07 Settings and persistence**
       Language, sound, animation speed, last-used game setup; saved on the device.
+      Done: versioned settings in one AsyncStorage key, each field validated on load (the game setup through the engine's `createGameConfig`); appearance (device, light, dark) and animation speed on the settings screen; sound is stored but hidden until Phase 6; A-08 reads and writes the last game setup.
 - [ ] **A-08 Game setup screen**
       End-of-game mode and value, house rules (`RulesConfig`), bot level per seat. Validation comes from `engine`, not from the UI.
 - [ ] **A-09 Card assets**

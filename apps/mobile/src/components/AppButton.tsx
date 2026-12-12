@@ -10,7 +10,7 @@ interface AppButtonProps {
   readonly disabled?: boolean;
   /** For a choice among options (such as a language): marks the current one. */
   readonly selected?: boolean;
-  readonly testID?: string;
+  readonly testID?: string | undefined;
 }
 
 const PRESSED_OPACITY = 0.7;

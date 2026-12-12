@@ -42,6 +42,18 @@ export const en = {
   },
   settings: {
     language: "Language",
+    appearance: {
+      title: "Appearance",
+      system: "Match device",
+      light: "Light",
+      dark: "Dark",
+    },
+    animationSpeed: {
+      title: "Animation speed",
+      slow: "Slow",
+      normal: "Normal",
+      fast: "Fast",
+    },
   },
   rules: {
     intro: "The standard rules, as played in the IDF. House rules can change some details.",
