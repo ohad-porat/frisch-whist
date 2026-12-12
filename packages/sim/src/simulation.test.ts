@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   type PlayGame,
   type SimulationOptions,
-  botSeed,
   checkSimulation,
   runSimulation,
   simulateOne,
@@ -73,20 +72,5 @@ describe("checkSimulation", () => {
     expect(failures).toHaveLength(1);
     expect(failures[0]?.seed).toBe(105);
     expect(failures[0]?.message).toMatch(/^replay check failed: event 0 differs/);
-  });
-});
-
-describe("botSeed", () => {
-  it("never overlaps game seeds and is unique per game and seat", () => {
-    const seeds = new Set<number>();
-    for (const game of [0, 1, 2, 2 ** 32 - 1]) {
-      for (const player of [0, 1, 2, 3] as const) {
-        const seed = botSeed(game, player);
-        expect(seed).toBeGreaterThan(2 ** 32);
-        expect(Number.isSafeInteger(seed)).toBe(true);
-        seeds.add(seed);
-      }
-    }
-    expect(seeds.size).toBe(16);
   });
 });

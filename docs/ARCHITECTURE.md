@@ -146,3 +146,17 @@ Adding a code to the engine breaks the app in two places until it is translated:
 ### Errors that are not translated
 
 `EngineError` (thrown, e.g. `INVALID_CARD`, `INVALID_SEED`, `UNREACHABLE`) means a bug in the caller or the engine, not a player mistake. The app shows one generic "Something went wrong" message for all of them (`describeUnexpectedError`) and keeps the code for logs.
+
+## Game session (A-05)
+
+`apps/mobile/src/game/gameSession.ts` runs one game for the app. It is plain TypeScript with no React; the game screen will read it through `useSyncExternalStore` (A-10).
+
+- **Screens never see the `GameState`.** The snapshot holds the viewer's `PlayerView` (the human's seat, or seat 0 in a bots-only game), the human's legal actions, the active players, which bot is thinking and the events still to animate. Hidden cards cannot leak into the UI by mistake.
+- **Bots wait for the screen.** Every applied action adds its events to a queue. A bot is asked for its move only when the queue is empty, after the screen has called `acknowledge` for the events it has shown. Without this the bots would finish a round in a fraction of a second while the animations fell behind. `botDelayMs` adds a pause before each bot move (to become a setting in A-07).
+- **Frisch is simultaneous.** All players choose at once: bots one after another, the human whenever they like. If the human moves while a bot is thinking, the bot's answer was computed on an older state, so it is dropped and the bot is asked again.
+- **Bots get every event in order** through the `BotRunner` before their next decision. Bot seeds come from the engine's `botSeed`, which the simulator uses too, so a game from the app can be rerun in `packages/sim` with the same bots.
+- **A bad bot stops the game.** An illegal action from a bot, or an error from the runner, is a bug: the session moves to `failed` instead of continuing silently, and the screen shows the generic error (A-04).
+- **Dispose** stops the runner and drops a decision still in flight.
+- **Record:** `getRecord()` returns config, seed and accepted actions, which `replayGame` turns back into the same game. Save and resume (A-16) builds on it.
+
+The tests play whole games through the session with the real JS-thread runner (bots only at every level, a random human in every seat, and a game with a frisch) and check that the events shown and the final view match a replay of the record.
