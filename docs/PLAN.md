@@ -155,12 +155,14 @@ Tickets:
 - [x] **A-08 Game setup screen**
       End-of-game mode and value, house rules (`RulesConfig`), bot level per seat. Validation comes from `engine`, not from the UI.
       Done: game length from the engine's presets or a custom number, easy or medium per seat (with "all opponents"), house rules moved to the general settings (they describe how a group plays, not one game), with a summary and a link on the setup screen; `createGameConfig` validates and its errors show by the field; starts from the last setup and saves it on start; the human is always seat 0; the first game defaults to 10 rounds with medium bots.
-- [ ] **A-09 Card assets**
+- [x] **A-09 Card assets**
       Card faces and back, our own design or a license that allows store distribution; readable at small sizes.
+      Done: faces are Dmitry Fomin's "English pattern" SVGs (CC0, every file's licence checked, credited on the About screen), optimised with SVGO and drawn with `react-native-svg`, each parsed once; the back is our own diamond lattice in red or blue, chosen in settings; a disabled (greyed) state, a dark-mode shade, screen-reader labels; a development-only gallery measures drawing time.
 - [ ] **A-10 Table layout**
       Four seats with the human at the bottom, current player indicator, each seat's bid, declaration and tricks won, the trick in the middle. Fits small phones and tablets.
 - [ ] **A-11 Hand and card play**
       Hand fan, legal cards highlighted, tap or drag to play (Gesture Handler). Deal, play and trick-collect animations (Reanimated), driven by engine events.
+      Decided (A-09 review): a first tap raises the card (tapping another moves the choice), a second tap on the raised card plays it, dragging a card up plays it at once, and a tap outside the hand clears the choice. The raise alone shows the choice; the card gets no outline.
 - [ ] **A-12 Auction UI**
       Bid picker (number × strain) showing only legal bids, pass, bid history.
 - [ ] **A-13 Frisch UI**

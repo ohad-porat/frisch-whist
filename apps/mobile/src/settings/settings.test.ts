@@ -30,6 +30,7 @@ const SETUP: GameSetup = {
 const CUSTOM: Settings = {
   appearance: "dark",
   animationSpeed: "fast",
+  cardBack: "blue",
   houseRules: { ...DEFAULT_RULES, frischDirection: "left", cancelledRound: "count" },
   sound: false,
   lastGameSetup: SETUP,
@@ -89,6 +90,8 @@ describe("parseSettings", () => {
     ["appearance", 1],
     ["animationSpeed", "instant"],
     ["animationSpeed", null],
+    ["cardBack", "green"],
+    ["cardBack", true],
     ["sound", "yes"],
     ["sound", 0],
   ] as const)("resets only an invalid %s (%j) to its default", (field, value) => {

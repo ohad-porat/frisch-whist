@@ -80,6 +80,11 @@ export const en = {
       normal: "Normal",
       fast: "Fast",
     },
+    cardBack: {
+      title: "Card back",
+      red: "Red",
+      blue: "Blue",
+    },
     houseRules: {
       title: "House rules",
       reset: "Back to the standard rules",
@@ -150,7 +155,9 @@ export const en = {
   about: {
     description:
       "Israeli Whist as played in the IDF: a trump auction, frisch and exact contracts. Play against computer players.",
+    cardCredit: "Card faces by Dmitry Fomin, released into the public domain (CC0).",
     version: "Version {version}",
+    cardGallery: "Card gallery (developers)",
     botBench: "Bot runner bench (developers)",
   },
   game: {

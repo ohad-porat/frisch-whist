@@ -3,6 +3,8 @@ export {
   APPEARANCES,
   type AnimationSpeed,
   type Appearance,
+  CARD_BACKS,
+  type CardBack,
   DEFAULT_SETTINGS,
   type GameSetup,
   type Settings,

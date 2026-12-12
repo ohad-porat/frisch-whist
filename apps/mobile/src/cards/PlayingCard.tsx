@@ -1,0 +1,97 @@
+import type { Card } from "@frisch-whist/engine";
+import { memo } from "react";
+import { StyleSheet, View } from "react-native";
+import { type JsxAST, SvgAst, parse } from "react-native-svg";
+
+import { cardName, useI18n } from "../i18n";
+import { useTheme } from "../theme";
+
+import { cardFaceKey } from "./cardFaceKey";
+import { CARD_FACE_SVGS } from "./cardFaces.generated";
+import { CARD_ASPECT_RATIO, cardCornerRadius } from "./cardGeometry";
+
+/**
+ * A card face (A-09). The faces are SVG strings; each is parsed once, on
+ * first use, and the parsed tree is shared by every card drawn after that,
+ * so a hand of 13 does not parse 13 documents on each mount.
+ */
+
+const parsedFaces = new Map<Card, JsxAST | null>();
+
+function faceTree(card: Card): JsxAST | null {
+  let tree = parsedFaces.get(card);
+  if (tree === undefined) {
+    tree = parse(CARD_FACE_SVGS[cardFaceKey(card)] ?? "");
+    parsedFaces.set(card, tree);
+  }
+  return tree;
+}
+
+/**
+ * `selected`: the card the player picked to play. It looks the same; the
+ * hand shows the choice by raising it (A-11), and screen readers announce
+ * it. `disabled`: not playable now (A-13), greyed out.
+ */
+export type CardState = "normal" | "selected" | "disabled";
+
+/**
+ * Greys out a disabled card while keeping it readable. A shade on top rather
+ * than transparency, so a card overlapping another in the hand does not show
+ * the one beneath.
+ */
+const DISABLED_SHADE = "rgba(60, 60, 60, 0.45)";
+/** Darkens the white face a little in dark mode so it does not glare. */
+const DARK_MODE_SHADE = "rgba(0, 0, 0, 0.12)";
+
+export interface PlayingCardProps {
+  readonly card: Card;
+  readonly width: number;
+  readonly state?: CardState;
+  readonly testID?: string | undefined;
+}
+
+export const PlayingCard = memo(function PlayingCard({
+  card,
+  width,
+  state = "normal",
+  testID,
+}: PlayingCardProps) {
+  const { t } = useI18n();
+  const { scheme } = useTheme();
+  const height = width * CARD_ASPECT_RATIO;
+  const radius = cardCornerRadius(width);
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={cardName(t, card)}
+      accessibilityState={{ selected: state === "selected", disabled: state === "disabled" }}
+      style={{
+        width,
+        height,
+        borderRadius: radius,
+      }}
+    >
+      <SvgAst ast={faceTree(card)} override={{ width, height }} />
+      {scheme === "dark" && (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: radius, backgroundColor: DARK_MODE_SHADE },
+          ]}
+        />
+      )}
+      {state === "disabled" && (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: radius, backgroundColor: DISABLED_SHADE },
+          ]}
+        />
+      )}
+    </View>
+  );
+});
