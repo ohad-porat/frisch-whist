@@ -23,16 +23,19 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMPTY_AUCTION_LOG,
+  EMPTY_TRICK,
   TABLE_SIDES,
   contractOf,
   gameProgress,
   handOrder,
   playerAt,
+  shownTrickOf,
   sideOf,
   tableCentre,
   tableSeats,
   trickCards,
   updateAuctionLog,
+  updateShownTrick,
 } from "./table";
 
 function config(end: GameConfig["end"] = { type: "rounds", rounds: 5 }): GameConfig {
@@ -258,7 +261,7 @@ describe("centre of the table", () => {
   it("has no contract or trick during the auction", () => {
     const { state } = playUntil((s) => s.phase === "auction");
     expect(contractOf(viewOf(state))).toBeNull();
-    expect(trickCards(viewOf(state))).toEqual([]);
+    expect(shownTrickOf(viewOf(state))).toEqual(EMPTY_TRICK);
   });
 
   it("names the phase during the auction and frisch", () => {
@@ -305,12 +308,38 @@ describe("centre of the table", () => {
     if (view.phase !== "play") {
       throw new Error("expected the play phase");
     }
-    const cards = trickCards(view);
+    const cards = trickCards(shownTrickOf(view), 1);
     expect(cards.map((entry) => entry.card)).toEqual(view.trick.cards);
     expect(cards[0]?.player).toBe(view.trick.leader);
     for (const entry of cards) {
       expect(entry.side).toBe(sideOf(entry.player, 1));
     }
+  });
+
+  it("builds the same trick from the events as the view holds", () => {
+    const { state, events } = playUntil(
+      (s) => s.phase === "play" && s.tricksWon.some((won) => won > 0) && s.trick.cards.length === 2,
+      bidFirst,
+    );
+    const shown = events.reduce(updateShownTrick, EMPTY_TRICK);
+    expect(shown).toEqual(shownTrickOf(viewOf(state)));
+  });
+
+  it("keeps a won trick, with its winner, until the next card", () => {
+    const { events } = playUntil(
+      (s) => s.phase === "play" && s.tricksWon.some((won) => won > 0) && s.trick.cards.length === 0,
+      bidFirst,
+    );
+    const shown = events.reduce(updateShownTrick, EMPTY_TRICK);
+    const won = events.filter((event) => event.type === "trickWon").at(-1);
+    expect(shown.cards).toHaveLength(4);
+    expect(shown.winner).toBe(won?.type === "trickWon" ? won.player : undefined);
+
+    const next = updateShownTrick(shown, { type: "cardPlayed", player: 2, card: 0 });
+    expect(next).toEqual({ cards: [{ card: 0, player: 2 }], winner: null });
+    expect(updateShownTrick(shown, { type: "dealt", dealer: 0, redeal: false })).toEqual(
+      EMPTY_TRICK,
+    );
   });
 
   it("reports the round being played and the end condition", () => {

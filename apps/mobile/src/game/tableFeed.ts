@@ -1,48 +1,118 @@
+import type { GameEvent } from "@frisch-whist/engine";
+
 import type { GameSession, GameSnapshot } from "./gameSession";
-import { type AuctionLog, EMPTY_AUCTION_LOG, updateAuctionLog } from "./table";
+import {
+  type AuctionLog,
+  EMPTY_AUCTION_LOG,
+  EMPTY_TRICK,
+  type ShownTrick,
+  shownTrickOf,
+  updateAuctionLog,
+  updateShownTrick,
+} from "./table";
 
 /**
- * What the game screen reads (A-10): the session's snapshot plus what the
- * table keeps from the events, such as each player's latest auction call.
- * Plain TypeScript, read by the screen through `useSyncExternalStore`.
+ * What the game screen reads (A-10, A-11): the session's snapshot plus what
+ * the table builds from the events: each player's latest auction call and
+ * the trick as shown. Plain TypeScript, read by the screen through
+ * `useSyncExternalStore`.
  *
- * The feed takes each event the session reports, adds it to the table and
- * acknowledges it at once, so the bots carry on. Card animations (A-11)
- * will acknowledge events only once they have been shown.
+ * The feed takes the events the session reports in order. Most are folded
+ * in and acknowledged at once. An event the table animates (a deal, a card
+ * played, a trick won) is folded in and then held: the feed publishes it as
+ * `animation` and acknowledges it only when the screen calls `finish`. The
+ * session moves no bot while an event is unacknowledged, so play waits for
+ * each animation, and every card is seen land before the next one.
  */
+
+/** Events the table animates. The screen may finish one at once (reduced motion). */
+export type AnimatedEvent = Extract<GameEvent, { type: "dealt" | "cardPlayed" | "trickWon" }>;
+
+export interface TableAnimation {
+  /** Distinct for every held event, so the screen can tell two apart. */
+  readonly id: number;
+  readonly event: AnimatedEvent;
+}
 
 export interface TableSnapshot {
   readonly game: GameSnapshot;
   readonly auctionLog: AuctionLog;
+  readonly trick: ShownTrick;
+  /** The event being animated, or null. */
+  readonly animation: TableAnimation | null;
+  /** Counts the deals seen, so a new deal's cards are new elements. */
+  readonly deal: number;
 }
 
 export interface TableFeed {
   getSnapshot(): TableSnapshot;
   /** Calls `listener` after every change; returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
+  /** The screen has shown animation `id`; the game goes on. */
+  finish(id: number): void;
   /** Stops following the session. Does not dispose it. */
   close(): void;
 }
 
+function isAnimated(event: GameEvent): event is AnimatedEvent {
+  return event.type === "dealt" || event.type === "cardPlayed" || event.type === "trickWon";
+}
+
 export function createTableFeed(session: GameSession): TableFeed {
+  const first = session.getSnapshot();
   let auctionLog = EMPTY_AUCTION_LOG;
-  let snapshot: TableSnapshot = { game: session.getSnapshot(), auctionLog };
+  let trick = shownTrickOf(first.view);
+  let deal = 0;
+  let animation: TableAnimation | null = null;
+  let nextId = 1;
+  let snapshot: TableSnapshot = { game: first, auctionLog, trick, animation, deal };
   const listeners = new Set<() => void>();
+
+  function fold(event: GameEvent): void {
+    auctionLog = updateAuctionLog(auctionLog, [event]);
+    trick = updateShownTrick(trick, event);
+    if (event.type === "dealt") {
+      deal += 1;
+    }
+  }
 
   function onSessionChange(): void {
     const game = session.getSnapshot();
-    const events = game.pendingEvents;
-    if (events.length > 0) {
-      auctionLog = updateAuctionLog(auctionLog, events);
-      // Acknowledging changes the session again, which calls back here with
-      // no pending events; that call publishes the snapshot.
-      session.acknowledge(events.length);
+    if (animation === null) {
+      // Fold events up to and including the first animated one.
+      let folded = 0;
+      for (const event of game.pendingEvents) {
+        fold(event);
+        folded += 1;
+        if (isAnimated(event)) {
+          animation = { id: nextId++, event };
+          break;
+        }
+      }
+      // The held event stays pending until `finish`.
+      const acknowledged = animation === null ? folded : folded - 1;
+      if (acknowledged > 0) {
+        // Acknowledging changes the session again, which calls back here;
+        // that call publishes the snapshot.
+        session.acknowledge(acknowledged);
+        return;
+      }
+    }
+    publish(game);
+  }
+
+  function publish(game: GameSnapshot): void {
+    const current = snapshot;
+    if (
+      game === current.game &&
+      auctionLog === current.auctionLog &&
+      trick === current.trick &&
+      animation === current.animation &&
+      deal === current.deal
+    ) {
       return;
     }
-    if (game === snapshot.game && auctionLog === snapshot.auctionLog) {
-      return;
-    }
-    snapshot = { game, auctionLog };
+    snapshot = { game, auctionLog, trick, animation, deal };
     for (const listener of [...listeners]) {
       listener();
     }
@@ -58,6 +128,17 @@ export function createTableFeed(session: GameSession): TableFeed {
       return () => {
         listeners.delete(listener);
       };
+    },
+    finish(id) {
+      if (animation?.id !== id) {
+        return;
+      }
+      if (animation.event.type === "trickWon") {
+        trick = EMPTY_TRICK;
+      }
+      animation = null;
+      // Calls back into `onSessionChange`, which goes on with the next events.
+      session.acknowledge(1);
     },
     close() {
       unsubscribe();

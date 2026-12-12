@@ -216,22 +216,60 @@ export function tableCentre(view: PlayerView): TableCentre {
   }
 }
 
+/**
+ * The trick on the table as the events showed it (A-11). It follows the
+ * events rather than the `PlayerView`, which empties the trick as soon as it
+ * is won: here the won trick stays, with its winner, until the screen has
+ * collected it (`collectTrick`), and a card appears only once its event
+ * comes up.
+ */
+export interface ShownTrick {
+  readonly cards: readonly { readonly card: Card; readonly player: Player }[];
+  /** Set once the trick is won; the cards stay until collected. */
+  readonly winner: Player | null;
+}
+
+export const EMPTY_TRICK: ShownTrick = { cards: [], winner: null };
+
+/** The trick in a view, for a screen that starts mid-round. */
+export function shownTrickOf(view: PlayerView): ShownTrick {
+  if (view.phase !== "play") {
+    return EMPTY_TRICK;
+  }
+  const { leader, cards } = view.trick;
+  return {
+    cards: cards.map((card, index) => ({ card, player: seatAfter(leader, index) })),
+    winner: null,
+  };
+}
+
+export function updateShownTrick(trick: ShownTrick, event: GameEvent): ShownTrick {
+  switch (event.type) {
+    case "dealt":
+      return EMPTY_TRICK;
+    case "cardPlayed": {
+      const played = { card: event.card, player: event.player };
+      // A card after a won trick that was not collected starts a new trick.
+      return trick.winner === null
+        ? { cards: [...trick.cards, played], winner: null }
+        : { cards: [played], winner: null };
+    }
+    case "trickWon":
+      return { ...trick, winner: event.player };
+    default:
+      return trick;
+  }
+}
+
 export interface TrickCard {
   readonly card: Card;
   readonly player: Player;
   readonly side: TableSide;
 }
 
-/** The cards of the current trick, in play order, each with its player's side. */
-export function trickCards(view: PlayerView): readonly TrickCard[] {
-  if (view.phase !== "play") {
-    return [];
-  }
-  const { leader, cards } = view.trick;
-  return cards.map((card, index) => {
-    const player = seatAfter(leader, index);
-    return { card, player, side: sideOf(player, view.player) };
-  });
+/** The trick's cards, in play order, each with its player's side. */
+export function trickCards(trick: ShownTrick, viewer: Player): readonly TrickCard[] {
+  return trick.cards.map(({ card, player }) => ({ card, player, side: sideOf(player, viewer) }));
 }
 
 /** How far the game is: the round being played, and the end condition. */

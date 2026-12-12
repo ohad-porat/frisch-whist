@@ -5,13 +5,16 @@ import { createJsThreadRunner } from "../bots/jsThreadRunner";
 import { type GameSetup, botDelayMs, useSettings } from "../settings";
 
 import { type GameSession, createGameSession } from "./gameSession";
+import { standInAction } from "./standIn";
 import { type TableFeed, type TableSnapshot, createTableFeed } from "./tableFeed";
 
 /**
  * Runs one game for the game screen (A-10): starts a `GameSession` from the
  * setup and seed, follows it through a `TableFeed`, and stops the bots when
  * the screen goes away. The pause before bot moves comes from the animation
- * speed when the game starts.
+ * speed when the game starts. Until the auction, frisch and declaration
+ * screens exist (A-12 to A-14), a stand-in makes the human's moves in those
+ * phases (`standIn.ts`).
  */
 
 export interface GameStart {
@@ -24,7 +27,12 @@ export interface GameStart {
 export type GameScreenState =
   | { readonly kind: "loading" }
   | { readonly kind: "error" }
-  | { readonly kind: "ready"; readonly session: GameSession; readonly table: TableSnapshot };
+  | {
+      readonly kind: "ready";
+      readonly session: GameSession;
+      readonly feed: TableFeed;
+      readonly table: TableSnapshot;
+    };
 
 interface Running {
   readonly session: GameSession;
@@ -84,6 +92,8 @@ export function useGameSession({ setup, seed, botsOnly = false }: GameStart): Ga
   );
   const getSnapshot = useCallback(() => feed?.getSnapshot() ?? null, [feed]);
   const table = useSyncExternalStore(subscribe, getSnapshot);
+  const session = running !== null && running !== "failed" ? running.session : null;
+  useStandIn(session, table, delayMs);
 
   if (!config.ok || running === "failed") {
     return { kind: "error" };
@@ -91,5 +101,35 @@ export function useGameSession({ setup, seed, botsOnly = false }: GameStart): Ga
   if (running === null || table === null) {
     return { kind: "loading" };
   }
-  return { kind: "ready", session: running.session, table };
+  return { kind: "ready", session: running.session, feed: running.feed, table };
+}
+
+/**
+ * Makes the human's move in a phase that has no screen yet (A-11 to A-14),
+ * after the same pause a bot takes, once the table has shown every event.
+ */
+function useStandIn(
+  session: GameSession | null,
+  table: TableSnapshot | null,
+  delayMs: number,
+): void {
+  useEffect(() => {
+    if (session === null || table === null) {
+      return undefined;
+    }
+    const { game, animation } = table;
+    if (game.status !== "playing" || animation !== null || game.pendingEvents.length > 0) {
+      return undefined;
+    }
+    const action = standInAction(game.view, game.legalActions);
+    if (action === null) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      session.submit(action);
+    }, delayMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [session, table, delayMs]);
 }

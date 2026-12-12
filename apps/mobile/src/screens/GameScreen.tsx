@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -8,11 +9,19 @@ import type { ScreenProps } from "../navigation/types";
 import { TableView } from "../table/TableView";
 import { useTheme } from "../theme";
 
-/** The game (A-10): runs a session from the route's setup and shows its table. */
+/** The game (A-10, A-11): runs a session from the route's setup and shows its table. */
 export function GameScreen({ route }: ScreenProps<"Game">) {
   const { t } = useI18n();
   const { colors, spacing } = useTheme();
   const game = useGameSession(route.params);
+  // Stable, so the table's animation timer is not restarted on every render.
+  const feed = game.kind === "ready" ? game.feed : null;
+  const onAnimationDone = useCallback(
+    (id: number) => {
+      feed?.finish(id);
+    },
+    [feed],
+  );
 
   let content;
   if (game.kind === "ready") {
@@ -20,7 +29,13 @@ export function GameScreen({ route }: ScreenProps<"Game">) {
       game.table.game.status === "failed" ? (
         <AppText style={styles.message}>{describeUnexpectedError(t)}</AppText>
       ) : (
-        <TableView table={game.table} />
+        <TableView
+          table={game.table}
+          onPlay={(card) => {
+            game.session.submit({ type: "play", player: game.table.game.viewer, card });
+          }}
+          onAnimationDone={onAnimationDone}
+        />
       );
   } else if (game.kind === "error") {
     content = <AppText style={styles.message}>{describeUnexpectedError(t)}</AppText>;

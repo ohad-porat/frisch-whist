@@ -161,15 +161,16 @@ Tickets:
 - [x] **A-10 Table layout**
       Four seats with the human at the bottom, current player indicator, each seat's bid, declaration and tricks won, the trick in the middle. Fits small phones and tablets.
       Done: the game screen runs a session through a `TableFeed` and `useSyncExternalStore`; seats sit physically (the next player on the right) and never flip with the language; each panel shows name, dealer and contract badges, the phase status (latest call, frisch choice, declaration, tricks against the declaration), score and cards left; the player the game waits for is outlined; the centre shows the trump and, once all have declared, Over or Under by how much; the trick is a cross with each card on its player's side; sizes come from the screen width (hand cards 56 pt on a small phone, up to 100 pt on a tablet); a development-only bots-only game shows every phase.
-- [ ] **A-11 Hand and card play**
+- [x] **A-11 Hand and card play**
       Hand fan, legal cards highlighted, tap or drag to play (Gesture Handler). Deal, play and trick-collect animations (Reanimated), driven by engine events.
       Decided (A-09 review): a first tap raises the card (tapping another moves the choice), a second tap on the raised card plays it, dragging a card up plays it at once, and a tap outside the hand clears the choice. The raise alone shows the choice; the card gets no outline.
+      Done: tap, tap-again and drag-up play as decided, legal cards only, the rest greyed out on the human's turn; deal, card and trick-collect animations driven by events the feed holds until shown, scaled by the speed setting and off under reduced motion. The hand stays a straight row (a fan would shrink the corner indexes). Until A-12 to A-14, a stand-in easy bot makes the human's auction, frisch and declaration moves (`standIn.ts`); each of those tickets removes its phase.
 - [ ] **A-12 Auction UI**
-      Bid picker (number × strain) showing only legal bids, pass, bid history.
+      Bid picker (number × strain) showing only legal bids, pass, bid history. Remove "auction" from `STAND_IN_PHASES` (A-11).
 - [ ] **A-13 Frisch UI**
-      Select exactly 3 cards, confirm, show the cards received.
+      Select exactly 3 cards, confirm, show the cards received. Remove "frisch" from `STAND_IN_PHASES` (A-11).
 - [ ] **A-14 Declaration UI**
-      Number picker with illegal values disabled (last declarer), running total, Over/Under indicator.
+      Number picker with illegal values disabled (last declarer), running total, Over/Under indicator. Remove the last stand-in phase and delete `standIn.ts` (A-11).
 - [ ] **A-15 Scoreboard, round summary and game over**
       Built from events: per-round results, totals, winners (including ties).
 - [ ] **A-16 Save and resume**
