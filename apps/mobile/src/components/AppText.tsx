@@ -1,8 +1,10 @@
-import { StyleSheet, Text, type TextProps } from "react-native";
+import { Text, type TextProps } from "react-native";
 
+import { useTextLayout } from "../i18n";
 import { useTheme } from "../theme";
 
-export type TextVariant = "title" | "heading" | "body" | "caption";
+/** `label` names a control or a group of controls, below a `heading`. */
+export type TextVariant = "title" | "heading" | "label" | "body" | "caption";
 
 interface AppTextProps extends TextProps {
   readonly variant?: TextVariant;
@@ -13,12 +15,13 @@ interface AppTextProps extends TextProps {
 /** Text in the theme's typography and colors. */
 export function AppText({ variant = "body", muted = false, style, ...props }: AppTextProps) {
   const { colors, typography } = useTheme();
+  const { textAlign } = useTextLayout();
   return (
     <Text
       {...props}
       accessibilityRole={variant === "title" || variant === "heading" ? "header" : undefined}
       style={[
-        styles.base,
+        { textAlign },
         typography[variant],
         { color: muted ? colors.textMuted : colors.text },
         style,
@@ -26,8 +29,3 @@ export function AppText({ variant = "body", muted = false, style, ...props }: Ap
     />
   );
 }
-
-const styles = StyleSheet.create({
-  // Follows the layout direction: right-aligned in right-to-left languages.
-  base: { textAlign: "auto" },
-});

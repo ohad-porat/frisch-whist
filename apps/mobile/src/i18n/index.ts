@@ -8,6 +8,8 @@ export {
   type TextDirection,
   type TextKey,
 } from "./registry";
+export { type TextLayout, textLayout } from "./textLayout";
+export { useTextLayout } from "./useTextLayout";
 export type { Translate } from "./translate";
 export {
   bidName,

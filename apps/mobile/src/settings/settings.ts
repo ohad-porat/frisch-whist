@@ -1,9 +1,13 @@
 import {
   BOT_LEVELS,
   type BotLevel,
+  DEFAULT_RULES,
   type GameConfigInput,
   type PerPlayer,
   type Player,
+  ROUNDS_MIN,
+  RULE_OPTIONS,
+  type RulesConfig,
   createGameConfig,
   isPlayer,
 } from "@frisch-whist/engine";
@@ -23,7 +27,11 @@ export type Appearance = (typeof APPEARANCES)[number];
 export const ANIMATION_SPEEDS = ["slow", "normal", "fast"] as const;
 export type AnimationSpeed = (typeof ANIMATION_SPEEDS)[number];
 
-/** The setup of the last game started, offered again by the new-game screen (A-08). */
+/**
+ * The setup of the last game started, offered again by the new-game screen
+ * (A-08). Its house rules are the ones that game used; new games take them
+ * from `Settings.houseRules`.
+ */
 export interface GameSetup {
   readonly config: GameConfigInput;
   readonly humanSeat: Player;
@@ -34,6 +42,8 @@ export interface GameSetup {
 export interface Settings {
   readonly appearance: Appearance;
   readonly animationSpeed: AnimationSpeed;
+  /** How this player's group plays; every new game uses them. */
+  readonly houseRules: RulesConfig;
   /** Stored now; nothing plays sounds until Phase 6, so the screen hides it. */
   readonly sound: boolean;
   readonly lastGameSetup: GameSetup | null;
@@ -45,6 +55,7 @@ export const SETTINGS_VERSION = 1;
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
   appearance: "system",
   animationSpeed: "normal",
+  houseRules: DEFAULT_RULES,
   sound: true,
   lastGameSetup: null,
 });
@@ -105,9 +116,34 @@ export function parseSettings(stored: string | null): Settings {
   return {
     appearance: oneOf(APPEARANCES, raw.appearance) ?? DEFAULT_SETTINGS.appearance,
     animationSpeed: oneOf(ANIMATION_SPEEDS, raw.animationSpeed) ?? DEFAULT_SETTINGS.animationSpeed,
+    houseRules: parseHouseRules(raw.houseRules) ?? DEFAULT_SETTINGS.houseRules,
     sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
     lastGameSetup: parseGameSetup(raw.lastGameSetup),
   };
+}
+
+/**
+ * Stored house rules, checked by the engine, or null if they are missing or
+ * no longer valid. Rules missing from the stored object take the standard
+ * value, so a rule added later does not discard the others.
+ */
+export function parseHouseRules(raw: unknown): RulesConfig | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  // The engine validates rules as part of a game config; any valid end will do.
+  const result = createGameConfig({
+    end: { type: "rounds", rounds: ROUNDS_MIN },
+    rules: raw,
+  });
+  return result.ok ? result.config.rules : null;
+}
+
+/** How many house rules differ from the standard ones. */
+export function changedRuleCount(rules: RulesConfig): number {
+  return (Object.keys(RULE_OPTIONS) as (keyof RulesConfig)[]).filter(
+    (rule) => rules[rule] !== DEFAULT_RULES[rule],
+  ).length;
 }
 
 /**

@@ -154,7 +154,7 @@ Tickets:
       Done: versioned settings in one AsyncStorage key, each field validated on load (the game setup through the engine's `createGameConfig`); appearance (device, light, dark) and animation speed on the settings screen; sound is stored but hidden until Phase 6; A-08 reads and writes the last game setup.
 - [x] **A-08 Game setup screen**
       End-of-game mode and value, house rules (`RulesConfig`), bot level per seat. Validation comes from `engine`, not from the UI.
-      Done: game length from the engine's presets or a custom number, easy or medium per seat (with "all opponents"), house rules folded away with the standard values marked; `createGameConfig` validates and its errors show by the field; starts from the last setup and saves it on start; the human is always seat 0; the first game defaults to 10 rounds with medium bots.
+      Done: game length from the engine's presets or a custom number, easy or medium per seat (with "all opponents"), house rules moved to the general settings (they describe how a group plays, not one game), with a summary and a link on the setup screen; `createGameConfig` validates and its errors show by the field; starts from the last setup and saves it on start; the human is always seat 0; the first game defaults to 10 rounds with medium bots.
 - [ ] **A-09 Card assets**
       Card faces and back, our own design or a license that allows store distribution; readable at small sizes.
 - [ ] **A-10 Table layout**

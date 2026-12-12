@@ -25,7 +25,6 @@ import {
   parseNumberText,
   setAllBotLevels,
   setBotLevel,
-  setRule,
   splitErrors,
 } from "./newGameForm";
 
@@ -37,21 +36,25 @@ function custom(form: NewGameForm, text: string): NewGameForm {
     : { ...form, target: { preset: null, customText: text } };
 }
 
+function errorsOfRules(rules: typeof DEFAULT_RULES) {
+  const result = buildSetup(DEFAULT_FORM, rules);
+  return result.ok ? [] : result.errors;
+}
+
 function errorsOf(form: NewGameForm) {
-  const result = buildSetup(form);
+  const result = buildSetup(form, DEFAULT_RULES);
   return result.ok ? [] : result.errors;
 }
 
 describe("defaults", () => {
-  it("starts a first game with 10 rounds, medium bots and the standard rules", () => {
+  it("starts a first game with 10 rounds and medium bots", () => {
     expect(DEFAULT_FORM.endMode).toBe("rounds");
     expect(endCondition(DEFAULT_FORM)).toEqual({ type: "rounds", rounds: 10 });
     expect(DEFAULT_FORM.botLevels).toEqual(["medium", "medium", "medium", "medium"]);
-    expect(DEFAULT_FORM.rules).toEqual(DEFAULT_RULES);
   });
 
   it("is a setup the engine and the settings parser accept", () => {
-    const result = buildSetup(DEFAULT_FORM);
+    const result = buildSetup(DEFAULT_FORM, DEFAULT_RULES);
     expect(result.ok).toBe(true);
     expect(parseGameSetup(DEFAULT_GAME_SETUP)).toEqual(DEFAULT_GAME_SETUP);
   });
@@ -76,7 +79,6 @@ describe("formFromSetup", () => {
     const form = formFromSetup(saved);
     expect(form.endMode).toBe("targetScore");
     expect(form.target).toEqual({ preset: null, customText: "250" });
-    expect(form.rules).toEqual(saved.config.rules);
     expect(form.botLevels).toEqual(saved.botLevels);
   });
 
@@ -95,14 +97,14 @@ describe("formFromSetup", () => {
     });
   });
 
-  it("round-trips: a saved setup builds back to itself", () => {
-    const result = buildSetup(formFromSetup(saved));
+  it("round-trips: a saved setup builds back to itself with the same house rules", () => {
+    const result = buildSetup(formFromSetup(saved), { ...DEFAULT_RULES, ...saved.config.rules });
     expect(result.ok && result.setup).toEqual(saved);
   });
 
-  it("fills house rules missing from a saved setup with the standard ones", () => {
-    const form = formFromSetup({ ...saved, config: { end: saved.config.end } });
-    expect(form.rules).toEqual(DEFAULT_RULES);
+  it("ignores the saved setup's house rules: new games use the current ones", () => {
+    const result = buildSetup(formFromSetup(saved), DEFAULT_RULES);
+    expect(result.ok && result.config.rules).toEqual(DEFAULT_RULES);
   });
 
   it("replaces a bot level the screen does not offer", () => {
@@ -197,30 +199,31 @@ describe("opponents", () => {
   });
 
   it("saves the chosen levels in the setup", () => {
-    const result = buildSetup(setBotLevel(DEFAULT_FORM, 3, "easy"));
+    const result = buildSetup(setBotLevel(DEFAULT_FORM, 3, "easy"), DEFAULT_RULES);
     expect(result.ok && result.setup.botLevels).toEqual(["medium", "medium", "medium", "easy"]);
   });
 });
 
 describe("house rules", () => {
-  it("sets one rule and keeps the others", () => {
-    const form = setRule(DEFAULT_FORM, "frischesBeforeRedeal", 2);
-    expect(form.rules).toEqual({ ...DEFAULT_RULES, frischesBeforeRedeal: 2 });
-  });
-
-  it("passes the rules through the engine into the setup", () => {
-    let form = setRule(DEFAULT_FORM, "openingBidder", "dealer");
-    form = setRule(form, "raiseMinimumBidAfterFrisch", false);
-    const result = buildSetup(form);
-    expect(result.ok && result.config.rules).toEqual({
+  it("passes the house rules through the engine into the setup", () => {
+    const rules = {
       ...DEFAULT_RULES,
       openingBidder: "dealer",
       raiseMinimumBidAfterFrisch: false,
-    });
+    } as const;
+    const result = buildSetup(DEFAULT_FORM, rules);
+    expect(result.ok && result.config.rules).toEqual(rules);
+    expect(result.ok && result.setup.config.rules).toEqual(rules);
+  });
+
+  it("reports invalid house rules apart from the game length", () => {
+    const rules = { ...DEFAULT_RULES, frischesBeforeRedeal: 4 } as unknown as typeof DEFAULT_RULES;
+    const errors = errorsOfRules(rules);
+    expect(errors.map((error) => error.field)).toEqual(["rules.frischesBeforeRedeal"]);
+    expect(splitErrors(errors)).toEqual({ end: [], other: errors });
   });
 
   it("does not change the form it was given", () => {
-    setRule(DEFAULT_FORM, "cancelledRound", "count");
     setBotLevel(DEFAULT_FORM, 1, "easy");
     expect(DEFAULT_FORM).toEqual(formFromSetup(null));
   });

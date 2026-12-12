@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, View } from "react-native";
 
+import { useTextLayout } from "../i18n";
 import { MIN_TOUCH_SIZE, useTheme } from "../theme";
 
 import { AppText } from "./AppText";
@@ -19,6 +20,7 @@ interface NumberFieldProps {
  */
 export function NumberField({ label, value, onChangeText, error, testID }: NumberFieldProps) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { textAlign } = useTextLayout();
   return (
     <View style={{ gap: spacing.xs }}>
       <TextInput
@@ -36,6 +38,7 @@ export function NumberField({ label, value, onChangeText, error, testID }: Numbe
           styles.input,
           typography.body,
           {
+            textAlign,
             color: colors.text,
             backgroundColor: colors.surface,
             borderColor: error === undefined ? colors.border : colors.danger,
@@ -57,7 +60,5 @@ const styles = StyleSheet.create({
   input: {
     minHeight: MIN_TOUCH_SIZE,
     borderWidth: StyleSheet.hairlineWidth,
-    // Digits read the same in both directions; keep them where the label starts.
-    textAlign: "auto",
   },
 });

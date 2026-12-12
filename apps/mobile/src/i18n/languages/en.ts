@@ -40,7 +40,7 @@ export const en = {
       targetScore: "Target score",
       roundsHint: "The game ends after this many rounds ({min}–{max}).",
       targetHint: "The game ends when a player reaches this score ({min}–{max}).",
-      custom: "Custom",
+      custom: "Other",
       customRounds: "Number of rounds",
       customTarget: "Target score",
     },
@@ -54,8 +54,34 @@ export const en = {
     },
     houseRules: {
       title: "House rules",
-      show: "Show house rules",
-      hide: "Hide house rules",
+      standard: "The standard rules.",
+      changed: {
+        one: "1 rule differs from the standard rules.",
+        other: "{count} rules differ from the standard rules.",
+      },
+      edit: "Change in settings",
+    },
+    start: "Start game",
+  },
+  gameScreen: {
+    comingSoon: "The card table will appear here.",
+  },
+  settings: {
+    language: "Language",
+    appearance: {
+      title: "Appearance",
+      system: "Match device",
+      light: "Light",
+      dark: "Dark",
+    },
+    animationSpeed: {
+      title: "Animation speed",
+      slow: "Slow",
+      normal: "Normal",
+      fast: "Fast",
+    },
+    houseRules: {
+      title: "House rules",
       reset: "Back to the standard rules",
       default: "{value} (standard)",
       openingBidder: {
@@ -84,25 +110,6 @@ export const en = {
         count: "Counted",
         hint: "Nobody scores either way. Replayed: the same dealer deals again and the round doesn't count toward the game length.",
       },
-    },
-    start: "Start game",
-  },
-  gameScreen: {
-    comingSoon: "The card table will appear here.",
-  },
-  settings: {
-    language: "Language",
-    appearance: {
-      title: "Appearance",
-      system: "Match device",
-      light: "Light",
-      dark: "Dark",
-    },
-    animationSpeed: {
-      title: "Animation speed",
-      slow: "Slow",
-      normal: "Normal",
-      fast: "Fast",
     },
   },
   rules: {

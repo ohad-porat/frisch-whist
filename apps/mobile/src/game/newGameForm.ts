@@ -16,7 +16,8 @@ import type { GameSetup } from "../settings";
 
 /**
  * The game setup screen's state (A-08), kept apart from React so it can be
- * tested on its own. The screen only edits this form; whether a setup is
+ * tested on its own. House rules are not part of it: they are a general
+ * setting (`Settings.houseRules`) and are added when the game starts. The screen only edits this form; whether a setup is
  * valid is decided by the engine's `createGameConfig`, never here.
  */
 
@@ -34,7 +35,6 @@ export interface NewGameForm {
   /** Each mode keeps its own value, so switching back restores it. */
   readonly rounds: EndValueField;
   readonly target: EndValueField;
-  readonly rules: RulesConfig;
   readonly botLevels: PerPlayer<BotLevel>;
 }
 
@@ -75,7 +75,6 @@ export function formFromSetup(setup: GameSetup | null): NewGameForm {
     endMode: end.type,
     rounds: endValueField(end.type === "rounds" ? end.rounds : DEFAULT_ROUNDS, ROUND_PRESETS),
     target: endValueField(end.type === "targetScore" ? end.target : DEFAULT_TARGET, TARGET_PRESETS),
-    rules: { ...DEFAULT_RULES, ...config.rules },
     // A level the screen does not offer (only reachable by editing storage) becomes the default.
     botLevels: [
       selectable(botLevels[0]),
@@ -88,14 +87,6 @@ export function formFromSetup(setup: GameSetup | null): NewGameForm {
 
 function selectable(level: BotLevel): BotLevel {
   return (SELECTABLE_BOT_LEVELS as readonly BotLevel[]).includes(level) ? level : DEFAULT_BOT_LEVEL;
-}
-
-export function setRule<K extends keyof RulesConfig>(
-  form: NewGameForm,
-  rule: K,
-  value: RulesConfig[K],
-): NewGameForm {
-  return { ...form, rules: { ...form.rules, [rule]: value } };
 }
 
 export function setBotLevel(form: NewGameForm, seat: Player, level: BotLevel): NewGameForm {
@@ -141,9 +132,12 @@ export type BuildResult =
   | { readonly ok: true; readonly setup: GameSetup; readonly config: GameConfig }
   | { readonly ok: false; readonly errors: readonly ConfigError[] };
 
-/** Validates the form through the engine and returns the setup to start and save. */
-export function buildSetup(form: NewGameForm): BuildResult {
-  const result = createGameConfig({ end: endCondition(form), rules: form.rules });
+/**
+ * Validates the form and the house rules through the engine and returns the
+ * setup to start and save.
+ */
+export function buildSetup(form: NewGameForm, houseRules: RulesConfig): BuildResult {
+  const result = createGameConfig({ end: endCondition(form), rules: houseRules });
   if (!result.ok) {
     return { ok: false, errors: result.errors };
   }
@@ -158,7 +152,7 @@ export function buildSetup(form: NewGameForm): BuildResult {
   };
 }
 
-/** Errors about the game length, shown next to its field; the rest go by the start button. */
+/** Errors about the game length, shown next to its field; the rest (house rules) by the start button. */
 export function splitErrors(errors: readonly ConfigError[]): {
   readonly end: readonly ConfigError[];
   readonly other: readonly ConfigError[];

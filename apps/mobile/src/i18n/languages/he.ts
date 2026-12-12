@@ -40,8 +40,35 @@ export const he = {
     },
     houseRules: {
       title: "חוקי בית",
-      show: "הצגת חוקי הבית",
-      hide: "הסתרת חוקי הבית",
+      standard: "החוקים הרגילים.",
+      changed: {
+        one: "חוק אחד שונה מהחוקים הרגילים.",
+        two: "שני חוקים שונים מהחוקים הרגילים.",
+        other: "{count} חוקים שונים מהחוקים הרגילים.",
+      },
+      edit: "שינוי בהגדרות",
+    },
+    start: "התחלת משחק",
+  },
+  gameScreen: {
+    comingSoon: "כאן יופיע שולחן הקלפים.",
+  },
+  settings: {
+    language: "שפה",
+    appearance: {
+      title: "מראה",
+      system: "לפי המכשיר",
+      light: "בהיר",
+      dark: "כהה",
+    },
+    animationSpeed: {
+      title: "מהירות אנימציה",
+      slow: "איטית",
+      normal: "רגילה",
+      fast: "מהירה",
+    },
+    houseRules: {
+      title: "חוקי בית",
       reset: "חזרה לחוקים הרגילים",
       default: "{value} (רגיל)",
       openingBidder: {
@@ -70,25 +97,6 @@ export const he = {
         count: "נספר",
         hint: "בכל מקרה אף אחד לא מקבל נקודות. משוחק מחדש: אותו מחלק מחלק שוב, והסיבוב לא נספר באורך המשחק.",
       },
-    },
-    start: "התחלת משחק",
-  },
-  gameScreen: {
-    comingSoon: "כאן יופיע שולחן הקלפים.",
-  },
-  settings: {
-    language: "שפה",
-    appearance: {
-      title: "מראה",
-      system: "לפי המכשיר",
-      light: "בהיר",
-      dark: "כהה",
-    },
-    animationSpeed: {
-      title: "מהירות אנימציה",
-      slow: "איטית",
-      normal: "רגילה",
-      fast: "מהירה",
     },
   },
   rules: {

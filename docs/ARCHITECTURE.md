@@ -115,6 +115,7 @@ The layout follows the language's direction through React Native's `I18nManager`
 
 - **Native builds:** switching to a language with the other direction saves the choice, calls `I18nManager.forceRTL` and reloads the app (`reloadAppAsync` from `expo`). If the direction is still wrong after one reload, the app gives up rather than reload forever.
 - **Expo Go:** Expo Go resets the direction from the app config on every load, so a runtime change never sticks. The app skips the reload there: the text switches language, the layout keeps the device's direction. Use a development or release build to see the direction follow the language.
+- **When layout and language differ** (Expo Go, or a platform that refuses the flip), `textLayout` aligns text to the language's side and reverses rows, so Hebrew still reads from the right. `AppText`, `NumberField` and row layouts use it through `useTextLayout`; when the two match it changes nothing.
 - **Web:** the app sets `dir` and `lang` on `<html>`, which React Native Web follows at once, with no reload.
 
 Styles must use `start`/`end` (not `left`/`right`) and `flexDirection: "row"` so they flip. Two things must not flip:
@@ -185,7 +186,7 @@ Screens use three shared components instead of raw React Native ones: `ScreenCon
 
 `apps/mobile/src/settings/` keeps the player's settings on the device.
 
-- **One versioned record.** Appearance, animation speed, sound and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
+- **One versioned record.** Appearance, animation speed, house rules, sound and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
 - **Validated on every load.** `parseSettings` never throws: missing or broken data gives the defaults, and each invalid field falls back to its own default without discarding the others. The last game setup is checked by the engine's `createGameConfig` and `BOT_LEVELS`, so a setup saved before a rules change is dropped instead of starting an invalid game.
 - **The language stays apart** in its own key (`i18n/languageStore.ts`): it is needed before the first render and across the reload a direction change triggers, which the settings provider does not handle.
 - **Storage behind an interface.** `settingsStore.ts` takes a two-method key-value interface: AsyncStorage in the app, a map in the tests, so the tests load no native module.
@@ -200,6 +201,8 @@ Screens use three shared components instead of raw React Native ones: `ScreenCon
 - **The engine validates.** Starting a game sends the form to `createGameConfig`. The screen never checks ranges or rule values itself: a custom number is only turned from text into a number (anything that is not a plain number becomes `NaN`, which the engine rejects as not a whole number). Errors are shown with `describeConfigError`; those for `end.*` sit under the number field, any others by the start button.
 - **Ranges and presets come from the engine** (`ROUND_PRESETS`, `ROUNDS_MIN`/`MAX` and the target equivalents, `RULE_OPTIONS`, `DEFAULT_RULES`), so a rules change needs no screen change.
 - **Each length mode keeps its own value**, so switching between rounds and target score does not lose what was typed.
+- **House rules are a general setting**, not part of each game's setup: they describe how a group plays and rarely change. The settings screen edits them (`HouseRulesPicker`, options and standard values from `RULE_OPTIONS` and `DEFAULT_RULES`); the setup screen only says whether they differ from the standard rules and links to settings. `buildSetup(form, houseRules)` adds them when a game starts, so the saved last setup records the rules that game used but new games always take the current ones. Stored rules are validated by the engine too (`parseHouseRules`).
 - **Seats:** the human always plays seat 0. The first dealer is random, so the seat changes nothing against bots; `humanSeat` stays in `GameSetup` for later (online play). Only `easy` and `medium` are offered: `random` is a testing bot.
 - **Starting** saves the setup as the last one (A-07) and opens the game screen with `{ setup, seed }`, plain data the game screen turns into a `GameSession` (A-10). The seed is random per game; with the action log it replays the game.
+- **Sections:** game length, opponents and the house rules summary each sit in an outlined `Section` with a heading; the controls inside use the smaller `label` text, so it is clear where each part ends.
 - **First game:** 10 rounds, medium bots, the standard rules. RULES.md gives no default length, so this is an app choice.
