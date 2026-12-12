@@ -30,7 +30,7 @@ function faceTree(card: Card): JsxAST | null {
 /**
  * `selected`: the card the player picked to play. It looks the same; the
  * hand shows the choice by raising it (A-11), and screen readers announce
- * it. `disabled`: not playable now (A-13), greyed out.
+ * it. `disabled`: not playable now (A-11), greyed out.
  */
 export type CardState = "normal" | "selected" | "disabled";
 
