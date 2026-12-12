@@ -143,8 +143,8 @@ Tickets:
 - [x] **A-04 Engine code translations**
       A translation for every engine error code and event code, in every language.
       Done: a test that fails when the engine adds a code without a translation.
-- [ ] **A-05 Game session controller**
-      App-side TypeScript layer (no React): holds the `GameState`, applies human actions, asks bots for moves through the worker, exposes the human's `PlayerView` and an event queue for animations.
+- [x] **A-05 Game session controller**
+      App-side TypeScript layer (no React): holds the `GameState`, applies human actions, asks bots for moves through the `BotRunner`, exposes the human's `PlayerView` and an event queue for animations.
       Done: unit tests play full games through the controller.
 - [ ] **A-06 Navigation and theme**
       Screens: home, new game, game, settings, rules, about. Shared theme (colors, spacing, typography), light and dark.
