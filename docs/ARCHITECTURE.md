@@ -238,7 +238,7 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **The trick on the table is built from events** (`ShownTrick`, `updateShownTrick`), not from the `PlayerView`, which empties a trick as soon as it is won. A won trick stays, with its winner, until it has been collected.
 - **Reduced motion:** with the system setting on, cards do not fly, slide or come in, but a won trick still stays for a moment so it can be read.
 - **Picking a card** (`game/cardSelection.ts`, pure): a first tap raises a card, a tap on another moves the choice, a second tap on the raised card plays it, and a tap anywhere else on the table clears it. Dragging a card up past a third of its height plays it at once. Only legal cards respond, and only when nothing is being animated; when the human is to play, the other cards are greyed out. One tap and one drag gesture cover the whole hand, and the card is found from where the touch starts (`cardIndexAt`), so overlapping cards need no gesture each.
-- **Stand-in for the other phases** (`game/standIn.ts`, temporary): the frisch and declarations get their screens in A-13 and A-14 (the auction got its own in A-12). Until then an easy bot makes the human's moves in those phases, from the human's own `PlayerView`, so a normal game reaches the cards. Each of those tickets removes its phase, and A-14 deletes the module.
+- **Stand-in for the other phases** (`game/standIn.ts`, temporary): declarations get their screen in A-14 (the auction and the frisch got theirs in A-12 and A-13). Until then an easy bot makes the human's moves in those phases, from the human's own `PlayerView`, so a normal game reaches the cards. Each of those tickets removes its phase, and A-14 deletes the module.
 
 ## Auction (A-12)
 
@@ -247,3 +247,10 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **Layout:** while the human bids, the picker takes the middle row (the side panels and the trick). An iPhone SE has no room for both, and the picker's history line already shows every call the side panels would. Its rows follow the reading direction of the language, unlike the table around it, whose sides never flip.
 - **History:** the feed keeps every call of the current auction in order (`updateAuctionHistory`), next to each player's latest call. Both restart on a new deal and after a frisch, where a new auction begins.
 - **Centre line:** during the auction it names the bid to beat and who made it, or the minimum before the first bid, which rises after a frisch.
+
+## Frisch (A-13)
+
+- **Choosing in the hand:** `game/frischSelection.ts` (pure) keeps the chosen cards. A tap raises a card and a second tap lowers it; once 3 are raised, a tap on another card does nothing until one is lowered, so it is always clear which card left the choice. The hand's gestures only report taps (`onTap`); the table decides what a tap means in each phase.
+- **Panel:** like the bid picker, a panel takes the middle row while the human chooses. It names the frisch and its direction (`frischInfo`, from the engine's `frischDirection`), counts the chosen cards and passes them. After passing, the engine keeps the choice (`view.selection`) and the cards stay raised until everyone has chosen.
+- **Cards received:** the `PlayerView` already records what each frisch gave and took. Through the auction after a frisch, the received cards get a highlight frame in the hand (`PlayingCard`'s `marked`), and the bid picker lists them in hand order. The list is isolated as left-to-right text (U+2066/U+2069), so a Hebrew line around it does not reorder the cards.
+- **Shared pieces:** the bid picker and the frisch panel share `TablePanel` and `TableButton`.

@@ -101,6 +101,18 @@ export const en = {
       bid: "Bid {bid}",
       history: "{player} {call}",
     },
+    frischPanel: {
+      title: "Frisch {number}: choose 3 cards to pass {direction}",
+      hint: "Tap a card in your hand to choose it, tap again to put it back.",
+      count: "{count} of {total} chosen",
+      confirm: "Pass the cards",
+      waiting: "Waiting for the others to choose",
+    },
+    receivedFrom: {
+      right: "From the right: {cards}",
+      across: "From across: {cards}",
+      left: "From the left: {cards}",
+    },
     cardsLeft: {
       one: "1 card",
       other: "{count} cards",

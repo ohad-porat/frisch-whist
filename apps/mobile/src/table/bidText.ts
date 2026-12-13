@@ -1,4 +1,4 @@
-import { type Bid, NO_TRUMP, Suit } from "@frisch-whist/engine";
+import { type Bid, type Card, NO_TRUMP, Suit, rankOf, suitOf } from "@frisch-whist/engine";
 
 import type { Translate } from "../i18n";
 
@@ -27,4 +27,20 @@ export function shortBidText(t: Translate, bid: Bid): string {
   return bid.strain === NO_TRUMP
     ? `${String(bid.tricks)} ${t("game.noTrump")}`
     : `${String(bid.tricks)}${SUIT_SYMBOLS[bid.strain]}`;
+}
+
+/** Rank letters as on the card corners, which read the same in every language. */
+const RANK_LABELS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"] as const;
+
+/** A card in short form, such as "A♠" or "10♥", for lines with little room. */
+export function cardShortText(card: Card): string {
+  return `${RANK_LABELS[rankOf(card)]}${SUIT_SYMBOLS[suitOf(card)]}`;
+}
+
+/**
+ * Cards in short form as one left-to-right run ("Q♣ 10♣ 6♦"), isolated with
+ * U+2066/U+2069 so a right-to-left line around it does not reorder them.
+ */
+export function cardListText(cards: readonly Card[]): string {
+  return `\u2066${cards.map(cardShortText).join(" ")}\u2069`;
 }

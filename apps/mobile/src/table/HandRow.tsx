@@ -18,12 +18,12 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { CARD_ASPECT_RATIO, type CardState, PlayingCard } from "../cards";
-import { type Selection, cardIndexAt, tapCard } from "../game/cardSelection";
+import { cardIndexAt } from "../game/cardSelection";
 import { type TableSizes, handWidth } from "../game/tableSizes";
 
 import type { TableTimings } from "./tableTimings";
 
-/** How far the chosen card rises, as a share of the card height. */
+/** How far a chosen card rises, as a share of the card height. */
 const RAISE = 0.18;
 /** How far up a card must be dragged to play it, as a share of the card height. */
 const DRAG_TO_PLAY = 0.35;
@@ -31,10 +31,11 @@ const DRAG_TO_PLAY = 0.35;
 interface HandGestureInput {
   readonly cards: readonly Card[];
   readonly sizes: TableSizes;
-  readonly playable: ReadonlySet<Card>;
-  readonly selection: Selection;
-  readonly onSelect: (selection: Selection) => void;
-  readonly onPlay: (card: Card) => void;
+  /** A tap on `card`, or on the row beside every card (null). */
+  readonly onTap: (card: Card | null) => void;
+  /** The cards that may be dragged up to play them; empty outside card play. */
+  readonly draggable: ReadonlySet<Card>;
+  readonly onDragPlay: (card: Card) => void;
 }
 
 export interface HandGestures {
@@ -47,14 +48,16 @@ export interface HandGestures {
 
 /**
  * The hand's gestures (A-11): one tap and one drag over the whole row, the
- * card found from where the touch starts (`cardIndexAt`). A tap goes through
- * `tapCard`: the first raises a card, the second plays it. Dragging a
- * playable card up past `DRAG_TO_PLAY` plays it at once; a shorter drag
- * puts it back. They run on the JS thread: they only change React state and
- * two shared values, which is quick enough for a drag of one card.
+ * card found from where the touch starts (`cardIndexAt`). What a tap means
+ * depends on the phase, so it is only reported (`onTap`): the table raises
+ * or plays a card in play (A-11), and raises or lowers one in a frisch
+ * (A-13). Dragging a draggable card up past `DRAG_TO_PLAY` plays it at once;
+ * a shorter drag puts it back. They run on the JS thread: they only change
+ * React state and two shared values, which is quick enough for a drag of
+ * one card.
  */
 export function useHandGestures(input: HandGestureInput): HandGestures {
-  const { cards, sizes, playable, selection, onSelect, onPlay } = input;
+  const { cards, sizes, onTap, draggable, onDragPlay } = input;
   const cardHeight = sizes.handCardWidth * CARD_ASPECT_RATIO;
   const dragIndex = useSharedValue(-1);
   const dragY = useSharedValue(0);
@@ -66,16 +69,7 @@ export function useHandGestures(input: HandGestureInput): HandGestures {
     runOnJS: true,
     onActivate: (event) => {
       const index = indexAt(event.x);
-      const card = index === null ? undefined : cards[index];
-      if (card === undefined) {
-        onSelect(null);
-        return;
-      }
-      const result = tapCard(selection, card, playable);
-      if (result.play !== null) {
-        onPlay(result.play);
-      }
-      onSelect(result.selection);
+      onTap((index === null ? undefined : cards[index]) ?? null);
     },
   });
 
@@ -87,7 +81,7 @@ export function useHandGestures(input: HandGestureInput): HandGestures {
     onActivate: (event) => {
       const index = indexAt(event.x - event.translationX);
       const card = index === null ? undefined : cards[index];
-      dragIndex.set(index !== null && card !== undefined && playable.has(card) ? index : -1);
+      dragIndex.set(index !== null && card !== undefined && draggable.has(card) ? index : -1);
     },
     onUpdate: (event) => {
       if (dragIndex.get() >= 0) {
@@ -103,8 +97,7 @@ export function useHandGestures(input: HandGestureInput): HandGestures {
       ) {
         dragIndex.set(-1);
         dragY.set(0);
-        onSelect(null);
-        onPlay(card);
+        onDragPlay(card);
         return;
       }
       dragY.set(withTiming(0, { duration: 150 }));
@@ -118,23 +111,26 @@ interface HandRowProps {
   readonly cards: readonly Card[];
   readonly sizes: TableSizes;
   readonly gestures: HandGestures;
-  readonly playable: ReadonlySet<Card>;
-  /** Whether to grey out the unplayable cards: only when the human is to play. */
-  readonly showPlayable: boolean;
-  readonly selection: Selection;
+  /** The cards to grey out: those the human may not play, on their turn to play. */
+  readonly disabled: ReadonlySet<Card>;
+  /** The chosen cards, raised: one to play, or up to 3 in a frisch. */
+  readonly raised: ReadonlySet<Card>;
+  /** Cards marked as just received in a frisch (A-13). */
+  readonly received: ReadonlySet<Card>;
   /** Changes with every deal, so a new deal's cards come in again. */
   readonly deal: number;
   readonly timings: TableTimings;
 }
 
 /**
- * The viewer's hand (A-10, A-11): overlapping cards in one row, each showing
- * at least its corner. When the human is to play, the cards they may not
- * play are greyed out and the chosen card is raised. Cards come in one by
- * one on a deal and close up when one is played.
+ * The viewer's hand (A-10, A-11, A-13): overlapping cards in one row, each
+ * showing at least its corner. Chosen cards are raised; when the human is to
+ * play, the cards they may not play are greyed out; cards just received in a
+ * frisch are marked. Cards come in one by one on a deal and close up when
+ * one leaves.
  */
 export function HandRow(props: HandRowProps) {
-  const { cards, sizes, gestures, playable, showPlayable, selection, deal, timings } = props;
+  const { cards, sizes, gestures, disabled, raised, received, deal, timings } = props;
   const { handCardWidth, handStep } = sizes;
   const cardHeight = handCardWidth * CARD_ASPECT_RATIO;
   const raise = Math.round(cardHeight * RAISE);
@@ -148,9 +144,9 @@ export function HandRow(props: HandRowProps) {
       >
         {cards.map((card, index) => {
           let state: CardState = "normal";
-          if (card === selection) {
+          if (raised.has(card)) {
             state = "selected";
-          } else if (showPlayable && !playable.has(card)) {
+          } else if (disabled.has(card)) {
             state = "disabled";
           }
           return (
@@ -159,9 +155,10 @@ export function HandRow(props: HandRowProps) {
               card={card}
               index={index}
               left={index * handStep}
-              top={card === selection ? 0 : raise}
+              top={raised.has(card) ? 0 : raise}
               width={handCardWidth}
               state={state}
+              marked={received.has(card)}
               gestures={gestures}
               timings={timings}
             />
@@ -179,11 +176,22 @@ interface HandCardProps {
   readonly top: number;
   readonly width: number;
   readonly state: CardState;
+  readonly marked: boolean;
   readonly gestures: HandGestures;
   readonly timings: TableTimings;
 }
 
-function HandCard({ card, index, left, top, width, state, gestures, timings }: HandCardProps) {
+function HandCard({
+  card,
+  index,
+  left,
+  top,
+  width,
+  state,
+  marked,
+  gestures,
+  timings,
+}: HandCardProps) {
   const { dragIndex, dragY } = gestures;
   const dragStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: dragIndex.get() === index ? dragY.get() : 0 }],
@@ -200,7 +208,13 @@ function HandCard({ card, index, left, top, width, state, gestures, timings }: H
     // one, so neither overwrites the other's transform.
     <Animated.View {...animations} style={[styles.card, { left, top }]}>
       <Animated.View style={dragStyle}>
-        <PlayingCard card={card} width={width} state={state} testID={`hand-card-${String(card)}`} />
+        <PlayingCard
+          card={card}
+          width={width}
+          state={state}
+          marked={marked}
+          testID={`hand-card-${String(card)}`}
+        />
       </Animated.View>
     </Animated.View>
   );

@@ -49,6 +49,7 @@ describe("standInAction", () => {
     }
     expect([...seen]).toEqual(expect.arrayContaining(["auction", "declaration", "play"]));
     expect(STAND_IN_PHASES.has("auction")).toBe(false);
+    expect(STAND_IN_PHASES.has("frisch")).toBe(false);
   });
 
   it("does nothing without legal moves", () => {

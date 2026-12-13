@@ -168,12 +168,15 @@ Tickets:
 - [x] **A-12 Auction UI**
       Bid picker (number × strain) showing only legal bids, pass, bid history. Remove "auction" from `STAND_IN_PHASES` (A-11).
       Done: a row of numbers and a row of strains, only legal choices open, the lowest legal bid chosen to start; the bid is sent only from a Bid button that names it. The picker takes the middle row while the human bids (no room for both on a small phone), with the auction's calls in order above it. The centre line shows the bid to beat, or the minimum before any bid. The stand-in now covers only the frisch and declarations.
-- [ ] **A-13 Frisch UI**
+- [x] **A-13 Frisch UI**
       Select exactly 3 cards, confirm, show the cards received. Remove "frisch" from `STAND_IN_PHASES` (A-11).
+      Done: cards are raised and lowered by tapping them in the hand, up to 3 (a fourth tap does nothing until one is lowered); a panel in the middle row names the frisch and its direction, counts the chosen cards and passes them. The cards received get a highlight frame in the hand through the auction that follows, and the bid picker lists them ("From the left: Q♣ 10♣ 6♦"). The stand-in now covers only declarations.
 - [ ] **A-14 Declaration UI**
       Number picker with illegal values disabled (last declarer), running total, Over/Under indicator. Remove the last stand-in phase and delete `standIn.ts` (A-11).
 - [ ] **A-15 Scoreboard, round summary and game over**
       Built from events: per-round results, totals, winners (including ties).
+- [ ] **A-20 Motion pass**
+      One motion language for the whole table, on top of the event queue from A-11: shared durations and easings in `tableTimings`, then animate what still jumps: frisch cards flying to the receiver and in from the giver (the feed holds `frischCompleted`), the bid picker and frisch panel coming in and out, calls and declarations appearing in the seat panels, the turn highlight and received-card frame moving between players, and score changes at the end of a round. Every motion follows the speed setting and is off under reduced motion; check the overall pace on a device. Numbered A-20 to keep the other tickets' numbers; done after A-15, when every screen exists.
 - [ ] **A-16 Save and resume**
       Persist seed + action log after every action and rebuild the game by replay, so a killed app resumes where it was.
 - [ ] **A-17 App tests**
