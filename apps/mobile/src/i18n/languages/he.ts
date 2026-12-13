@@ -58,6 +58,8 @@ export const he = {
       targetScore: "סיבוב {round} · עד {target} נקודות",
     },
     auction: "מכרז",
+    auctionMinimum: "מינימום {tricks}",
+    auctionHighest: "הגבוהה: {bid} ({player})",
     frisch: "פריש: בוחרים קלפים להעביר",
     trump: "שליט {suit}",
     trumpAndBalance: "{trump} · {balance}",
@@ -79,6 +81,13 @@ export const he = {
     declared: "הכרזה: {count}",
     tricks: "לקיחות: {won}/{declared}",
     score: "{score} נק׳",
+    bidPicker: {
+      title: "ההצעה שלך",
+      noTrump: "ללא",
+      pass: "פאס",
+      bid: "הצעה: {bid}",
+      history: "{player} {call}",
+    },
     cardsLeft: {
       one: "קלף אחד",
       two: "שני קלפים",

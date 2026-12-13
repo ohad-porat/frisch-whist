@@ -2,6 +2,7 @@ import {
   type GameState,
   applyAction,
   createGame,
+  createBot,
   createGameConfig,
   getActivePlayers,
   getLegalActions,
@@ -22,6 +23,7 @@ function newGame(): GameState {
 describe("standInAction", () => {
   it("picks a legal move for the human in every phase without a UI, and none in play", () => {
     let state = newGame();
+    const bot = createBot("easy", 1);
     const seen = new Set<string>();
     while (state.phase !== "gameOver") {
       const player = getActivePlayers(state)[0];
@@ -37,10 +39,8 @@ describe("standInAction", () => {
       } else {
         expect(action).toBeNull();
       }
-      const move = action ?? legal[0];
-      if (move === undefined) {
-        throw new Error("no legal move");
-      }
+      // Where the human decides, the test plays an easy bot's move for them.
+      const move = action ?? bot.chooseAction(getPlayerView(state, player), legal);
       const next = applyAction(state, move);
       if (!next.ok) {
         throw new Error("illegal action");
@@ -48,6 +48,7 @@ describe("standInAction", () => {
       state = next.state;
     }
     expect([...seen]).toEqual(expect.arrayContaining(["auction", "declaration", "play"]));
+    expect(STAND_IN_PHASES.has("auction")).toBe(false);
   });
 
   it("does nothing without legal moves", () => {

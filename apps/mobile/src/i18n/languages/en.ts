@@ -71,6 +71,8 @@ export const en = {
       targetScore: "Round {round} · first to {target} points",
     },
     auction: "Auction",
+    auctionMinimum: "Minimum bid {tricks}",
+    auctionHighest: "Highest: {bid} ({player})",
     frisch: "Frisch: choosing cards to pass",
     trump: "Trump {suit}",
     trumpAndBalance: "{trump} · {balance}",
@@ -92,6 +94,13 @@ export const en = {
     declared: "Declared {count}",
     tricks: "Tricks {won}/{declared}",
     score: "{score} pts",
+    bidPicker: {
+      title: "Your bid",
+      noTrump: "NT",
+      pass: "Pass",
+      bid: "Bid {bid}",
+      history: "{player} {call}",
+    },
     cardsLeft: {
       one: "1 card",
       other: "{count} cards",
