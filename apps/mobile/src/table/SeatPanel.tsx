@@ -7,6 +7,7 @@ import { type Translate, bidName, useI18n } from "../i18n";
 import type { CardBack as CardBackColor } from "../settings";
 import { useTheme } from "../theme";
 
+import { scoreText } from "./bidText";
 import { TableText } from "./TableText";
 
 /** Short seat names for the table, by side. */
@@ -125,7 +126,7 @@ export const SeatPanel = memo(function SeatPanel({
       )}
       {status !== null && <TableText variant="body">{status}</TableText>}
       {active !== null && <TableText highlight>{active}</TableText>}
-      <TableText>{t("gameScreen.score", { score: seat.score })}</TableText>
+      <ScoreLine score={seat.score} />
       {!seat.isViewer && (
         <View
           style={[styles.backRow, { gap: spacing.xs }]}
@@ -139,7 +140,38 @@ export const SeatPanel = memo(function SeatPanel({
   );
 });
 
+/** Stands in for the score, to split the translated line around it. */
+const SCORE_SLOT = "\u0000";
+
+/**
+ * "−10 pts", with the number in a text of its own. In one Hebrew line, a
+ * minus at the start goes to the far right, after the digits (Unicode
+ * bidi); left-to-right marks around the number fix the minus but turn the
+ * whole line left to right, so the unit comes first. The translation still
+ * decides where the number goes; the row follows the language's direction.
+ */
+function ScoreLine({ score }: { readonly score: number }) {
+  const { t, direction } = useI18n();
+  const { spacing } = useTheme();
+  const [before = "", after = ""] = t("gameScreen.score", { score: SCORE_SLOT }).split(SCORE_SLOT);
+  return (
+    <View
+      accessible
+      accessibilityLabel={t("gameScreen.score", { score })}
+      style={[
+        styles.scoreLine,
+        { flexDirection: direction === "rtl" ? "row-reverse" : "row", gap: spacing.xs / 2 },
+      ]}
+    >
+      {before.trim() !== "" && <TableText>{before.trim()}</TableText>}
+      <TableText>{scoreText(score)}</TableText>
+      {after.trim() !== "" && <TableText>{after.trim()}</TableText>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  scoreLine: { justifyContent: "center", alignItems: "baseline" },
   panel: {
     alignItems: "center",
     backgroundColor: PANEL_BACKDROP,

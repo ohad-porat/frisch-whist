@@ -24,15 +24,16 @@ const EASY: PerPlayer<BotLevel> = ["easy", "easy", "easy", "easy"];
 
 /**
  * Collects every snapshot the feed publishes until the game ends, playing
- * the part of the screen: each animation is finished on the next tick.
+ * the part of the screen: each animation and round end is finished on the
+ * next tick.
  */
 function watch(feed: TableFeed): Promise<readonly TableSnapshot[]> {
   const seen: TableSnapshot[] = [feed.getSnapshot()];
   const finishLater = (snapshot: TableSnapshot) => {
-    const { animation } = snapshot;
-    if (animation !== null) {
+    const held = snapshot.animation ?? snapshot.roundEnd;
+    if (held !== null) {
       setTimeout(() => {
-        feed.finish(animation.id);
+        feed.finish(held.id);
       }, 0);
     }
   };
@@ -41,7 +42,8 @@ function watch(feed: TableFeed): Promise<readonly TableSnapshot[]> {
     const unsubscribe = feed.subscribe(() => {
       const snapshot = feed.getSnapshot();
       seen.push(snapshot);
-      if (snapshot.animation !== seen.at(-2)?.animation) {
+      const previous = seen.at(-2);
+      if (snapshot.animation !== previous?.animation || snapshot.roundEnd !== previous.roundEnd) {
         finishLater(snapshot);
       }
       if (snapshot.game.status === "failed") {
@@ -50,6 +52,7 @@ function watch(feed: TableFeed): Promise<readonly TableSnapshot[]> {
       } else if (
         snapshot.game.status === "gameOver" &&
         snapshot.animation === null &&
+        snapshot.roundEnd === null &&
         snapshot.game.pendingEvents.length === 0
       ) {
         unsubscribe();
@@ -77,10 +80,11 @@ describe("createTableFeed", () => {
     // trick comes with its trickWon, from the same move).
     for (const snapshot of seen) {
       const pending = snapshot.game.pendingEvents;
-      if (snapshot.animation === null) {
+      const held = snapshot.animation ?? snapshot.roundEnd;
+      if (held === null) {
         expect(pending).toEqual([]);
       } else {
-        expect(pending[0]).toBe(snapshot.animation.event);
+        expect(pending[0]).toBe(held.event);
       }
     }
     // Every deal, card and won trick was held for the screen, in order.
@@ -103,6 +107,21 @@ describe("createTableFeed", () => {
     // Calls showed up during an auction, and were cleared for each new deal.
     expect(seen.some((snapshot) => snapshot.auctionLog.some((call) => call !== null))).toBe(true);
     expect(seen.at(-1)?.game.view.phase).toBe("gameOver");
+    // Each round end was held once, after its round was recorded.
+    const roundEnds = seen.filter(
+      (snapshot, index) =>
+        snapshot.roundEnd !== null && snapshot.roundEnd !== seen[index - 1]?.roundEnd,
+    );
+    const rounds = seen.at(-1)?.rounds.rounds ?? [];
+    expect(roundEnds).toHaveLength(rounds.length);
+    for (const snapshot of roundEnds) {
+      expect(snapshot.rounds.rounds.at(-1)?.result.kind).toBe(
+        snapshot.roundEnd?.event.type === "roundScored" ? "scored" : "cancelled",
+      );
+    }
+    expect(
+      rounds.filter((record) => record.result.kind === "scored" || record.result.counted),
+    ).toHaveLength(2);
   });
 
   it("publishes a new snapshot only when something changed", async () => {

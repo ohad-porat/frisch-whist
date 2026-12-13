@@ -193,6 +193,22 @@ describe("tableSeats", () => {
     }
   });
 
+  it("marks nobody and shows no calls while a round summary shows", () => {
+    const { state, events } = playUntil((s) => s.phase === "auction" && s.passed.some(Boolean));
+    const seats = tableSeats({
+      view: viewOf(state),
+      activePlayers: getActivePlayers(state),
+      thinkingPlayer: getActivePlayers(state)[0] ?? null,
+      viewerCanAct: true,
+      auctionLog: updateAuctionLog(EMPTY_AUCTION_LOG, events),
+      paused: true,
+    });
+    for (const seat of seats) {
+      expect(seat.isActive || seat.isThinking || seat.isYourTurn).toBe(false);
+      expect(seat.status).toEqual({ kind: "none" });
+    }
+  });
+
   it("marks the viewer, the dealer, who is to act and who is thinking", () => {
     const { state } = playUntil((s) => s.phase === "auction");
     const view = viewOf(state, 2);
