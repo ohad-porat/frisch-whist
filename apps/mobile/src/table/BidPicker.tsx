@@ -1,19 +1,17 @@
 import { type Action, type Bid, STRAINS, type Strain, Suit } from "@frisch-whist/engine";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { bidGrid, chooseNumber, chooseStrain, initialBid, legalBids } from "../game/bidPicker";
 import { bidName, strainName, useI18n } from "../i18n";
-import { MIN_TOUCH_SIZE, useTheme } from "../theme";
+import { useTheme } from "../theme";
 
 import { shortBidText, strainSymbol } from "./bidText";
-import { TableButton, TablePanel } from "./TablePanel";
+import { PickerButton, TableButton, TablePanel } from "./TablePanel";
 import { TableText } from "./TableText";
 
 /** Red suits get the card colour, so the symbols read as on the cards. */
 const RED_SUIT = "#c62828";
-const DISABLED_OPACITY = 0.35;
-const PRESSED_OPACITY = 0.7;
 
 interface BidPickerProps {
   /** The human's legal actions: a pass and the bids they may make. */
@@ -116,56 +114,6 @@ function isRed(strain: Strain): boolean {
   return strain === Suit.Hearts || strain === Suit.Diamonds;
 }
 
-interface PickerButtonProps {
-  readonly label: string;
-  readonly accessibilityLabel: string;
-  readonly labelColor?: string | undefined;
-  readonly selected: boolean;
-  readonly disabled: boolean;
-  readonly onPress: () => void;
-  readonly testID: string;
-}
-
-/** One number or strain: white like a card, the chosen one in the app colour. */
-function PickerButton({
-  label,
-  accessibilityLabel,
-  labelColor,
-  selected,
-  disabled,
-  onPress,
-  testID,
-}: PickerButtonProps) {
-  const { colors, radius, typography } = useTheme();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled, selected }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.pickerButton,
-        {
-          borderRadius: radius.sm,
-          backgroundColor: selected ? colors.tableHighlight : "#ffffff",
-          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
-        },
-      ]}
-    >
-      <Text style={[typography.button, { color: labelColor ?? "#1b1b1b" }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   row: { justifyContent: "center" },
-  pickerButton: {
-    flex: 1,
-    maxWidth: 52,
-    minHeight: MIN_TOUCH_SIZE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

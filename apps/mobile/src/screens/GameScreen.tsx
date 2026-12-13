@@ -47,6 +47,9 @@ export function GameScreen({ route }: ScreenProps<"Game">) {
               game.session.submit(action);
             }
           }}
+          onDeclare={(tricks) => {
+            game.session.submit({ type: "declare", player: game.table.game.viewer, tricks });
+          }}
           onAnimationDone={onAnimationDone}
         />
       );
