@@ -34,6 +34,12 @@ export function GameScreen({ route }: ScreenProps<"Game">) {
           onPlay={(card) => {
             game.session.submit({ type: "play", player: game.table.game.viewer, card });
           }}
+          onBid={(bid) => {
+            game.session.submit({ type: "bid", player: game.table.game.viewer, bid });
+          }}
+          onPass={() => {
+            game.session.submit({ type: "pass", player: game.table.game.viewer });
+          }}
           onAnimationDone={onAnimationDone}
         />
       );

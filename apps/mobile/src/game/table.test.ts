@@ -34,6 +34,7 @@ import {
   tableCentre,
   tableSeats,
   trickCards,
+  updateAuctionHistory,
   updateAuctionLog,
   updateShownTrick,
 } from "./table";
@@ -143,6 +144,34 @@ describe("updateAuctionLog", () => {
   it("ignores events that are not calls", () => {
     const log = updateAuctionLog(EMPTY_AUCTION_LOG, [{ type: "passed", player: 3 }]);
     expect(updateAuctionLog(log, [{ type: "cardPlayed", player: 0, card: 5 }])).toBe(log);
+  });
+});
+
+describe("updateAuctionHistory", () => {
+  it("lists the calls in order and restarts after a frisch", () => {
+    const passAll = (actions: readonly Action[]) =>
+      actions.find((action) => action.type === "pass") ?? actions[0];
+    const { state, events } = playUntil((s) => s.phase === "frisch", passAll);
+    const history = updateAuctionHistory([], events);
+    expect(history.map((entry) => entry.call.kind)).toEqual(["pass", "pass", "pass", "pass"]);
+    expect(history[0]?.player).toBe(nextPlayer(state.dealer));
+    expect(
+      updateAuctionHistory(history, [{ type: "frischCompleted", frischCount: 1, minimumBid: 6 }]),
+    ).toEqual([]);
+
+    const bid = { tricks: 6, strain: Suit.Hearts };
+    expect(
+      updateAuctionHistory(
+        [],
+        [
+          { type: "bid", player: 2, bid },
+          { type: "passed", player: 3 },
+        ],
+      ),
+    ).toEqual([
+      { player: 2, call: { kind: "bid", bid } },
+      { player: 3, call: { kind: "pass" } },
+    ]);
   });
 });
 
@@ -266,11 +295,32 @@ describe("centre of the table", () => {
 
   it("names the phase during the auction and frisch", () => {
     const { state } = playUntil((s) => s.phase === "auction");
-    expect(tableCentre(viewOf(state))).toEqual({ kind: "auction" });
+    expect(tableCentre(viewOf(state))).toEqual({ kind: "auction", highest: null, minimum: 5 });
     const passAll = (actions: readonly Action[]) =>
       actions.find((action) => action.type === "pass") ?? actions[0];
     const frisch = playUntil((s) => s.phase === "frisch", passAll);
     expect(tableCentre(viewOf(frisch.state))).toEqual({ kind: "frisch" });
+  });
+
+  it("shows the bid to beat during the auction, and the minimum after a frisch", () => {
+    const opened = playUntil((s) => s.phase === "auction" && s.highestBid !== null, bidFirst);
+    const view = viewOf(opened.state);
+    if (view.phase !== "auction") {
+      throw new Error("expected the auction");
+    }
+    expect(tableCentre(view)).toEqual({ kind: "auction", highest: view.highestBid, minimum: 5 });
+
+    const passAll = (actions: readonly Action[]) =>
+      actions.find((action) => action.type === "pass") ?? actions[0];
+    const afterFrisch = playUntil(
+      (s) => s.phase === "auction" && s.frischCount === 1,
+      (actions) => actions.find((action) => action.type === "pass") ?? passAll(actions),
+    );
+    expect(tableCentre(viewOf(afterFrisch.state))).toEqual({
+      kind: "auction",
+      highest: null,
+      minimum: 6,
+    });
   });
 
   it("shows only the trump while players declare", () => {

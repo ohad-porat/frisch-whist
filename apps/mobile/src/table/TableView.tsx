@@ -1,4 +1,4 @@
-import { type Card, NO_TRUMP, Suit } from "@frisch-whist/engine";
+import { type Bid, type Card, NO_TRUMP, type Player } from "@frisch-whist/engine";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
@@ -6,6 +6,7 @@ import { useReducedMotion } from "react-native-reanimated";
 
 import { type Selection, keepSelection, playableCards } from "../game/cardSelection";
 import {
+  type AuctionHistory,
   type GameProgress,
   type TableCentre,
   gameProgress,
@@ -21,8 +22,10 @@ import { type Translate, useI18n } from "../i18n";
 import { animationDurationFactor, useSettings } from "../settings";
 import { useTheme } from "../theme";
 
+import { BidPicker } from "./BidPicker";
+import { SUIT_SYMBOLS, shortBidText } from "./bidText";
 import { HandRow, useHandGestures } from "./HandRow";
-import { SeatPanel } from "./SeatPanel";
+import { SEAT_NAME_KEYS, SeatPanel } from "./SeatPanel";
 import { TableText } from "./TableText";
 import { TRICK_AREA_WIDTH, TrickArea } from "./TrickArea";
 import { animationDuration, tableTimings } from "./tableTimings";
@@ -33,21 +36,15 @@ function progressText(t: Translate, progress: GameProgress): string {
     : t("gameScreen.progress.targetScore", { round: progress.round, target: progress.target });
 }
 
-/**
- * Suit symbols for the trump line. U+FE0E asks for the plain text glyph, so
- * iOS does not draw hearts and diamonds as coloured emoji.
- */
-const SUIT_SYMBOLS: Readonly<Record<Suit, string>> = {
-  [Suit.Clubs]: "\u2663\uFE0E",
-  [Suit.Diamonds]: "\u2666\uFE0E",
-  [Suit.Hearts]: "\u2665\uFE0E",
-  [Suit.Spades]: "\u2660\uFE0E",
-};
-
-function centreText(t: Translate, centre: TableCentre): string {
+function centreText(t: Translate, centre: TableCentre, viewer: Player): string {
   switch (centre.kind) {
     case "auction":
-      return t("gameScreen.auction");
+      return centre.highest === null
+        ? t("gameScreen.auctionMinimum", { tricks: centre.minimum })
+        : t("gameScreen.auctionHighest", {
+            bid: shortBidText(t, centre.highest.bid),
+            player: t(SEAT_NAME_KEYS[sideOf(centre.highest.player, viewer)]),
+          });
     case "frisch":
       return t("gameScreen.frisch");
     case "gameOver":
@@ -68,19 +65,36 @@ function centreText(t: Translate, centre: TableCentre): string {
   }
 }
 
+/** The calls of the auction so far, such as "Right 5♣ · Across Pass". */
+function historyText(t: Translate, history: AuctionHistory, viewer: Player): string {
+  return history
+    .map(({ player, call }) =>
+      t("gameScreen.bidPicker.history", {
+        player: t(SEAT_NAME_KEYS[sideOf(player, viewer)]),
+        call: call.kind === "pass" ? t("gameScreen.pass") : shortBidText(t, call.bid),
+      }),
+    )
+    .join(" · ");
+}
+
 const NO_CARDS: ReadonlySet<Card> = new Set();
 
 interface TableViewProps {
   readonly table: TableSnapshot;
   /** The human plays `card`. */
   readonly onPlay: (card: Card) => void;
+  /** The human bids `bid` in the auction. */
+  readonly onBid: (bid: Bid) => void;
+  /** The human passes in the auction. */
+  readonly onPass: () => void;
   /** The table has shown animation `id`. */
   readonly onAnimationDone: (id: number) => void;
 }
 
 /**
- * The game table (A-10, A-11): the viewer at the bottom with their hand, the
- * other three players around, the trick and the trump in the middle.
+ * The game table (A-10 to A-12): the viewer at the bottom with their hand,
+ * the other three players around, the trick and the trump in the middle, and
+ * the bid picker in place of the middle row when they are to bid.
  *
  * The table is laid out left to right in every language: "right" is the
  * player on the viewer's right, as at a real table, so the sides must not
@@ -90,7 +104,7 @@ interface TableViewProps {
  * when that is done, after the event's `animationDuration`. The human may
  * pick a card only when nothing is being shown.
  */
-export function TableView({ table, onPlay, onAnimationDone }: TableViewProps) {
+export function TableView({ table, onPlay, onBid, onPass, onAnimationDone }: TableViewProps) {
   const { t } = useI18n();
   const { settings } = useSettings();
   const { colors, spacing } = useTheme();
@@ -102,7 +116,7 @@ export function TableView({ table, onPlay, onAnimationDone }: TableViewProps) {
     () => tableTimings(animationDurationFactor(settings.animationSpeed), reduceMotion),
     [settings.animationSpeed, reduceMotion],
   );
-  const { game, auctionLog, animation, trick, deal } = table;
+  const { game, auctionLog, auctionHistory, animation, trick, deal } = table;
   const { view } = game;
 
   // Report each held event once its animation has run.
@@ -121,6 +135,7 @@ export function TableView({ table, onPlay, onAnimationDone }: TableViewProps) {
     };
   }, [animation, timings, onAnimationDone]);
 
+  const canBid = view.phase === "auction" && animation === null && game.legalActions.length > 0;
   const canPlay = view.phase === "play" && animation === null && game.legalActions.length > 0;
   const playable = useMemo(
     () => (canPlay ? playableCards(game.legalActions) : NO_CARDS),
@@ -173,27 +188,45 @@ export function TableView({ table, onPlay, onAnimationDone }: TableViewProps) {
             <SeatPanel seat={top} width={sizes.sidePanelWidth * 1.4} {...back} />
           )}
         </View>
-        <View style={styles.middle}>
-          {left !== undefined && <SeatPanel seat={left} width={sizes.sidePanelWidth} {...back} />}
-          <View
-            style={[
-              styles.centre,
-              { gap: spacing.sm, minWidth: sizes.trickCardWidth * TRICK_AREA_WIDTH },
-            ]}
-          >
-            <TableText variant="label" testID="table-centre">
-              {centreText(t, tableCentre(view))}
-            </TableText>
-            <TrickArea
-              cards={trickCards(trick, view.player)}
-              cardWidth={sizes.trickCardWidth}
-              flying={flying}
-              collectTo={collectTo}
-              timings={timings}
+        {canBid ? (
+          // The picker takes the middle row while the human bids: a small
+          // phone has no room for both, and its history line already shows
+          // every call the side panels would.
+          <View style={styles.pickerRow}>
+            <BidPicker
+              // A fresh choice on every turn: the legal bids have changed.
+              key={auctionHistory.length}
+              legal={game.legalActions}
+              history={historyText(t, auctionHistory, view.player)}
+              onBid={onBid}
+              onPass={onPass}
             />
           </View>
-          {right !== undefined && <SeatPanel seat={right} width={sizes.sidePanelWidth} {...back} />}
-        </View>
+        ) : (
+          <View style={styles.middle}>
+            {left !== undefined && <SeatPanel seat={left} width={sizes.sidePanelWidth} {...back} />}
+            <View
+              style={[
+                styles.centre,
+                { gap: spacing.sm, minWidth: sizes.trickCardWidth * TRICK_AREA_WIDTH },
+              ]}
+            >
+              <TableText variant="label" testID="table-centre">
+                {centreText(t, tableCentre(view), view.player)}
+              </TableText>
+              <TrickArea
+                cards={trickCards(trick, view.player)}
+                cardWidth={sizes.trickCardWidth}
+                flying={flying}
+                collectTo={collectTo}
+                timings={timings}
+              />
+            </View>
+            {right !== undefined && (
+              <SeatPanel seat={right} width={sizes.sidePanelWidth} {...back} />
+            )}
+          </View>
+        )}
         {bottom !== undefined && <SeatPanel seat={bottom} horizontal {...back} />}
         <View style={styles.centred}>
           <HandRow
@@ -223,4 +256,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   centre: { flex: 1, alignItems: "center" },
+  pickerRow: { flex: 1, justifyContent: "center" },
 });

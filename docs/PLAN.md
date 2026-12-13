@@ -165,8 +165,9 @@ Tickets:
       Hand fan, legal cards highlighted, tap or drag to play (Gesture Handler). Deal, play and trick-collect animations (Reanimated), driven by engine events.
       Decided (A-09 review): a first tap raises the card (tapping another moves the choice), a second tap on the raised card plays it, dragging a card up plays it at once, and a tap outside the hand clears the choice. The raise alone shows the choice; the card gets no outline.
       Done: tap, tap-again and drag-up play as decided, legal cards only, the rest greyed out on the human's turn; deal, card and trick-collect animations driven by events the feed holds until shown, scaled by the speed setting and off under reduced motion. The hand stays a straight row (a fan would shrink the corner indexes). Until A-12 to A-14, a stand-in easy bot makes the human's auction, frisch and declaration moves (`standIn.ts`); each of those tickets removes its phase.
-- [ ] **A-12 Auction UI**
+- [x] **A-12 Auction UI**
       Bid picker (number × strain) showing only legal bids, pass, bid history. Remove "auction" from `STAND_IN_PHASES` (A-11).
+      Done: a row of numbers and a row of strains, only legal choices open, the lowest legal bid chosen to start; the bid is sent only from a Bid button that names it. The picker takes the middle row while the human bids (no room for both on a small phone), with the auction's calls in order above it. The centre line shows the bid to beat, or the minimum before any bid. The stand-in now covers only the frisch and declarations.
 - [ ] **A-13 Frisch UI**
       Select exactly 3 cards, confirm, show the cards received. Remove "frisch" from `STAND_IN_PHASES` (A-11).
 - [ ] **A-14 Declaration UI**

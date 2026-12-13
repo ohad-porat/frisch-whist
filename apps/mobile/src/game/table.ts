@@ -12,6 +12,7 @@ import {
   MAX_TRICKS,
   Suit,
   cardsInSuit,
+  minimumBidTricks,
   perPlayer,
   roundTypeOf,
   seatAfter,
@@ -83,6 +84,42 @@ export function updateAuctionLog(log: AuctionLog, events: readonly GameEvent[]):
 
 function withCall(log: AuctionLog, player: Player, call: AuctionCall): AuctionLog {
   return perPlayer((p) => (p === player ? call : log[p]));
+}
+
+/** One call of the auction, in order (A-12). */
+export interface AuctionEntry {
+  readonly player: Player;
+  readonly call: AuctionCall;
+}
+
+/**
+ * Every call of the current auction, in order. Like the log, it restarts on
+ * a new deal and after a frisch, where a new auction begins.
+ */
+export type AuctionHistory = readonly AuctionEntry[];
+
+export function updateAuctionHistory(
+  history: AuctionHistory,
+  events: readonly GameEvent[],
+): AuctionHistory {
+  let next = history;
+  for (const event of events) {
+    switch (event.type) {
+      case "dealt":
+      case "frischCompleted":
+        next = [];
+        break;
+      case "bid":
+        next = [...next, { player: event.player, call: { kind: "bid", bid: event.bid } }];
+        break;
+      case "passed":
+        next = [...next, { player: event.player, call: { kind: "pass" } }];
+        break;
+      default:
+        break;
+    }
+  }
+  return next;
 }
 
 // --- Seats ----------------------------------------------------------------
@@ -183,14 +220,21 @@ export interface RoundBalance {
 }
 
 /**
- * The line in the middle of the table. During the auction and frisch it
- * names the phase. From the declarations on it shows only the trump: the
+ * The line in the middle of the table. During the auction it names the
+ * phase and the bid to beat, or the minimum before any bid (A-12); during a
+ * frisch, the phase. From the declarations on it shows only the trump: the
  * winning bid is the contractor's own declaration, already on their panel.
  * Once all have declared, it adds whether the round is Over or Under, which
  * decides zero-bid scoring and is tedious to add up by eye.
  */
 export type TableCentre =
-  | { readonly kind: "auction" }
+  | {
+      readonly kind: "auction";
+      /** The bid to beat, or null before the first bid. */
+      readonly highest: Contract | null;
+      /** The fewest tricks a bid may name now (it rises after a frisch). */
+      readonly minimum: number;
+    }
   | { readonly kind: "frisch" }
   | { readonly kind: "trump"; readonly strain: Strain; readonly balance: RoundBalance | null }
   | { readonly kind: "gameOver" };
@@ -198,7 +242,11 @@ export type TableCentre =
 export function tableCentre(view: PlayerView): TableCentre {
   switch (view.phase) {
     case "auction":
-      return { kind: "auction" };
+      return {
+        kind: "auction",
+        highest: view.highestBid,
+        minimum: minimumBidTricks(view.config.rules, view.frischCount),
+      };
     case "frisch":
       return { kind: "frisch" };
     case "declaration":

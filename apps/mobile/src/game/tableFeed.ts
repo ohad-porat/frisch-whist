@@ -2,19 +2,21 @@ import type { GameEvent } from "@frisch-whist/engine";
 
 import type { GameSession, GameSnapshot } from "./gameSession";
 import {
+  type AuctionHistory,
   type AuctionLog,
   EMPTY_AUCTION_LOG,
   EMPTY_TRICK,
   type ShownTrick,
   shownTrickOf,
+  updateAuctionHistory,
   updateAuctionLog,
   updateShownTrick,
 } from "./table";
 
 /**
  * What the game screen reads (A-10, A-11): the session's snapshot plus what
- * the table builds from the events: each player's latest auction call and
- * the trick as shown. Plain TypeScript, read by the screen through
+ * the table builds from the events: each player's latest auction call, the
+ * calls of the auction in order, and the trick as shown. Plain TypeScript, read by the screen through
  * `useSyncExternalStore`.
  *
  * The feed takes the events the session reports in order. Most are folded
@@ -37,6 +39,8 @@ export interface TableAnimation {
 export interface TableSnapshot {
   readonly game: GameSnapshot;
   readonly auctionLog: AuctionLog;
+  /** Every call of the current auction, in order (A-12). */
+  readonly auctionHistory: AuctionHistory;
   readonly trick: ShownTrick;
   /** The event being animated, or null. */
   readonly animation: TableAnimation | null;
@@ -61,15 +65,17 @@ function isAnimated(event: GameEvent): event is AnimatedEvent {
 export function createTableFeed(session: GameSession): TableFeed {
   const first = session.getSnapshot();
   let auctionLog = EMPTY_AUCTION_LOG;
+  let auctionHistory: AuctionHistory = [];
   let trick = shownTrickOf(first.view);
   let deal = 0;
   let animation: TableAnimation | null = null;
   let nextId = 1;
-  let snapshot: TableSnapshot = { game: first, auctionLog, trick, animation, deal };
+  let snapshot: TableSnapshot = { game: first, auctionLog, auctionHistory, trick, animation, deal };
   const listeners = new Set<() => void>();
 
   function fold(event: GameEvent): void {
     auctionLog = updateAuctionLog(auctionLog, [event]);
+    auctionHistory = updateAuctionHistory(auctionHistory, [event]);
     trick = updateShownTrick(trick, event);
     if (event.type === "dealt") {
       deal += 1;
@@ -106,13 +112,14 @@ export function createTableFeed(session: GameSession): TableFeed {
     if (
       game === current.game &&
       auctionLog === current.auctionLog &&
+      auctionHistory === current.auctionHistory &&
       trick === current.trick &&
       animation === current.animation &&
       deal === current.deal
     ) {
       return;
     }
-    snapshot = { game, auctionLog, trick, animation, deal };
+    snapshot = { game, auctionLog, auctionHistory, trick, animation, deal };
     for (const listener of [...listeners]) {
       listener();
     }
