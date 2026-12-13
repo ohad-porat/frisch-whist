@@ -192,7 +192,11 @@ function ActionButton({
         },
       ]}
     >
-      <Text style={[typography.button, { color: primary ? "#1b1b1b" : colors.onTable }]}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[typography.button, { color: primary ? "#1b1b1b" : colors.onTable }]}
+      >
         {title}
       </Text>
     </Pressable>
