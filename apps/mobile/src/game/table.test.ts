@@ -28,7 +28,9 @@ import {
   contractOf,
   gameProgress,
   handOrder,
+  pendingRoundEnd,
   playerAt,
+  shownScores,
   shownTrickOf,
   sideOf,
   tableCentre,
@@ -193,7 +195,7 @@ describe("tableSeats", () => {
     }
   });
 
-  it("marks nobody and shows no calls while a round summary shows", () => {
+  it("shows an ended round, not the next deal, while the round ends", () => {
     const { state, events } = playUntil((s) => s.phase === "auction" && s.passed.some(Boolean));
     const seats = tableSeats({
       view: viewOf(state),
@@ -202,11 +204,18 @@ describe("tableSeats", () => {
       viewerCanAct: true,
       auctionLog: updateAuctionLog(EMPTY_AUCTION_LOG, events),
       paused: true,
+      scores: [10, -20, 0, 36],
     });
     for (const seat of seats) {
       expect(seat.isActive || seat.isThinking || seat.isYourTurn).toBe(false);
+      expect(seat.isDealer || seat.isContractor).toBe(false);
       expect(seat.status).toEqual({ kind: "none" });
+      // Every card of the ended round is played; the next deal is not shown yet.
+      expect(seat.cardsLeft).toBe(0);
     }
+    expect(seats.map((seat) => seat.score)).toEqual(
+      seats.map((seat) => [10, -20, 0, 36][seat.player]),
+    );
   });
 
   it("marks the viewer, the dealer, who is to act and who is thinking", () => {
@@ -414,6 +423,17 @@ describe("centre of the table", () => {
     const target = createGame(config({ type: "targetScore", target: 100 }), 3).state;
     expect(gameProgress(viewOf(target))).toEqual({ kind: "targetScore", round: 1, target: 100 });
   });
+
+  it("names an ended round until the next deal is shown", () => {
+    const { state, events } = playUntil(
+      (s) => s.roundsPlayed === 1 && s.phase === "auction",
+      bidFirst,
+    );
+    const ending = pendingRoundEnd(events);
+    expect(ending).not.toBeNull();
+    expect(gameProgress(viewOf(state)).round).toBe(2);
+    expect(gameProgress(viewOf(state), ending).round).toBe(1);
+  });
 });
 
 describe("handOrder", () => {
@@ -438,5 +458,29 @@ describe("handOrder", () => {
 
   it("shows an empty hand as no cards", () => {
     expect(handOrder(handFromCards([]))).toEqual([]);
+  });
+});
+
+describe("round end", () => {
+  const scored: GameEvent = {
+    type: "roundScored",
+    tricksWon: [4, 2, 7, 0],
+    scoreChanges: [26, -20, -10, 50],
+    scores: [26, -20, -10, 50],
+  };
+  const played: GameEvent = { type: "cardPlayed", player: 1, card: 0 };
+
+  it("finds the round end among the events waiting behind an animation", () => {
+    expect(pendingRoundEnd([played, scored])).toBe(scored);
+    expect(pendingRoundEnd([played])).toBeNull();
+  });
+
+  it("shows the totals before the round until its summary shows", () => {
+    const totals = [36, -10, 0, 60] as const;
+    expect(shownScores(totals, scored, false)).toEqual([10, 10, 10, 10]);
+    expect(shownScores(totals, scored, true)).toBe(totals);
+    expect(shownScores(totals, null, false)).toBe(totals);
+    const cancelled: GameEvent = { type: "roundCancelled", tricksWon: [4, 2, 7, 0], counted: true };
+    expect(shownScores(totals, pendingRoundEnd([cancelled]), false)).toBe(totals);
   });
 });

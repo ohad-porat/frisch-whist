@@ -1,5 +1,6 @@
 import type { PerPlayer, Player } from "@frisch-whist/engine";
 import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { type RoundRecord, madeContract } from "../game/roundHistory";
 import { seatOrder } from "../game/scoreboard";
@@ -20,6 +21,9 @@ interface RoundSummaryPanelProps {
   /** Such as "Round 3 · Trump ♠ · Over by 2". */
   readonly title: string;
   readonly onContinue: () => void;
+  /** The rows fade in one after another (A-20): each fade, and the gap between rows. */
+  readonly fadeMs?: number;
+  readonly rowStaggerMs?: number;
 }
 
 /**
@@ -34,6 +38,8 @@ export function RoundSummaryPanel({
   scores,
   title,
   onContinue,
+  fadeMs = 0,
+  rowStaggerMs = 0,
 }: RoundSummaryPanelProps) {
   const { t, direction } = useI18n();
   const { spacing } = useTheme();
@@ -52,11 +58,18 @@ export function RoundSummaryPanel({
         <TableText style={styles.cell}>{t("gameScreen.roundSummary.change")}</TableText>
         <TableText style={styles.cell}>{t("gameScreen.roundSummary.total")}</TableText>
       </View>
-      {seatOrder(viewer).map((player) => {
+      {seatOrder(viewer).map((player, index) => {
         const made = madeContract(record, player);
         const change = record.result.kind === "scored" ? record.result.changes[player] : 0;
         return (
-          <View key={player} style={row} testID={`round-summary-${String(player)}`}>
+          <Animated.View
+            key={player}
+            {...(fadeMs > 0 && {
+              entering: FadeIn.duration(fadeMs).delay((index + 1) * rowStaggerMs),
+            })}
+            style={row}
+            testID={`round-summary-${String(player)}`}
+          >
             <TableText variant="label" highlight={made} style={styles.name}>
               {t(SEAT_NAME_KEYS[sideOf(player, viewer)])}
             </TableText>
@@ -69,7 +82,7 @@ export function RoundSummaryPanel({
             <TableText variant="label" style={styles.cell}>
               {scoreText(scores[player])}
             </TableText>
-          </View>
+          </Animated.View>
         );
       })}
       {record.result.kind === "cancelled" && (

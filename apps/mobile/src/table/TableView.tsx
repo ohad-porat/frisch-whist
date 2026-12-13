@@ -4,14 +4,24 @@ import {
   FRISCH_CARD_COUNT,
   MAX_TRICKS,
   NO_TRUMP,
+  PLAYERS,
   type Player,
   type PlayerView,
   type Strain,
+  giverTo,
+  receiverFrom,
 } from "@frisch-whist/engine";
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+  useWindowDimensions,
+} from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
-import { useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut, useReducedMotion } from "react-native-reanimated";
 
 import { type Selection, keepSelection, playableCards, tapCard } from "../game/cardSelection";
 import {
@@ -30,12 +40,14 @@ import {
   type TableCentre,
   gameProgress,
   handOrder,
+  pendingRoundEnd,
+  shownScores,
   sideOf,
   tableCentre,
   tableSeats,
   trickCards,
 } from "../game/table";
-import type { RoundRecord } from "../game/roundHistory";
+import type { RoundHistory, RoundRecord } from "../game/roundHistory";
 import type { TableSnapshot } from "../game/tableFeed";
 import { tableSizes } from "../game/tableSizes";
 import { declarationsSoFar } from "../game/declarationPicker";
@@ -53,8 +65,9 @@ import { FrischPanel } from "./FrischPanel";
 import { HandRow, useHandGestures } from "./HandRow";
 import { SEAT_NAME_KEYS, SeatPanel } from "./SeatPanel";
 import { TableText } from "./TableText";
-import { TRICK_AREA_WIDTH, TrickArea } from "./TrickArea";
-import { animationDuration, tableTimings } from "./tableTimings";
+import { type FrischPass, FrischPassArea, TRICK_AREA_WIDTH, TrickArea } from "./TrickArea";
+import { TABLE_EASING } from "./motion";
+import { type TableTimings, animationDuration, tableTimings } from "./tableTimings";
 
 function progressText(t: Translate, progress: GameProgress): string {
   return progress.kind === "rounds"
@@ -94,16 +107,34 @@ function balanceText(t: Translate, balance: RoundBalance): string {
   return t(balance.type === "over" ? "gameScreen.over" : "gameScreen.under", { by: balance.by });
 }
 
+/** Such as "Trump ♠ · Over by 2", from a round's contract and declarations. */
+function contractText(
+  t: Translate,
+  strain: Strain,
+  roundType: RoundBalance["type"] | null,
+  declarations: readonly (number | null)[],
+): string {
+  const trump = trumpText(t, strain);
+  if (roundType === null) {
+    return trump;
+  }
+  const total = declarations.reduce<number>((sum, tricks) => sum + (tricks ?? 0), 0);
+  const balance = { type: roundType, by: Math.abs(total - MAX_TRICKS) };
+  return t("gameScreen.trumpAndBalance", { trump, balance: balanceText(t, balance) });
+}
+
+/** The round in progress, while its last trick is still shown (A-20). */
+function currentRoundText(t: Translate, current: RoundHistory["current"]): string {
+  return current.contract === null
+    ? ""
+    : contractText(t, current.contract.bid.strain, current.roundType, current.declarations);
+}
+
 /** Such as "Round 3 · Trump ♠ · Over by 2", for the round summary. */
 function roundTitle(t: Translate, record: RoundRecord): string {
-  const total = record.declarations.reduce((sum, tricks) => sum + tricks, 0);
-  const balance = { type: record.roundType, by: Math.abs(total - MAX_TRICKS) };
   return t("gameScreen.roundSummary.title", {
     round: record.round,
-    details: t("gameScreen.trumpAndBalance", {
-      trump: trumpText(t, record.contract.bid.strain),
-      balance: balanceText(t, balance),
-    }),
+    details: contractText(t, record.contract.bid.strain, record.roundType, record.declarations),
   });
 }
 
@@ -161,6 +192,18 @@ function receivedLine(
   // In the hand's order, so the line reads like the hand below it.
   const inHandOrder = hand.filter((card) => received.cards.includes(card));
   return t(RECEIVED_FROM_KEYS[side], { cards: cardListText(inHandOrder) });
+}
+
+/** How every other player's frisch cards cross the table (A-20). */
+function frischPasses(view: PlayerView): readonly FrischPass[] {
+  const last = view.frisches.at(-1);
+  if (last === undefined) {
+    return [];
+  }
+  return PLAYERS.filter((player) => player !== view.player).map((player) => ({
+    from: sideOf(player, view.player),
+    to: sideOf(receiverFrom(player, last.direction), view.player),
+  }));
 }
 
 const NO_CARDS: ReadonlySet<Card> = new Set();
@@ -233,6 +276,10 @@ export function TableView({
   const { view } = game;
   const [scoreboardOpen, setScoreboardOpen] = useState(false);
   const lastRound = rounds.rounds.at(-1);
+  // The round is over once its end is among the events (A-20): its last card
+  // and trick are still shown, but the view has moved on to the next deal.
+  const ending = pendingRoundEnd(game.pendingEvents);
+  const roundOver = ending !== null && view.phase !== "gameOver";
 
   // Bots only (development): the summary goes on by itself.
   useEffect(() => {
@@ -302,6 +349,16 @@ export function TableView({
 
   const frisch = frischInfo(view);
   const receivedText = receivedLine(t, received, view.player, hand);
+  // The frisch's cards changing hands (A-20): the viewer's raised cards leave
+  // towards their receiver, the received ones come in from their giver.
+  const passTo =
+    frisch === null ? null : sideOf(receiverFrom(view.player, frisch.direction), view.player);
+  const lastFrisch = view.frisches.at(-1);
+  const passing = animation?.event.type === "frischCompleted";
+  const receiveFrom =
+    passing && lastFrisch !== undefined
+      ? sideOf(giverTo(view.player, lastFrisch.direction), view.player)
+      : null;
 
   const gestures = useHandGestures({
     cards: hand,
@@ -345,10 +402,17 @@ export function TableView({
     thinkingPlayer: game.thinkingPlayer,
     viewerCanAct: game.legalActions.length > 0,
     auctionLog,
-    paused: roundEnd !== null && view.phase !== "gameOver",
+    paused: roundOver,
+    scores: shownScores(view.scores, ending, roundEnd !== null),
   });
   const [bottom, right, top, left] = seats;
-  const back = { backColor: settings.cardBack, backWidth: sizes.seatBackWidth };
+  // Shared by every seat panel.
+  const back = {
+    backColor: settings.cardBack,
+    backWidth: sizes.seatBackWidth,
+    fadeMs: timings.fadeMs,
+    countMs: timings.scoreCountMs,
+  };
   const flying = animation?.event.type === "cardPlayed" ? animation.event.card : null;
   const collectTo =
     animation?.event.type === "trickWon" ? sideOf(animation.event.player, view.player) : null;
@@ -372,7 +436,7 @@ export function TableView({
             { gap: spacing.sm, opacity: pressed ? PRESSED_OPACITY : 1 },
           ]}
         >
-          <TableText>{progressText(t, gameProgress(view))}</TableText>
+          <TableText>{progressText(t, gameProgress(view, roundOver ? ending : null))}</TableText>
           <TableText
             style={[
               styles.scoresChip,
@@ -388,7 +452,7 @@ export function TableView({
           )}
         </View>
         {view.phase === "gameOver" ? (
-          <View style={styles.pickerRow}>
+          <MiddleRow key="gameOver" timings={timings}>
             <GameOverPanel
               viewer={view.player}
               scores={view.scores}
@@ -399,25 +463,27 @@ export function TableView({
               onNewGame={onNewGame}
               onHome={onHome}
             />
-          </View>
+          </MiddleRow>
         ) : roundEnd !== null && lastRound !== undefined ? (
           // The game waits here until the human goes on.
-          <View style={styles.pickerRow}>
+          <MiddleRow key="roundSummary" timings={timings}>
             <RoundSummaryPanel
               record={lastRound}
               viewer={view.player}
               scores={view.scores}
               title={roundTitle(t, lastRound)}
+              fadeMs={timings.fadeMs}
+              rowStaggerMs={timings.rowStaggerMs}
               onContinue={() => {
                 onAnimationDone(roundEnd.id);
               }}
             />
-          </View>
+          </MiddleRow>
         ) : canBid ? (
           // The picker takes the middle row while the human bids: a small
           // phone has no room for both, and its history line already shows
           // every call the side panels would.
-          <View style={styles.pickerRow}>
+          <MiddleRow key="bid" timings={timings}>
             <BidPicker
               // A fresh choice on every turn: the legal bids have changed.
               key={auctionHistory.length}
@@ -427,9 +493,9 @@ export function TableView({
               onBid={onBid}
               onPass={onPass}
             />
-          </View>
+          </MiddleRow>
         ) : canDeclare ? (
-          <View style={styles.pickerRow}>
+          <MiddleRow key="declare" timings={timings}>
             <DeclarationPanel
               view={view}
               legal={game.legalActions}
@@ -437,10 +503,10 @@ export function TableView({
               soFar={declarationsText(t, view)}
               onDeclare={onDeclare}
             />
-          </View>
+          </MiddleRow>
         ) : canFrisch && frisch !== null ? (
           // Like the bid picker; the cards are chosen in the hand below.
-          <View style={styles.pickerRow}>
+          <MiddleRow key="frisch" timings={timings}>
             <FrischPanel
               frisch={frisch}
               chosen={frischChoice.length}
@@ -451,9 +517,9 @@ export function TableView({
                 }
               }}
             />
-          </View>
+          </MiddleRow>
         ) : (
-          <View style={styles.middle}>
+          <MiddleRow key="table" timings={timings} style={styles.middle}>
             {left !== undefined && <SeatPanel seat={left} width={sizes.sidePanelWidth} {...back} />}
             <View
               style={[
@@ -462,35 +528,49 @@ export function TableView({
               ]}
             >
               <TableText variant="label" testID="table-centre">
-                {passedCards === null
-                  ? centreText(t, tableCentre(view), view.player)
-                  : t("gameScreen.frischPanel.waiting")}
+                {roundOver
+                  ? currentRoundText(t, rounds.current)
+                  : passedCards === null
+                    ? centreText(t, tableCentre(view), view.player)
+                    : t("gameScreen.frischPanel.waiting")}
               </TableText>
-              <TrickArea
-                cards={trickCards(trick, view.player)}
-                cardWidth={sizes.trickCardWidth}
-                flying={flying}
-                collectTo={collectTo}
-                timings={timings}
-              />
+              {passing ? (
+                <FrischPassArea
+                  passes={frischPasses(view)}
+                  cardWidth={sizes.trickCardWidth}
+                  backColor={settings.cardBack}
+                  timings={timings}
+                />
+              ) : (
+                <TrickArea
+                  cards={trickCards(trick, view.player)}
+                  cardWidth={sizes.trickCardWidth}
+                  flying={flying}
+                  collectTo={collectTo}
+                  timings={timings}
+                />
+              )}
             </View>
             {right !== undefined && (
               <SeatPanel seat={right} width={sizes.sidePanelWidth} {...back} />
             )}
-          </View>
+          </MiddleRow>
         )}
         {bottom !== undefined && <SeatPanel seat={bottom} horizontal {...back} />}
         <View style={styles.centred}>
           <HandRow
-            // The next deal's cards are already in the view; they come in
-            // with its animation, once the human leaves the summary.
-            cards={roundEnd === null ? hand : NO_HAND}
+            // Every card of an ended round is played. The next deal's cards
+            // are already in the view; they come in with its animation, once
+            // the human leaves the summary.
+            cards={roundOver ? NO_HAND : hand}
             sizes={sizes}
             gestures={gestures}
             disabled={disabled}
             raised={raised}
             received={receivedSet}
             deal={deal}
+            passTo={passTo}
+            receiveFrom={receiveFrom}
             timings={timings}
           />
         </View>
@@ -505,6 +585,32 @@ export function TableView({
         />
       </View>
     </GestureDetector>
+  );
+}
+
+interface MiddleRowProps {
+  readonly timings: TableTimings;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly children: ReactNode;
+}
+
+/**
+ * The middle row's content (A-20): a picker, a summary or the trick between
+ * the side seats. Keyed by what it shows, so a change fades the old content
+ * out and the new one in, rising a little, instead of a jump.
+ */
+function MiddleRow({ timings, style, children }: MiddleRowProps) {
+  const ms = timings.panelMs;
+  return (
+    <Animated.View
+      {...(ms > 0 && {
+        entering: FadeInDown.duration(ms).easing(TABLE_EASING),
+        exiting: FadeOut.duration(ms / 2),
+      })}
+      style={style ?? styles.pickerRow}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

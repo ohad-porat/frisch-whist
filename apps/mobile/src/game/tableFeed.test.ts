@@ -66,7 +66,8 @@ describe("createTableFeed", () => {
   it("acknowledges events so a bots-only game plays to the end", async () => {
     const session = await createGameSession({
       config: testConfig(),
-      seed: 5,
+      // A game with a frisch in it.
+      seed: 1,
       humanSeat: null,
       botLevels: EASY,
       runner: createJsThreadRunner(),
@@ -95,6 +96,14 @@ describe("createTableFeed", () => {
     expect(animated.filter((type) => type === "cardPlayed")).toHaveLength(2 * 52);
     expect(animated.filter((type) => type === "trickWon")).toHaveLength(2 * 13);
     expect(animated[0]).toBe("dealt");
+    // Every frisch was held once, while its cards changed hands (A-20).
+    const frisches = new Set(
+      seen.flatMap((snapshot) =>
+        snapshot.game.pendingEvents.filter((event) => event.type === "frischCompleted"),
+      ),
+    );
+    expect(frisches.size).toBeGreaterThan(0);
+    expect(animated.filter((type) => type === "frischCompleted")).toHaveLength(frisches.size);
     // A won trick stays on the table, with its winner, until it is collected.
     expect(
       seen.some(

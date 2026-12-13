@@ -159,16 +159,52 @@ export interface TableInput {
   readonly viewerCanAct: boolean;
   readonly auctionLog: AuctionLog;
   /**
-   * A round summary is showing (A-15): the view has moved on to the next
-   * deal, but the table has not, so nobody is marked as waited for and the
-   * seats show no calls.
+   * The round is over but the table has not moved on (A-15, A-20): its last
+   * trick is still being shown, or its summary is. The view already holds
+   * the next deal, so nobody is marked as waited for, the seats show no
+   * calls, badges or cards, and the scores come from `scores`.
    */
   readonly paused?: boolean;
+  /** The totals to show, when they differ from the view's (see `shownScores`). */
+  readonly scores?: PerPlayer<number>;
+}
+
+/** The end of a round, as the engine reports it. */
+export type RoundEndEvent = Extract<GameEvent, { type: "roundScored" | "roundCancelled" }>;
+
+/**
+ * The round end waiting among `pending` events, or null (A-20). The engine
+ * scores a round and deals the next in the same move as its last card, so
+ * the view moves on while the table still shows that card and its trick.
+ */
+export function pendingRoundEnd(pending: readonly GameEvent[]): RoundEndEvent | null {
+  return (
+    pending.find(
+      (event): event is RoundEndEvent =>
+        event.type === "roundScored" || event.type === "roundCancelled",
+    ) ?? null
+  );
+}
+
+/**
+ * The totals to show while a round ends: those before it until its summary
+ * shows, so the scores change on the summary and not under the last trick.
+ */
+export function shownScores(
+  scores: PerPlayer<number>,
+  ending: RoundEndEvent | null,
+  summaryShown: boolean,
+): PerPlayer<number> {
+  if (ending?.type !== "roundScored" || summaryShown) {
+    return scores;
+  }
+  return perPlayer((player) => scores[player] - ending.scoreChanges[player]);
 }
 
 /** Every seat, in `TABLE_SIDES` order (the viewer first). */
 export function tableSeats(input: TableInput): readonly SeatInfo[] {
   const { view, activePlayers, thinkingPlayer, viewerCanAct, paused = false } = input;
+  const scores = input.scores ?? view.scores;
   const contract = contractOf(view);
   return TABLE_SIDES.map((side) => {
     const player = playerAt(side, view.player);
@@ -176,13 +212,13 @@ export function tableSeats(input: TableInput): readonly SeatInfo[] {
       player,
       side,
       isViewer: player === view.player,
-      isDealer: player === view.dealer,
-      isContractor: contract?.player === player,
+      isDealer: !paused && player === view.dealer,
+      isContractor: !paused && contract?.player === player,
       isActive: !paused && activePlayers.includes(player),
       isThinking: !paused && thinkingPlayer === player,
       isYourTurn: !paused && viewerCanAct && player === view.player,
-      score: view.scores[player],
-      cardsLeft: view.handSizes[player],
+      score: scores[player],
+      cardsLeft: paused ? 0 : view.handSizes[player],
       status: paused ? { kind: "none" } : seatStatus(input, player),
     };
   });
@@ -331,10 +367,17 @@ export type GameProgress =
   | { readonly kind: "rounds"; readonly round: number; readonly rounds: number }
   | { readonly kind: "targetScore"; readonly round: number; readonly target: number };
 
-export function gameProgress(view: PlayerView): GameProgress {
+/**
+ * The round to name in the round line. `ending`: a round that is over while
+ * the table still shows it (see `pendingRoundEnd`); the view has already
+ * counted it, but the line names it until the next deal is shown.
+ */
+export function gameProgress(view: PlayerView, ending: RoundEndEvent | null = null): GameProgress {
   const { end } = view.config;
   // Once the game is over, the last round played is the one to show.
-  const round = Math.max(1, view.phase === "gameOver" ? view.roundsPlayed : view.roundsPlayed + 1);
+  const next = view.phase === "gameOver" ? view.roundsPlayed : view.roundsPlayed + 1;
+  const counted = ending !== null && (ending.type === "roundScored" || ending.counted);
+  const round = Math.max(1, view.phase !== "gameOver" && counted ? next - 1 : next);
   return end.type === "rounds"
     ? { kind: "rounds", round, rounds: end.rounds }
     : { kind: "targetScore", round, target: end.target };

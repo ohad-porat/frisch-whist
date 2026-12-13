@@ -7,6 +7,7 @@ import {
   type AuctionLog,
   EMPTY_AUCTION_LOG,
   EMPTY_TRICK,
+  type RoundEndEvent,
   type ShownTrick,
   shownTrickOf,
   updateAuctionHistory,
@@ -22,7 +23,7 @@ import {
  *
  * The feed takes the events the session reports in order. Most are folded
  * in and acknowledged at once. An event the table animates (a deal, a card
- * played, a trick won) is folded in and then held: the feed publishes it as
+ * played, a trick won, the cards of a frisch changing hands) is folded in and then held: the feed publishes it as
  * `animation` and acknowledges it only when the screen calls `finish`. The
  * session moves no bot while an event is unacknowledged, so play waits for
  * each animation, and every card is seen land before the next one.
@@ -33,7 +34,10 @@ import {
  */
 
 /** Events the table animates. The screen may finish one at once (reduced motion). */
-export type AnimatedEvent = Extract<GameEvent, { type: "dealt" | "cardPlayed" | "trickWon" }>;
+export type AnimatedEvent = Extract<
+  GameEvent,
+  { type: "dealt" | "cardPlayed" | "trickWon" | "frischCompleted" }
+>;
 
 export interface TableAnimation {
   /** Distinct for every held event, so the screen can tell two apart. */
@@ -42,8 +46,6 @@ export interface TableAnimation {
 }
 
 /** The end of a round, held until the human goes on (A-15). */
-export type RoundEndEvent = Extract<GameEvent, { type: "roundScored" | "roundCancelled" }>;
-
 export interface HeldRoundEnd {
   readonly id: number;
   readonly event: RoundEndEvent;
@@ -76,11 +78,12 @@ export interface TableFeed {
 }
 
 function isAnimated(event: GameEvent): event is AnimatedEvent {
-  return event.type === "dealt" || event.type === "cardPlayed" || event.type === "trickWon";
-}
-
-function isRoundEnd(event: GameEvent): event is RoundEndEvent {
-  return event.type === "roundScored" || event.type === "roundCancelled";
+  return (
+    event.type === "dealt" ||
+    event.type === "cardPlayed" ||
+    event.type === "trickWon" ||
+    event.type === "frischCompleted"
+  );
 }
 
 export function createTableFeed(session: GameSession): TableFeed {
@@ -127,7 +130,7 @@ export function createTableFeed(session: GameSession): TableFeed {
           animation = { id: nextId++, event };
           break;
         }
-        if (isRoundEnd(event)) {
+        if (event.type === "roundScored" || event.type === "roundCancelled") {
           roundEnd = { id: nextId++, event };
           break;
         }
