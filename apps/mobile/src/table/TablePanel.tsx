@@ -13,7 +13,10 @@ interface TablePanelProps {
   readonly testID?: string;
 }
 
-/** A panel on the felt for the human's choices: the bid picker (A-12), the frisch (A-13). */
+/**
+ * A panel on the felt for the human's choices: the bid picker (A-12), the
+ * frisch (A-13) and the declaration (A-14).
+ */
 export function TablePanel({ children, testID }: TablePanelProps) {
   const { radius, spacing } = useTheme();
   return (
@@ -75,8 +78,58 @@ export function TableButton({
   );
 }
 
+/** One number or strain: white like a card, the chosen one in the highlight colour. */
+interface PickerButtonProps {
+  readonly label: string;
+  readonly accessibilityLabel: string;
+  readonly labelColor?: string | undefined;
+  readonly selected: boolean;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+  readonly testID: string;
+}
+
+export function PickerButton({
+  label,
+  accessibilityLabel,
+  labelColor,
+  selected,
+  disabled,
+  onPress,
+  testID,
+}: PickerButtonProps) {
+  const { colors, radius, typography } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.picker,
+        {
+          borderRadius: radius.sm,
+          backgroundColor: selected ? colors.tableHighlight : "#ffffff",
+          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
+        },
+      ]}
+    >
+      <Text style={[typography.button, { color: labelColor ?? "#1b1b1b" }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   panel: { alignSelf: "stretch", backgroundColor: PANEL_BACKDROP },
+  picker: {
+    flex: 1,
+    maxWidth: 52,
+    minHeight: MIN_TOUCH_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   button: {
     flex: 1,
     minHeight: MIN_TOUCH_SIZE,

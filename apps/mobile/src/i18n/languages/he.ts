@@ -100,6 +100,21 @@ export const he = {
       across: "קיבלת מהשחקן ממול: {cards}",
       left: "קיבלת משמאל: {cards}",
     },
+    declarationPanel: {
+      title: "ההכרזה שלך · {trump}",
+      soFar: "{entries} · סה״כ {total}",
+      partial: {
+        one: "סה״כ עד כה {total} · עוד שחקן אחד יכריז",
+        two: "סה״כ עד כה {total} · עוד שני שחקנים יכריזו",
+        other: "סה״כ עד כה {total} · עוד {count} יכריזו",
+      },
+      finalOver: "סה״כ {total} · אובר {by}",
+      finalUnder: "סה״כ {total} · אנדר {by}",
+      forbidden: "אסור {value}: הסכום יהיה בדיוק 13",
+      hint: "כמה לקיחות תיקח?",
+      choose: "בחר מספר",
+      declare: "הכרז {count}",
+    },
     cardsLeft: {
       one: "קלף אחד",
       two: "שני קלפים",

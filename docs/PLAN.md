@@ -171,8 +171,9 @@ Tickets:
 - [x] **A-13 Frisch UI**
       Select exactly 3 cards, confirm, show the cards received. Remove "frisch" from `STAND_IN_PHASES` (A-11).
       Done: cards are raised and lowered by tapping them in the hand, up to 3 (a fourth tap does nothing until one is lowered); a panel in the middle row names the frisch and its direction, counts the chosen cards and passes them. The cards received get a highlight frame in the hand through the auction that follows, and the bid picker lists them ("From the left: Q♣ 10♣ 6♦"). The stand-in now covers only declarations.
-- [ ] **A-14 Declaration UI**
+- [x] **A-14 Declaration UI**
       Number picker with illegal values disabled (last declarer), running total, Over/Under indicator. Remove the last stand-in phase and delete `standIn.ts` (A-11).
+      Done: a panel in the middle row with the trump, the declarations so far and their total, and 0–13 in two rows; the value that would make 13 is greyed out for the last declarer. Nothing is chosen at first. One status line under the numbers names the forbidden value, then what the choice leads to (the running total, or the final total and Over or Under), so the panel keeps its height on a small phone. The auction winner declares nothing: their bid is their declaration. The stand-in is gone: every move of the human now comes from the screen.
 - [ ] **A-15 Scoreboard, round summary and game over**
       Built from events: per-round results, totals, winners (including ties).
 - [ ] **A-20 Motion pass**

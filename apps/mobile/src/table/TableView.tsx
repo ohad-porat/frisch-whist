@@ -4,6 +4,7 @@ import {
   FRISCH_CARD_COUNT,
   NO_TRUMP,
   type Player,
+  type PlayerView,
 } from "@frisch-whist/engine";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -33,11 +34,13 @@ import {
 } from "../game/table";
 import type { TableSnapshot } from "../game/tableFeed";
 import { tableSizes } from "../game/tableSizes";
+import { declarationsSoFar } from "../game/declarationPicker";
 import { type Translate, useI18n } from "../i18n";
 import { animationDurationFactor, useSettings } from "../settings";
 import { useTheme } from "../theme";
 
 import { BidPicker } from "./BidPicker";
+import { DeclarationPanel } from "./DeclarationPanel";
 import { SUIT_SYMBOLS, cardListText, shortBidText } from "./bidText";
 import { FrischPanel } from "./FrischPanel";
 import { HandRow, useHandGestures } from "./HandRow";
@@ -93,6 +96,23 @@ function historyText(t: Translate, history: AuctionHistory, viewer: Player): str
     .join(" · ");
 }
 
+/** The declarations so far, such as "Right 7 · Across 2 · total 9"; empty before any. */
+function declarationsText(t: Translate, view: PlayerView): string {
+  const entries = declarationsSoFar(view);
+  if (entries.length === 0) {
+    return "";
+  }
+  return t("gameScreen.declarationPanel.soFar", {
+    entries: entries
+      .map(
+        ({ player, tricks }) =>
+          `${t(SEAT_NAME_KEYS[sideOf(player, view.player)])} ${String(tricks)}`,
+      )
+      .join(" · "),
+    total: entries.reduce((sum, entry) => sum + entry.tricks, 0),
+  });
+}
+
 /** Translation keys for "received from", by the giver's side. */
 const RECEIVED_FROM_KEYS = {
   right: "gameScreen.receivedFrom.right",
@@ -132,15 +152,17 @@ interface TableViewProps {
   readonly onPass: () => void;
   /** The human passes these 3 cards in a frisch. */
   readonly onFrisch: (cards: readonly Card[]) => void;
+  /** The human declares `tricks`. */
+  readonly onDeclare: (tricks: number) => void;
   /** The table has shown animation `id`. */
   readonly onAnimationDone: (id: number) => void;
 }
 
 /**
- * The game table (A-10 to A-13): the viewer at the bottom with their hand,
+ * The game table (A-10 to A-14): the viewer at the bottom with their hand,
  * the other three players around, the trick and the trump in the middle.
- * When the human is to bid or choose frisch cards, a picker takes the
- * middle row.
+ * When the human is to bid, choose frisch cards or declare, a picker takes
+ * the middle row.
  *
  * The table is laid out left to right in every language: "right" is the
  * player on the viewer's right, as at a real table, so the sides must not
@@ -156,6 +178,7 @@ export function TableView({
   onBid,
   onPass,
   onFrisch,
+  onDeclare,
   onAnimationDone,
 }: TableViewProps) {
   const { t } = useI18n();
@@ -188,6 +211,8 @@ export function TableView({
     };
   }, [animation, timings, onAnimationDone]);
 
+  const canDeclare =
+    view.phase === "declaration" && animation === null && game.legalActions.length > 0;
   const canBid = view.phase === "auction" && animation === null && game.legalActions.length > 0;
   const canPlay = view.phase === "play" && animation === null && game.legalActions.length > 0;
   const playable = useMemo(
@@ -297,6 +322,16 @@ export function TableView({
               received={receivedText}
               onBid={onBid}
               onPass={onPass}
+            />
+          </View>
+        ) : canDeclare ? (
+          <View style={styles.pickerRow}>
+            <DeclarationPanel
+              view={view}
+              legal={game.legalActions}
+              trump={centreText(t, tableCentre(view), view.player)}
+              soFar={declarationsText(t, view)}
+              onDeclare={onDeclare}
             />
           </View>
         ) : canFrisch && frisch !== null ? (

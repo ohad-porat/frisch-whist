@@ -113,6 +113,20 @@ export const en = {
       across: "From across: {cards}",
       left: "From the left: {cards}",
     },
+    declarationPanel: {
+      title: "Your declaration · {trump}",
+      soFar: "{entries} · total {total}",
+      partial: {
+        one: "Total so far {total} · 1 more to declare",
+        other: "Total so far {total} · {count} more to declare",
+      },
+      finalOver: "Total {total} · Over by {by}",
+      finalUnder: "Total {total} · Under by {by}",
+      forbidden: "Not {value}: the total would be exactly 13",
+      hint: "How many tricks will you take?",
+      choose: "Choose a number",
+      declare: "Declare {count}",
+    },
     cardsLeft: {
       one: "1 card",
       other: "{count} cards",

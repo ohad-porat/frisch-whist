@@ -238,7 +238,7 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **The trick on the table is built from events** (`ShownTrick`, `updateShownTrick`), not from the `PlayerView`, which empties a trick as soon as it is won. A won trick stays, with its winner, until it has been collected.
 - **Reduced motion:** with the system setting on, cards do not fly, slide or come in, but a won trick still stays for a moment so it can be read.
 - **Picking a card** (`game/cardSelection.ts`, pure): a first tap raises a card, a tap on another moves the choice, a second tap on the raised card plays it, and a tap anywhere else on the table clears it. Dragging a card up past a third of its height plays it at once. Only legal cards respond, and only when nothing is being animated; when the human is to play, the other cards are greyed out. One tap and one drag gesture cover the whole hand, and the card is found from where the touch starts (`cardIndexAt`), so overlapping cards need no gesture each.
-- **Stand-in for the other phases** (`game/standIn.ts`, temporary): declarations get their screen in A-14 (the auction and the frisch got theirs in A-12 and A-13). Until then an easy bot makes the human's moves in those phases, from the human's own `PlayerView`, so a normal game reaches the cards. Each of those tickets removes its phase, and A-14 deletes the module.
+- **Stand-in (removed in A-14):** until each phase had its screen (A-12 to A-14), an easy bot made the human's moves in it, so a normal game reached the cards.
 
 ## Auction (A-12)
 
@@ -253,4 +253,11 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **Choosing in the hand:** `game/frischSelection.ts` (pure) keeps the chosen cards. A tap raises a card and a second tap lowers it; once 3 are raised, a tap on another card does nothing until one is lowered, so it is always clear which card left the choice. The hand's gestures only report taps (`onTap`); the table decides what a tap means in each phase.
 - **Panel:** like the bid picker, a panel takes the middle row while the human chooses. It names the frisch and its direction (`frischInfo`, from the engine's `frischDirection`), counts the chosen cards and passes them. After passing, the engine keeps the choice (`view.selection`) and the cards stay raised until everyone has chosen.
 - **Cards received:** the `PlayerView` already records what each frisch gave and took. Through the auction after a frisch, the received cards get a highlight frame in the hand (`PlayingCard`'s `marked`), and the bid picker lists them in hand order. The list is isolated as left-to-right text (U+2066/U+2069), so a Hebrew line around it does not reorder the cards.
-- **Shared pieces:** the bid picker and the frisch panel share `TablePanel` and `TableButton`.
+- **Shared pieces:** the bid picker, the frisch panel and the declaration panel share `TablePanel`, `TableButton` and `PickerButton`.
+
+## Declarations (A-14)
+
+- **Model:** `game/declarationPicker.ts` (pure) reads the open values from the human's legal actions only, so the rule that the total may not be 13 stays in the engine. It also lists the declarations so far in turn order (the auction winner first: their bid is their declaration) and works out what a choice leads to.
+- **Panel:** in the middle row, like the other pickers. Its title names the trump, since the panel hides the middle of the table. Under it are the declarations so far with their total, then 0–13 in two rows of 7, so the buttons stay a full touch target on a small phone.
+- **No default:** nothing is chosen at first, and the Declare button names the choice once there is one. A preselected number could read as advice.
+- **One status line:** before a choice it names the forbidden value for the last declarer, or asks for a number. After a choice it says what the choice leads to: the running total and how many still declare, or, for the last declarer, the final total and whether the round is Over or Under. Keeping this to one line means the panel does not grow when a number is chosen; on an iPhone SE it fits between the top seat and the human's panel.
