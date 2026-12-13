@@ -2,10 +2,11 @@ import { FULL_HAND } from "../game/tableSizes";
 import type { AnimatedEvent } from "../game/tableFeed";
 
 /**
- * How long the table's animations take (A-11), in milliseconds. Scaled by
- * the animation speed setting. With the system's reduce-motion setting on,
+ * How long the table's animations take (A-11, A-20), in milliseconds: one
+ * place for every motion on the table, so they keep one pace. Scaled by the
+ * animation speed setting. With the system's reduce-motion setting on,
  * nothing moves, but a won trick still stays on the table for a moment, so
- * its cards can be read before they go.
+ * its cards can be read before they go. The easing is in `motion.ts`.
  */
 export interface TableTimings {
   /** A played card flying to the trick. */
@@ -18,6 +19,16 @@ export interface TableTimings {
   readonly dealCardMs: number;
   /** Between one dealt card and the next. */
   readonly dealStaggerMs: number;
+  /** Frisch cards passing to the next player. */
+  readonly frischMs: number;
+  /** A panel coming into or leaving the middle row. */
+  readonly panelMs: number;
+  /** Text and highlights fading in or out: calls, the turn, received cards. */
+  readonly fadeMs: number;
+  /** A seat's score counting to its new total at the end of a round. */
+  readonly scoreCountMs: number;
+  /** Between one row of the round summary and the next. */
+  readonly rowStaggerMs: number;
 }
 
 const BASE: TableTimings = {
@@ -26,16 +37,27 @@ const BASE: TableTimings = {
   collectMs: 300,
   dealCardMs: 200,
   dealStaggerMs: 35,
+  frischMs: 500,
+  panelMs: 220,
+  fadeMs: 180,
+  scoreCountMs: 700,
+  rowStaggerMs: 70,
 };
 
 export function tableTimings(durationFactor: number, reduceMotion: boolean): TableTimings {
   const scale = (ms: number) => Math.round(ms * durationFactor);
+  const motion = (ms: number) => (reduceMotion ? 0 : scale(ms));
   return {
-    flightMs: reduceMotion ? 0 : scale(BASE.flightMs),
+    flightMs: motion(BASE.flightMs),
     trickPauseMs: scale(BASE.trickPauseMs),
-    collectMs: reduceMotion ? 0 : scale(BASE.collectMs),
-    dealCardMs: reduceMotion ? 0 : scale(BASE.dealCardMs),
-    dealStaggerMs: reduceMotion ? 0 : scale(BASE.dealStaggerMs),
+    collectMs: motion(BASE.collectMs),
+    dealCardMs: motion(BASE.dealCardMs),
+    dealStaggerMs: motion(BASE.dealStaggerMs),
+    frischMs: motion(BASE.frischMs),
+    panelMs: motion(BASE.panelMs),
+    fadeMs: motion(BASE.fadeMs),
+    scoreCountMs: motion(BASE.scoreCountMs),
+    rowStaggerMs: motion(BASE.rowStaggerMs),
   };
 }
 
@@ -48,5 +70,7 @@ export function animationDuration(event: AnimatedEvent, timings: TableTimings): 
       return timings.flightMs;
     case "trickWon":
       return timings.trickPauseMs + timings.collectMs;
+    case "frischCompleted":
+      return timings.frischMs;
   }
 }

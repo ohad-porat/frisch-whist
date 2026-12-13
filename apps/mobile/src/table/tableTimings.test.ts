@@ -7,7 +7,9 @@ describe("tableTimings", () => {
     const normal = tableTimings(1, false);
     const slow = tableTimings(1.5, false);
     expect(slow.flightMs).toBe(Math.round(normal.flightMs * 1.5));
-    expect(slow.trickPauseMs).toBe(Math.round(normal.trickPauseMs * 1.5));
+    for (const key of Object.keys(normal) as (keyof typeof normal)[]) {
+      expect(slow[key]).toBe(Math.round(normal[key] * 1.5));
+    }
   });
 
   it("drops all motion but keeps the pause on a won trick when motion is reduced", () => {
@@ -18,6 +20,11 @@ describe("tableTimings", () => {
       collectMs: 0,
       dealCardMs: 0,
       dealStaggerMs: 0,
+      frischMs: 0,
+      panelMs: 0,
+      fadeMs: 0,
+      scoreCountMs: 0,
+      rowStaggerMs: 0,
     });
   });
 });
@@ -35,6 +42,9 @@ describe("animationDuration", () => {
     expect(animationDuration({ type: "dealt", dealer: 0, redeal: false }, timings)).toBe(
       timings.dealCardMs + 12 * timings.dealStaggerMs,
     );
+    expect(
+      animationDuration({ type: "frischCompleted", frischCount: 1, minimumBid: 6 }, timings),
+    ).toBe(timings.frischMs);
   });
 
   it("is instant for cards and deals when motion is reduced", () => {

@@ -10,6 +10,7 @@ import {
 } from "react-native-gesture-handler";
 import Animated, {
   FadeInUp,
+  Keyframe,
   LinearTransition,
   type SharedValue,
   useAnimatedStyle,
@@ -19,8 +20,10 @@ import Animated, {
 
 import { CARD_ASPECT_RATIO, type CardState, PlayingCard } from "../cards";
 import { cardIndexAt } from "../game/cardSelection";
+import type { TableSide } from "../game/table";
 import { type TableSizes, handWidth } from "../game/tableSizes";
 
+import { TABLE_EASING } from "./motion";
 import type { TableTimings } from "./tableTimings";
 
 /** How far a chosen card rises, as a share of the card height. */
@@ -119,6 +122,10 @@ interface HandRowProps {
   readonly received: ReadonlySet<Card>;
   /** Changes with every deal, so a new deal's cards come in again. */
   readonly deal: number;
+  /** In a frisch (A-20): the raised cards leave towards this side. */
+  readonly passTo: TableSide | null;
+  /** While a frisch's cards change hands: new cards come from this side. */
+  readonly receiveFrom: TableSide | null;
   readonly timings: TableTimings;
 }
 
@@ -127,10 +134,12 @@ interface HandRowProps {
  * showing at least its corner. Chosen cards are raised; when the human is to
  * play, the cards they may not play are greyed out; cards just received in a
  * frisch are marked. Cards come in one by one on a deal and close up when
- * one leaves.
+ * one leaves. In a frisch, the passed cards fly off towards their receiver
+ * and the received ones come in from their giver (A-20).
  */
 export function HandRow(props: HandRowProps) {
   const { cards, sizes, gestures, disabled, raised, received, deal, timings } = props;
+  const { passTo, receiveFrom } = props;
   const { handCardWidth, handStep } = sizes;
   const cardHeight = handCardWidth * CARD_ASPECT_RATIO;
   const raise = Math.round(cardHeight * RAISE);
@@ -161,6 +170,8 @@ export function HandRow(props: HandRowProps) {
               marked={received.has(card)}
               gestures={gestures}
               timings={timings}
+              leaveTo={raised.has(card) ? passTo : null}
+              arriveFrom={receiveFrom}
             />
           );
         })}
@@ -179,6 +190,34 @@ interface HandCardProps {
   readonly marked: boolean;
   readonly gestures: HandGestures;
   readonly timings: TableTimings;
+  /** Where the card goes if it leaves the hand now, if anywhere special. */
+  readonly leaveTo: TableSide | null;
+  /** Where the card comes from if it joins the hand now (a frisch). */
+  readonly arriveFrom: TableSide | null;
+}
+
+/** How far a frisch card travels between the hand and a side, in card widths. */
+const FRISCH_TRAVEL: Readonly<Record<TableSide, { readonly x: number; readonly y: number }>> = {
+  left: { x: -3, y: -3 },
+  right: { x: 3, y: -3 },
+  top: { x: 0, y: -6 },
+  bottom: { x: 0, y: 0 },
+};
+
+/** A card moving between the hand and `side`: `away` leaves, else arrives. */
+function frischMotion(side: TableSide, width: number, durationMs: number, away: boolean) {
+  const far = {
+    opacity: 0,
+    transform: [
+      { translateX: FRISCH_TRAVEL[side].x * width },
+      { translateY: FRISCH_TRAVEL[side].y * width },
+    ],
+  };
+  const near = { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }] };
+  return new Keyframe({
+    0: away ? near : far,
+    100: { ...(away ? far : near), easing: TABLE_EASING },
+  }).duration(durationMs);
 }
 
 function HandCard({
@@ -191,17 +230,27 @@ function HandCard({
   marked,
   gestures,
   timings,
+  leaveTo,
+  arriveFrom,
 }: HandCardProps) {
   const { dragIndex, dragY } = gestures;
   const dragStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: dragIndex.get() === index ? dragY.get() : 0 }],
   }));
   // Under reduced motion (zero durations) cards neither come in nor slide.
+  const frischMs = timings.frischMs;
   const animations = {
     ...(timings.dealCardMs > 0 && {
-      entering: FadeInUp.duration(timings.dealCardMs).delay(index * timings.dealStaggerMs),
+      entering:
+        arriveFrom === null
+          ? FadeInUp.duration(timings.dealCardMs).delay(index * timings.dealStaggerMs)
+          : frischMotion(arriveFrom, width, frischMs, false),
     }),
-    ...(timings.flightMs > 0 && { layout: LinearTransition.duration(timings.flightMs) }),
+    ...(frischMs > 0 &&
+      leaveTo !== null && { exiting: frischMotion(leaveTo, width, frischMs, true) }),
+    ...(timings.flightMs > 0 && {
+      layout: LinearTransition.duration(timings.flightMs).easing(TABLE_EASING),
+    }),
   };
   return (
     // Layout and deal animations on the outer view, the drag on the inner
@@ -213,6 +262,7 @@ function HandCard({
           width={width}
           state={state}
           marked={marked}
+          markFadeMs={timings.fadeMs}
           testID={`hand-card-${String(card)}`}
         />
       </Animated.View>

@@ -1,6 +1,7 @@
 import type { Card } from "@frisch-whist/engine";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { type JsxAST, SvgAst, parse } from "react-native-svg";
 
 import { cardName, useI18n } from "../i18n";
@@ -55,6 +56,8 @@ export interface PlayingCardProps {
    * in a frisch (A-13). Independent of `state`.
    */
   readonly marked?: boolean;
+  /** How long the frame takes to fade in or out; 0 (the default) shows it at once. */
+  readonly markFadeMs?: number;
   readonly testID?: string | undefined;
 }
 
@@ -63,6 +66,7 @@ export const PlayingCard = memo(function PlayingCard({
   width,
   state = "normal",
   marked = false,
+  markFadeMs = 0,
   testID,
 }: PlayingCardProps) {
   const { t } = useI18n();
@@ -93,7 +97,11 @@ export const PlayingCard = memo(function PlayingCard({
         />
       )}
       {marked && (
-        <View
+        <Animated.View
+          {...(markFadeMs > 0 && {
+            entering: FadeIn.duration(markFadeMs),
+            exiting: FadeOut.duration(markFadeMs),
+          })}
           testID={testID === undefined ? undefined : `${testID}-marked`}
           pointerEvents="none"
           style={[
