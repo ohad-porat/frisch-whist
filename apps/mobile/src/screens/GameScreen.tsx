@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppText } from "../components";
+import { frischAction } from "../game/frischSelection";
 import { useGameSession } from "../game/useGameSession";
 import { describeUnexpectedError, useI18n } from "../i18n";
 import type { ScreenProps } from "../navigation/types";
@@ -39,6 +40,12 @@ export function GameScreen({ route }: ScreenProps<"Game">) {
           }}
           onPass={() => {
             game.session.submit({ type: "pass", player: game.table.game.viewer });
+          }}
+          onFrisch={(cards) => {
+            const action = frischAction(game.table.game.viewer, cards);
+            if (action !== null) {
+              game.session.submit(action);
+            }
           }}
           onAnimationDone={onAnimationDone}
         />

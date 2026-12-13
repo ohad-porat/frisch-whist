@@ -1,16 +1,15 @@
 import { type Action, type Phase, type PlayerView, createBot } from "@frisch-whist/engine";
 
 /**
- * A temporary stand-in for the human (A-11). Card play (A-11) and the
- * auction (A-12) have a UI, but the frisch and declarations get theirs only
- * in A-13 and A-14; until then an easy bot decides those moves for the
- * human, so a normal game goes on. Each of those tickets removes its phase
- * from `STAND_IN_PHASES`, and A-14 deletes this module.
+ * A temporary stand-in for the human (A-11). Card play (A-11), the auction
+ * (A-12) and the frisch (A-13) have a UI, but declarations get theirs only
+ * in A-14; until then an easy bot declares for the human, so a normal game
+ * goes on. A-14 deletes this module.
  *
  * The stand-in sees only the human's own `PlayerView` and picks one of the
  * human's legal actions, exactly as a bot in that seat would.
  */
-export const STAND_IN_PHASES: ReadonlySet<Phase> = new Set<Phase>(["frisch", "declaration"]);
+export const STAND_IN_PHASES: ReadonlySet<Phase> = new Set<Phase>(["declaration"]);
 
 /** The easy bot keeps no memory, so one instance serves every decision. */
 const standInBot = createBot("easy", 0);

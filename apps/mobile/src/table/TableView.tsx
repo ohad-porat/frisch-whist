@@ -1,10 +1,25 @@
-import { type Bid, type Card, NO_TRUMP, type Player } from "@frisch-whist/engine";
+import {
+  type Bid,
+  type Card,
+  FRISCH_CARD_COUNT,
+  NO_TRUMP,
+  type Player,
+} from "@frisch-whist/engine";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { useReducedMotion } from "react-native-reanimated";
 
-import { type Selection, keepSelection, playableCards } from "../game/cardSelection";
+import { type Selection, keepSelection, playableCards, tapCard } from "../game/cardSelection";
+import {
+  type FrischChoice,
+  NO_FRISCH_CHOICE,
+  type ReceivedCards,
+  frischInfo,
+  keepFrischChoice,
+  receivedCards,
+  toggleFrischCard,
+} from "../game/frischSelection";
 import {
   type AuctionHistory,
   type GameProgress,
@@ -23,7 +38,8 @@ import { animationDurationFactor, useSettings } from "../settings";
 import { useTheme } from "../theme";
 
 import { BidPicker } from "./BidPicker";
-import { SUIT_SYMBOLS, shortBidText } from "./bidText";
+import { SUIT_SYMBOLS, cardListText, shortBidText } from "./bidText";
+import { FrischPanel } from "./FrischPanel";
 import { HandRow, useHandGestures } from "./HandRow";
 import { SEAT_NAME_KEYS, SeatPanel } from "./SeatPanel";
 import { TableText } from "./TableText";
@@ -77,6 +93,33 @@ function historyText(t: Translate, history: AuctionHistory, viewer: Player): str
     .join(" · ");
 }
 
+/** Translation keys for "received from", by the giver's side. */
+const RECEIVED_FROM_KEYS = {
+  right: "gameScreen.receivedFrom.right",
+  top: "gameScreen.receivedFrom.across",
+  left: "gameScreen.receivedFrom.left",
+} as const;
+
+/** "From the left: A♠ 7♥ 3♣", or empty when nothing was received. */
+function receivedLine(
+  t: Translate,
+  received: ReceivedCards | null,
+  viewer: Player,
+  hand: readonly Card[],
+): string {
+  if (received === null) {
+    return "";
+  }
+  const side = sideOf(received.from, viewer);
+  // Cards always come from another player, never from the viewer's own seat.
+  if (side === "bottom") {
+    return "";
+  }
+  // In the hand's order, so the line reads like the hand below it.
+  const inHandOrder = hand.filter((card) => received.cards.includes(card));
+  return t(RECEIVED_FROM_KEYS[side], { cards: cardListText(inHandOrder) });
+}
+
 const NO_CARDS: ReadonlySet<Card> = new Set();
 
 interface TableViewProps {
@@ -87,14 +130,17 @@ interface TableViewProps {
   readonly onBid: (bid: Bid) => void;
   /** The human passes in the auction. */
   readonly onPass: () => void;
+  /** The human passes these 3 cards in a frisch. */
+  readonly onFrisch: (cards: readonly Card[]) => void;
   /** The table has shown animation `id`. */
   readonly onAnimationDone: (id: number) => void;
 }
 
 /**
- * The game table (A-10 to A-12): the viewer at the bottom with their hand,
- * the other three players around, the trick and the trump in the middle, and
- * the bid picker in place of the middle row when they are to bid.
+ * The game table (A-10 to A-13): the viewer at the bottom with their hand,
+ * the other three players around, the trick and the trump in the middle.
+ * When the human is to bid or choose frisch cards, a picker takes the
+ * middle row.
  *
  * The table is laid out left to right in every language: "right" is the
  * player on the viewer's right, as at a real table, so the sides must not
@@ -104,7 +150,14 @@ interface TableViewProps {
  * when that is done, after the event's `animationDuration`. The human may
  * pick a card only when nothing is being shown.
  */
-export function TableView({ table, onPlay, onBid, onPass, onAnimationDone }: TableViewProps) {
+export function TableView({
+  table,
+  onPlay,
+  onBid,
+  onPass,
+  onFrisch,
+  onAnimationDone,
+}: TableViewProps) {
   const { t } = useI18n();
   const { settings } = useSettings();
   const { colors, spacing } = useTheme();
@@ -146,15 +199,58 @@ export function TableView({ table, onPlay, onBid, onPass, onAnimationDone }: Tab
   const selection = keepSelection(chosen, playable);
 
   const hand = useMemo(() => handOrder(view.hand), [view.hand]);
+
+  // A frisch (A-13): up to 3 raised cards, kept until the human passes them.
+  const canFrisch = view.phase === "frisch" && animation === null && game.legalActions.length > 0;
+  const [frischPicked, setFrischPicked] = useState<FrischChoice>(NO_FRISCH_CHOICE);
+  const frischChoice = canFrisch ? keepFrischChoice(frischPicked, hand) : NO_FRISCH_CHOICE;
+  // Once passed, the engine keeps the choice; it stays raised while the others choose.
+  const passedCards = view.phase === "frisch" ? view.selection : null;
+  const raised = useMemo(
+    () =>
+      new Set<Card>(
+        passedCards ?? (canFrisch ? frischChoice : selection === null ? [] : [selection]),
+      ),
+    [passedCards, canFrisch, frischChoice, selection],
+  );
+  const received = useMemo(() => receivedCards(view), [view]);
+  const receivedSet = useMemo(() => new Set<Card>(received?.cards ?? []), [received]);
+  const disabled = useMemo(
+    () => (canPlay ? new Set(hand.filter((card) => !playable.has(card))) : NO_CARDS),
+    [canPlay, hand, playable],
+  );
+
+  const frisch = frischInfo(view);
+  const receivedText = receivedLine(t, received, view.player, hand);
+
   const gestures = useHandGestures({
     cards: hand,
     sizes,
-    playable,
-    selection,
-    onSelect: setChosen,
-    onPlay,
+    draggable: playable,
+    onTap: (card) => {
+      if (canFrisch) {
+        if (card !== null) {
+          setFrischPicked(toggleFrischCard(frischChoice, card));
+        }
+        return;
+      }
+      if (card === null) {
+        setChosen(null);
+        return;
+      }
+      const result = tapCard(selection, card, playable);
+      setChosen(result.selection);
+      if (result.play !== null) {
+        onPlay(result.play);
+      }
+    },
+    onDragPlay: (card) => {
+      setChosen(null);
+      onPlay(card);
+    },
   });
-  // A tap anywhere else on the table puts the raised card back.
+  // A tap anywhere else on the table puts the raised card back (in play only:
+  // frisch cards are lowered one by one).
   const clearTap = useTapGesture({
     runOnJS: true,
     requireToFail: [gestures.tap, gestures.pan],
@@ -198,8 +294,23 @@ export function TableView({ table, onPlay, onBid, onPass, onAnimationDone }: Tab
               key={auctionHistory.length}
               legal={game.legalActions}
               history={historyText(t, auctionHistory, view.player)}
+              received={receivedText}
               onBid={onBid}
               onPass={onPass}
+            />
+          </View>
+        ) : canFrisch && frisch !== null ? (
+          // Like the bid picker; the cards are chosen in the hand below.
+          <View style={styles.pickerRow}>
+            <FrischPanel
+              frisch={frisch}
+              chosen={frischChoice.length}
+              onConfirm={() => {
+                if (frischChoice.length === FRISCH_CARD_COUNT) {
+                  onFrisch(frischChoice);
+                  setFrischPicked(NO_FRISCH_CHOICE);
+                }
+              }}
             />
           </View>
         ) : (
@@ -212,7 +323,9 @@ export function TableView({ table, onPlay, onBid, onPass, onAnimationDone }: Tab
               ]}
             >
               <TableText variant="label" testID="table-centre">
-                {centreText(t, tableCentre(view), view.player)}
+                {passedCards === null
+                  ? centreText(t, tableCentre(view), view.player)
+                  : t("gameScreen.frischPanel.waiting")}
               </TableText>
               <TrickArea
                 cards={trickCards(trick, view.player)}
@@ -233,9 +346,9 @@ export function TableView({ table, onPlay, onBid, onPass, onAnimationDone }: Tab
             cards={hand}
             sizes={sizes}
             gestures={gestures}
-            playable={playable}
-            showPlayable={canPlay}
-            selection={selection}
+            disabled={disabled}
+            raised={raised}
+            received={receivedSet}
             deal={deal}
             timings={timings}
           />

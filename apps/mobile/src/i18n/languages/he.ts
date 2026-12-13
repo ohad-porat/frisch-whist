@@ -88,6 +88,18 @@ export const he = {
       bid: "הצעה: {bid}",
       history: "{player} {call}",
     },
+    frischPanel: {
+      title: "פריש {number}: בחר 3 קלפים להעביר {direction}",
+      hint: "לחיצה על קלף ביד בוחרת אותו, לחיצה נוספת מחזירה.",
+      count: "נבחרו {count} מתוך {total}",
+      confirm: "העבר את הקלפים",
+      waiting: "מחכים שהשאר יבחרו",
+    },
+    receivedFrom: {
+      right: "קיבלת מימין: {cards}",
+      across: "קיבלת מהשחקן ממול: {cards}",
+      left: "קיבלת משמאל: {cards}",
+    },
     cardsLeft: {
       one: "קלף אחד",
       two: "שני קלפים",

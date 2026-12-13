@@ -43,10 +43,18 @@ const DISABLED_SHADE = "rgba(60, 60, 60, 0.45)";
 /** Darkens the white face a little in dark mode so it does not glare. */
 const DARK_MODE_SHADE = "rgba(0, 0, 0, 0.12)";
 
+/** The frame around a marked card: the table's highlight colour. */
+const MARK_WIDTH_SHARE = 0.045;
+
 export interface PlayingCardProps {
   readonly card: Card;
   readonly width: number;
   readonly state?: CardState;
+  /**
+   * Frames the card in the highlight colour, such as a card just received
+   * in a frisch (A-13). Independent of `state`.
+   */
+  readonly marked?: boolean;
   readonly testID?: string | undefined;
 }
 
@@ -54,10 +62,11 @@ export const PlayingCard = memo(function PlayingCard({
   card,
   width,
   state = "normal",
+  marked = false,
   testID,
 }: PlayingCardProps) {
   const { t } = useI18n();
-  const { scheme } = useTheme();
+  const { colors, scheme } = useTheme();
   const height = width * CARD_ASPECT_RATIO;
   const radius = cardCornerRadius(width);
   return (
@@ -80,6 +89,20 @@ export const PlayingCard = memo(function PlayingCard({
           style={[
             StyleSheet.absoluteFill,
             { borderRadius: radius, backgroundColor: DARK_MODE_SHADE },
+          ]}
+        />
+      )}
+      {marked && (
+        <View
+          testID={testID === undefined ? undefined : `${testID}-marked`}
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderRadius: radius,
+              borderWidth: Math.max(2, Math.round(width * MARK_WIDTH_SHARE)),
+              borderColor: colors.tableHighlight,
+            },
           ]}
         />
       )}

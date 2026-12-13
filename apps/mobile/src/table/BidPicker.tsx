@@ -7,11 +7,11 @@ import { bidName, strainName, useI18n } from "../i18n";
 import { MIN_TOUCH_SIZE, useTheme } from "../theme";
 
 import { shortBidText, strainSymbol } from "./bidText";
+import { TableButton, TablePanel } from "./TablePanel";
 import { TableText } from "./TableText";
 
 /** Red suits get the card colour, so the symbols read as on the cards. */
 const RED_SUIT = "#c62828";
-const PANEL_BACKDROP = "rgba(0, 0, 0, 0.22)";
 const DISABLED_OPACITY = 0.35;
 const PRESSED_OPACITY = 0.7;
 
@@ -20,6 +20,8 @@ interface BidPickerProps {
   readonly legal: readonly Action[];
   /** The calls of this auction so far, as one line; empty before the first. */
   readonly history: string;
+  /** The cards received in the frisch just played, as one line; empty if none (A-13). */
+  readonly received: string;
   readonly onBid: (bid: Bid) => void;
   readonly onPass: () => void;
 }
@@ -33,9 +35,9 @@ interface BidPickerProps {
  * The rows run in the language's reading direction, unlike the table around
  * them, whose sides never flip.
  */
-export function BidPicker({ legal, history, onBid, onPass }: BidPickerProps) {
+export function BidPicker({ legal, history, received, onBid, onPass }: BidPickerProps) {
   const { t, direction } = useI18n();
-  const { radius, spacing } = useTheme();
+  const { spacing } = useTheme();
   const bids = useMemo(() => legalBids(legal), [legal]);
   const grid = useMemo(() => bidGrid(bids), [bids]);
   const [choice, setChoice] = useState<Bid | null>(() => initialBid(bids));
@@ -43,11 +45,13 @@ export function BidPicker({ legal, history, onBid, onPass }: BidPickerProps) {
   const row = [styles.row, { flexDirection: rowDirection, gap: spacing.xs }] as const;
 
   return (
-    <View
-      testID="bid-picker"
-      style={[styles.panel, { borderRadius: radius.md, padding: spacing.sm, gap: spacing.sm }]}
-    >
+    <TablePanel testID="bid-picker">
       <TableText variant="label">{t("gameScreen.bidPicker.title")}</TableText>
+      {received !== "" && (
+        <TableText testID="bid-received" highlight>
+          {received}
+        </TableText>
+      )}
       {history !== "" && <TableText testID="bid-history">{history}</TableText>}
       <View style={row}>
         {grid.numbers.map((tricks) => (
@@ -81,13 +85,13 @@ export function BidPicker({ legal, history, onBid, onPass }: BidPickerProps) {
         ))}
       </View>
       <View style={row}>
-        <ActionButton
+        <TableButton
           testID="bid-pass"
           title={t("gameScreen.bidPicker.pass")}
           accessibilityLabel={t("gameScreen.bidPicker.pass")}
           onPress={onPass}
         />
-        <ActionButton
+        <TableButton
           testID="bid-submit"
           primary
           disabled={choice === null}
@@ -104,7 +108,7 @@ export function BidPicker({ legal, history, onBid, onPass }: BidPickerProps) {
           }}
         />
       </View>
-    </View>
+    </TablePanel>
   );
 }
 
@@ -155,66 +159,11 @@ function PickerButton({
   );
 }
 
-interface ActionButtonProps {
-  readonly title: string;
-  readonly accessibilityLabel: string;
-  readonly onPress: () => void;
-  readonly primary?: boolean;
-  readonly disabled?: boolean;
-  readonly testID: string;
-}
-
-function ActionButton({
-  title,
-  accessibilityLabel,
-  onPress,
-  primary = false,
-  disabled = false,
-  testID,
-}: ActionButtonProps) {
-  const { colors, radius, typography } = useTheme();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.actionButton,
-        {
-          borderRadius: radius.md,
-          backgroundColor: primary ? colors.tableHighlight : "transparent",
-          borderColor: colors.onTable,
-          borderWidth: primary ? 0 : StyleSheet.hairlineWidth * 2,
-          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
-        },
-      ]}
-    >
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={[typography.button, { color: primary ? "#1b1b1b" : colors.onTable }]}
-      >
-        {title}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  panel: { alignSelf: "stretch", backgroundColor: PANEL_BACKDROP },
   row: { justifyContent: "center" },
   pickerButton: {
     flex: 1,
     maxWidth: 52,
-    minHeight: MIN_TOUCH_SIZE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionButton: {
-    flex: 1,
     minHeight: MIN_TOUCH_SIZE,
     alignItems: "center",
     justifyContent: "center",
