@@ -1,6 +1,7 @@
 import type { GameEvent } from "@frisch-whist/engine";
 
 import type { GameSession, GameSnapshot } from "./gameSession";
+import { EMPTY_ROUND_HISTORY, type RoundHistory, updateRoundHistory } from "./roundHistory";
 import {
   type AuctionHistory,
   type AuctionLog,
@@ -25,6 +26,10 @@ import {
  * `animation` and acknowledges it only when the screen calls `finish`. The
  * session moves no bot while an event is unacknowledged, so play waits for
  * each animation, and every card is seen land before the next one.
+ *
+ * The end of a round is held the same way (A-15), as `roundEnd`, until the
+ * human has read the round summary; the feed also keeps every finished
+ * round for it and for the scoreboard.
  */
 
 /** Events the table animates. The screen may finish one at once (reduced motion). */
@@ -34,6 +39,14 @@ export interface TableAnimation {
   /** Distinct for every held event, so the screen can tell two apart. */
   readonly id: number;
   readonly event: AnimatedEvent;
+}
+
+/** The end of a round, held until the human goes on (A-15). */
+export type RoundEndEvent = Extract<GameEvent, { type: "roundScored" | "roundCancelled" }>;
+
+export interface HeldRoundEnd {
+  readonly id: number;
+  readonly event: RoundEndEvent;
 }
 
 export interface TableSnapshot {
@@ -46,13 +59,17 @@ export interface TableSnapshot {
   readonly animation: TableAnimation | null;
   /** Counts the deals seen, so a new deal's cards are new elements. */
   readonly deal: number;
+  /** Every finished round, and the one in progress (A-15). */
+  readonly rounds: RoundHistory;
+  /** The round that just ended, held until `finish`, or null. */
+  readonly roundEnd: HeldRoundEnd | null;
 }
 
 export interface TableFeed {
   getSnapshot(): TableSnapshot;
   /** Calls `listener` after every change; returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
-  /** The screen has shown animation `id`; the game goes on. */
+  /** The screen has shown animation or round end `id`; the game goes on. */
   finish(id: number): void;
   /** Stops following the session. Does not dispose it. */
   close(): void;
@@ -62,6 +79,10 @@ function isAnimated(event: GameEvent): event is AnimatedEvent {
   return event.type === "dealt" || event.type === "cardPlayed" || event.type === "trickWon";
 }
 
+function isRoundEnd(event: GameEvent): event is RoundEndEvent {
+  return event.type === "roundScored" || event.type === "roundCancelled";
+}
+
 export function createTableFeed(session: GameSession): TableFeed {
   const first = session.getSnapshot();
   let auctionLog = EMPTY_AUCTION_LOG;
@@ -69,14 +90,26 @@ export function createTableFeed(session: GameSession): TableFeed {
   let trick = shownTrickOf(first.view);
   let deal = 0;
   let animation: TableAnimation | null = null;
+  let rounds = EMPTY_ROUND_HISTORY;
+  let roundEnd: HeldRoundEnd | null = null;
   let nextId = 1;
-  let snapshot: TableSnapshot = { game: first, auctionLog, auctionHistory, trick, animation, deal };
+  let snapshot: TableSnapshot = {
+    game: first,
+    auctionLog,
+    auctionHistory,
+    trick,
+    animation,
+    deal,
+    rounds,
+    roundEnd,
+  };
   const listeners = new Set<() => void>();
 
   function fold(event: GameEvent): void {
     auctionLog = updateAuctionLog(auctionLog, [event]);
     auctionHistory = updateAuctionHistory(auctionHistory, [event]);
     trick = updateShownTrick(trick, event);
+    rounds = updateRoundHistory(rounds, event);
     if (event.type === "dealt") {
       deal += 1;
     }
@@ -84,8 +117,8 @@ export function createTableFeed(session: GameSession): TableFeed {
 
   function onSessionChange(): void {
     const game = session.getSnapshot();
-    if (animation === null) {
-      // Fold events up to and including the first animated one.
+    if (animation === null && roundEnd === null) {
+      // Fold events up to and including the first held one.
       let folded = 0;
       for (const event of game.pendingEvents) {
         fold(event);
@@ -94,9 +127,14 @@ export function createTableFeed(session: GameSession): TableFeed {
           animation = { id: nextId++, event };
           break;
         }
+        if (isRoundEnd(event)) {
+          roundEnd = { id: nextId++, event };
+          break;
+        }
       }
       // The held event stays pending until `finish`.
-      const acknowledged = animation === null ? folded : folded - 1;
+      const held = animation !== null || roundEnd !== null;
+      const acknowledged = held ? folded - 1 : folded;
       if (acknowledged > 0) {
         // Acknowledging changes the session again, which calls back here;
         // that call publishes the snapshot.
@@ -115,11 +153,13 @@ export function createTableFeed(session: GameSession): TableFeed {
       auctionHistory === current.auctionHistory &&
       trick === current.trick &&
       animation === current.animation &&
-      deal === current.deal
+      deal === current.deal &&
+      rounds === current.rounds &&
+      roundEnd === current.roundEnd
     ) {
       return;
     }
-    snapshot = { game, auctionLog, auctionHistory, trick, animation, deal };
+    snapshot = { game, auctionLog, auctionHistory, trick, animation, deal, rounds, roundEnd };
     for (const listener of [...listeners]) {
       listener();
     }
@@ -137,6 +177,11 @@ export function createTableFeed(session: GameSession): TableFeed {
       };
     },
     finish(id) {
+      if (roundEnd?.id === id) {
+        roundEnd = null;
+        session.acknowledge(1);
+        return;
+      }
       if (animation?.id !== id) {
         return;
       }

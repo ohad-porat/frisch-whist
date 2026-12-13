@@ -44,3 +44,24 @@ export function cardShortText(card: Card): string {
 export function cardListText(cards: readonly Card[]): string {
   return `\u2066${cards.map(cardShortText).join(" ")}\u2069`;
 }
+
+/**
+ * A score change with its sign, such as "+26" or "−20" (a true minus sign).
+ * Wrapped in left-to-right marks (U+200E) so the sign stays in front of the
+ * digits. Meant for a text of its own: the marks make a whole line read left
+ * to right (see `ScoreLine` in SeatPanel).
+ */
+export function signedText(value: number): string {
+  const text = value > 0 ? `+${String(value)}` : value < 0 ? `\u2212${String(-value)}` : "0";
+  return `\u200e${text}\u200e`;
+}
+
+/** A total score, with a true minus sign when negative, kept left to right like `signedText`. */
+export function scoreText(value: number): string {
+  return `\u200e${value < 0 ? `\u2212${String(-value)}` : String(value)}\u200e`;
+}
+
+/** Tricks taken out of tricks declared, such as "4/6", kept left to right like `signedText`. */
+export function tricksText(won: number, declared: number): string {
+  return `\u200e${String(won)}/${String(declared)}\u200e`;
+}

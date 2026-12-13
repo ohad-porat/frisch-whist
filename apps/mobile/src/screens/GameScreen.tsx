@@ -10,8 +10,11 @@ import type { ScreenProps } from "../navigation/types";
 import { TableView } from "../table/TableView";
 import { useTheme } from "../theme";
 
-/** The game (A-10, A-11): runs a session from the route's setup and shows its table. */
-export function GameScreen({ route }: ScreenProps<"Game">) {
+/**
+ * The game (A-10 to A-15): runs a session from the route's setup and shows
+ * its table; after the game, goes on to a new one or home.
+ */
+export function GameScreen({ route, navigation }: ScreenProps<"Game">) {
   const { t } = useI18n();
   const { colors, spacing } = useTheme();
   const game = useGameSession(route.params);
@@ -51,6 +54,14 @@ export function GameScreen({ route }: ScreenProps<"Game">) {
             game.session.submit({ type: "declare", player: game.table.game.viewer, tricks });
           }}
           onAnimationDone={onAnimationDone}
+          onNewGame={() => {
+            // The setup screen starts from the last setup (A-08).
+            navigation.replace("NewGame");
+          }}
+          onHome={() => {
+            navigation.popToTop();
+          }}
+          autoContinue={route.params.botsOnly === true}
         />
       );
   } else if (game.kind === "error") {

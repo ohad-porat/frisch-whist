@@ -15,7 +15,8 @@ interface TablePanelProps {
 
 /**
  * A panel on the felt for the human's choices: the bid picker (A-12), the
- * frisch (A-13) and the declaration (A-14).
+ * frisch (A-13), the declaration (A-14), the round summary and the end of
+ * the game (A-15).
  */
 export function TablePanel({ children, testID }: TablePanelProps) {
   const { radius, spacing } = useTheme();

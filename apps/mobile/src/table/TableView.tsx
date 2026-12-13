@@ -2,12 +2,14 @@ import {
   type Bid,
   type Card,
   FRISCH_CARD_COUNT,
+  MAX_TRICKS,
   NO_TRUMP,
   type Player,
   type PlayerView,
+  type Strain,
 } from "@frisch-whist/engine";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { useReducedMotion } from "react-native-reanimated";
 
@@ -24,6 +26,7 @@ import {
 import {
   type AuctionHistory,
   type GameProgress,
+  type RoundBalance,
   type TableCentre,
   gameProgress,
   handOrder,
@@ -32,6 +35,7 @@ import {
   tableSeats,
   trickCards,
 } from "../game/table";
+import type { RoundRecord } from "../game/roundHistory";
 import type { TableSnapshot } from "../game/tableFeed";
 import { tableSizes } from "../game/tableSizes";
 import { declarationsSoFar } from "../game/declarationPicker";
@@ -41,6 +45,9 @@ import { useTheme } from "../theme";
 
 import { BidPicker } from "./BidPicker";
 import { DeclarationPanel } from "./DeclarationPanel";
+import { GameOverPanel } from "./GameOverPanel";
+import { RoundSummaryPanel } from "./RoundSummaryPanel";
+import { Scoreboard } from "./Scoreboard";
 import { SUIT_SYMBOLS, cardListText, shortBidText } from "./bidText";
 import { FrischPanel } from "./FrischPanel";
 import { HandRow, useHandGestures } from "./HandRow";
@@ -69,19 +76,35 @@ function centreText(t: Translate, centre: TableCentre, viewer: Player): string {
     case "gameOver":
       return t("gameScreen.gameOver");
     case "trump": {
-      const trump =
-        centre.strain === NO_TRUMP
-          ? t("game.noTrump")
-          : t("gameScreen.trump", { suit: SUIT_SYMBOLS[centre.strain] });
-      if (centre.balance === null) {
-        return trump;
-      }
-      const balance = t(centre.balance.type === "over" ? "gameScreen.over" : "gameScreen.under", {
-        by: centre.balance.by,
-      });
-      return t("gameScreen.trumpAndBalance", { trump, balance });
+      const trump = trumpText(t, centre.strain);
+      return centre.balance === null
+        ? trump
+        : t("gameScreen.trumpAndBalance", { trump, balance: balanceText(t, centre.balance) });
     }
   }
+}
+
+function trumpText(t: Translate, strain: Strain): string {
+  return strain === NO_TRUMP
+    ? t("game.noTrump")
+    : t("gameScreen.trump", { suit: SUIT_SYMBOLS[strain] });
+}
+
+function balanceText(t: Translate, balance: RoundBalance): string {
+  return t(balance.type === "over" ? "gameScreen.over" : "gameScreen.under", { by: balance.by });
+}
+
+/** Such as "Round 3 · Trump ♠ · Over by 2", for the round summary. */
+function roundTitle(t: Translate, record: RoundRecord): string {
+  const total = record.declarations.reduce((sum, tricks) => sum + tricks, 0);
+  const balance = { type: record.roundType, by: Math.abs(total - MAX_TRICKS) };
+  return t("gameScreen.roundSummary.title", {
+    round: record.round,
+    details: t("gameScreen.trumpAndBalance", {
+      trump: trumpText(t, record.contract.bid.strain),
+      balance: balanceText(t, balance),
+    }),
+  });
 }
 
 /** The calls of the auction so far, such as "Right 5♣ · Across Pass". */
@@ -141,6 +164,8 @@ function receivedLine(
 }
 
 const NO_CARDS: ReadonlySet<Card> = new Set();
+const NO_HAND: readonly Card[] = [];
+const PRESSED_OPACITY = 0.7;
 
 interface TableViewProps {
   readonly table: TableSnapshot;
@@ -154,15 +179,24 @@ interface TableViewProps {
   readonly onFrisch: (cards: readonly Card[]) => void;
   /** The human declares `tricks`. */
   readonly onDeclare: (tricks: number) => void;
-  /** The table has shown animation `id`. */
+  /** The table has shown animation `id`, or the human read round end `id`. */
   readonly onAnimationDone: (id: number) => void;
+  /** After the game: start another, or go home. */
+  readonly onNewGame: () => void;
+  readonly onHome: () => void;
+  /** Development (bots only): round summaries go on by themselves. */
+  readonly autoContinue?: boolean;
 }
 
+/** How long a round summary stays when it goes on by itself, at normal speed. */
+const AUTO_CONTINUE_MS = 2500;
+
 /**
- * The game table (A-10 to A-14): the viewer at the bottom with their hand,
+ * The game table (A-10 to A-15): the viewer at the bottom with their hand,
  * the other three players around, the trick and the trump in the middle.
  * When the human is to bid, choose frisch cards or declare, a picker takes
- * the middle row.
+ * the middle row; so do the round summary and the end of the game. The
+ * round line at the top opens the scoreboard.
  *
  * The table is laid out left to right in every language: "right" is the
  * player on the viewer's right, as at a real table, so the sides must not
@@ -180,6 +214,9 @@ export function TableView({
   onFrisch,
   onDeclare,
   onAnimationDone,
+  onNewGame,
+  onHome,
+  autoContinue = false,
 }: TableViewProps) {
   const { t } = useI18n();
   const { settings } = useSettings();
@@ -192,8 +229,26 @@ export function TableView({
     () => tableTimings(animationDurationFactor(settings.animationSpeed), reduceMotion),
     [settings.animationSpeed, reduceMotion],
   );
-  const { game, auctionLog, auctionHistory, animation, trick, deal } = table;
+  const { game, auctionLog, auctionHistory, animation, trick, deal, rounds, roundEnd } = table;
   const { view } = game;
+  const [scoreboardOpen, setScoreboardOpen] = useState(false);
+  const lastRound = rounds.rounds.at(-1);
+
+  // Bots only (development): the summary goes on by itself.
+  useEffect(() => {
+    if (!autoContinue || roundEnd === null || view.phase === "gameOver") {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => {
+        onAnimationDone(roundEnd.id);
+      },
+      AUTO_CONTINUE_MS * animationDurationFactor(settings.animationSpeed),
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [autoContinue, roundEnd, view.phase, settings.animationSpeed, onAnimationDone]);
 
   // Report each held event once its animation has run.
   useEffect(() => {
@@ -290,6 +345,7 @@ export function TableView({
     thinkingPlayer: game.thinkingPlayer,
     viewerCanAct: game.legalActions.length > 0,
     auctionLog,
+    paused: roundEnd !== null && view.phase !== "gameOver",
   });
   const [bottom, right, top, left] = seats;
   const back = { backColor: settings.cardBack, backWidth: sizes.seatBackWidth };
@@ -303,13 +359,61 @@ export function TableView({
         testID="table"
         style={[styles.table, { backgroundColor: colors.table, padding, gap: spacing.sm }]}
       >
-        <TableText>{progressText(t, gameProgress(view))}</TableText>
+        <Pressable
+          testID="open-scoreboard"
+          accessibilityRole="button"
+          accessibilityLabel={t("gameScreen.scoreboard.openLabel")}
+          hitSlop={spacing.sm}
+          onPress={() => {
+            setScoreboardOpen(true);
+          }}
+          style={({ pressed }) => [
+            styles.progress,
+            { gap: spacing.sm, opacity: pressed ? PRESSED_OPACITY : 1 },
+          ]}
+        >
+          <TableText>{progressText(t, gameProgress(view))}</TableText>
+          <TableText
+            style={[
+              styles.scoresChip,
+              { borderColor: colors.onTable, paddingHorizontal: spacing.sm },
+            ]}
+          >
+            {t("gameScreen.scoreboard.open")}
+          </TableText>
+        </Pressable>
         <View style={styles.centred}>
           {top !== undefined && (
             <SeatPanel seat={top} width={sizes.sidePanelWidth * 1.4} {...back} />
           )}
         </View>
-        {canBid ? (
+        {view.phase === "gameOver" ? (
+          <View style={styles.pickerRow}>
+            <GameOverPanel
+              viewer={view.player}
+              scores={view.scores}
+              winners={view.winners}
+              onScoreboard={() => {
+                setScoreboardOpen(true);
+              }}
+              onNewGame={onNewGame}
+              onHome={onHome}
+            />
+          </View>
+        ) : roundEnd !== null && lastRound !== undefined ? (
+          // The game waits here until the human goes on.
+          <View style={styles.pickerRow}>
+            <RoundSummaryPanel
+              record={lastRound}
+              viewer={view.player}
+              scores={view.scores}
+              title={roundTitle(t, lastRound)}
+              onContinue={() => {
+                onAnimationDone(roundEnd.id);
+              }}
+            />
+          </View>
+        ) : canBid ? (
           // The picker takes the middle row while the human bids: a small
           // phone has no room for both, and its history line already shows
           // every call the side panels would.
@@ -378,7 +482,9 @@ export function TableView({
         {bottom !== undefined && <SeatPanel seat={bottom} horizontal {...back} />}
         <View style={styles.centred}>
           <HandRow
-            cards={hand}
+            // The next deal's cards are already in the view; they come in
+            // with its animation, once the human leaves the summary.
+            cards={roundEnd === null ? hand : NO_HAND}
             sizes={sizes}
             gestures={gestures}
             disabled={disabled}
@@ -388,6 +494,15 @@ export function TableView({
             timings={timings}
           />
         </View>
+        <Scoreboard
+          visible={scoreboardOpen}
+          rounds={rounds.rounds}
+          viewer={view.player}
+          scores={view.scores}
+          onClose={() => {
+            setScoreboardOpen(false);
+          }}
+        />
       </View>
     </GestureDetector>
   );
@@ -405,4 +520,6 @@ const styles = StyleSheet.create({
   },
   centre: { flex: 1, alignItems: "center" },
   pickerRow: { flex: 1, justifyContent: "center" },
+  progress: { flexDirection: "row", alignSelf: "center", alignItems: "center" },
+  scoresChip: { borderWidth: 1, borderRadius: 999, overflow: "hidden" },
 });

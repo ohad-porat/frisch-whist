@@ -158,11 +158,17 @@ export interface TableInput {
   /** The viewer is the human and has legal moves now. */
   readonly viewerCanAct: boolean;
   readonly auctionLog: AuctionLog;
+  /**
+   * A round summary is showing (A-15): the view has moved on to the next
+   * deal, but the table has not, so nobody is marked as waited for and the
+   * seats show no calls.
+   */
+  readonly paused?: boolean;
 }
 
 /** Every seat, in `TABLE_SIDES` order (the viewer first). */
 export function tableSeats(input: TableInput): readonly SeatInfo[] {
-  const { view, activePlayers, thinkingPlayer, viewerCanAct } = input;
+  const { view, activePlayers, thinkingPlayer, viewerCanAct, paused = false } = input;
   const contract = contractOf(view);
   return TABLE_SIDES.map((side) => {
     const player = playerAt(side, view.player);
@@ -172,12 +178,12 @@ export function tableSeats(input: TableInput): readonly SeatInfo[] {
       isViewer: player === view.player,
       isDealer: player === view.dealer,
       isContractor: contract?.player === player,
-      isActive: activePlayers.includes(player),
-      isThinking: thinkingPlayer === player,
-      isYourTurn: viewerCanAct && player === view.player,
+      isActive: !paused && activePlayers.includes(player),
+      isThinking: !paused && thinkingPlayer === player,
+      isYourTurn: !paused && viewerCanAct && player === view.player,
       score: view.scores[player],
       cardsLeft: view.handSizes[player],
-      status: seatStatus(input, player),
+      status: paused ? { kind: "none" } : seatStatus(input, player),
     };
   });
 }
