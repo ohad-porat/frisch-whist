@@ -1,0 +1,205 @@
+import { type Card, type GameEvent, getLegalActions, getPlayerView } from "@frisch-whist/engine";
+import { describe, expect, it, jest } from "@jest/globals";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+
+import { handOrder } from "../game/table";
+import type { TableSnapshot } from "../game/tableFeed";
+import { tableSizes } from "../game/tableSizes";
+import type { LanguageCode } from "../i18n/registry";
+import { renderInApp } from "../test/render";
+import { awaits, passFirst, playUntil, tableSnapshot } from "../test/tableFixture";
+import { SPACING } from "../theme/tokens";
+
+import { TableView } from "./TableView";
+
+function callbacks() {
+  return {
+    onPlay: jest.fn<(card: Card) => void>(),
+    onBid: jest.fn(),
+    onPass: jest.fn(),
+    onFrisch: jest.fn<(cards: readonly Card[]) => void>(),
+    onDeclare: jest.fn<(tricks: number) => void>(),
+    onAnimationDone: jest.fn<(id: number) => void>(),
+    onNewGame: jest.fn(),
+    onHome: jest.fn(),
+  };
+}
+
+async function renderTable(table: TableSnapshot, language: LanguageCode = "en") {
+  const handlers = callbacks();
+  await renderInApp(<TableView table={table} {...handlers} />, { language });
+  return handlers;
+}
+
+/** Taps the hand where `card` shows, as a finger would. */
+async function tapCard(table: TableSnapshot, card: Card): Promise<void> {
+  const hand = handOrder(table.game.view.hand);
+  const sizes = tableSizes(Dimensions.get("window").width - 2 * SPACING.md);
+  const x = hand.indexOf(card) * sizes.handStep + 1;
+  await act(() => {
+    fireGestureHandler(getByGestureTestId("hand-tap"), [
+      { state: State.BEGAN, x, y: 10 },
+      { state: State.ACTIVE, x, y: 10 },
+      { state: State.END, x, y: 10 },
+    ]);
+  });
+}
+
+/** The held end of the round that `events` finish, as the feed holds it. */
+function withRoundEnd(table: TableSnapshot, events: readonly GameEvent[]): TableSnapshot {
+  const index = events.reduce(
+    (last, event, at) =>
+      event.type === "roundScored" || event.type === "roundCancelled" ? at : last,
+    -1,
+  );
+  const event = events[index];
+  if (event?.type !== "roundScored" && event?.type !== "roundCancelled") {
+    throw new Error("no round end in the fixture");
+  }
+  return {
+    ...table,
+    game: { ...table.game, pendingEvents: events.slice(index) },
+    roundEnd: { id: 7, event },
+  };
+}
+
+describe("TableView in the auction", () => {
+  it("bids the chosen contract, or passes", async () => {
+    const table = tableSnapshot(playUntil(awaits("auction")));
+    const handlers = await renderTable(table);
+    expect(screen.getByTestId("bid-picker")).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("bid-pass"));
+    expect(handlers.onPass).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId("bid-number-6"));
+    await fireEvent.press(screen.getByTestId("bid-strain-3"));
+    await fireEvent.press(screen.getByTestId("bid-submit"));
+    expect(handlers.onBid).toHaveBeenCalledWith({ tricks: 6, strain: 3 });
+  });
+
+  it("shows no picker while another player bids", async () => {
+    const table = tableSnapshot(playUntil(awaits("auction", 1)));
+    await renderTable(table);
+    expect(screen.queryByTestId("bid-picker")).toBeNull();
+  });
+});
+
+describe("TableView in a frisch", () => {
+  it("passes the three cards chosen in the hand", async () => {
+    const table = tableSnapshot(playUntil(awaits("frisch"), { choose: passFirst }));
+    const handlers = await renderTable(table);
+    expect(screen.getByTestId("frisch-panel")).toBeTruthy();
+
+    const hand = handOrder(table.game.view.hand);
+    const chosen = [hand[0], hand[4], hand[8]].filter((card) => card !== undefined);
+    for (const card of chosen) {
+      await tapCard(table, card);
+    }
+    expect(screen.getByTestId(`hand-card-${String(hand[4])}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("frisch-confirm"));
+    expect(handlers.onFrisch).toHaveBeenCalledTimes(1);
+    expect([...(handlers.onFrisch.mock.calls[0]?.[0] ?? [])].sort()).toEqual([...chosen].sort());
+  });
+});
+
+describe("TableView in the declarations", () => {
+  it("declares the chosen number of tricks", async () => {
+    const table = tableSnapshot(playUntil(awaits("declaration")));
+    const handlers = await renderTable(table);
+    expect(screen.getByTestId("declaration-panel")).toBeTruthy();
+
+    const open = table.game.legalActions.flatMap((action) =>
+      action.type === "declare" ? [action.tricks] : [],
+    );
+    const tricks = open.at(-1);
+    if (tricks === undefined) {
+      throw new Error("nothing to declare");
+    }
+    await fireEvent.press(screen.getByTestId(`declare-${String(tricks)}`));
+    await fireEvent.press(screen.getByTestId("declaration-submit"));
+    expect(handlers.onDeclare).toHaveBeenCalledWith(tricks);
+  });
+});
+
+describe("TableView in play", () => {
+  it("raises a legal card on the first tap and plays it on the second", async () => {
+    const table = tableSnapshot(playUntil(awaits("play")));
+    const handlers = await renderTable(table);
+    const legal = table.game.legalActions.flatMap((action) =>
+      action.type === "play" ? [action.card] : [],
+    );
+    const card = legal[0];
+    if (card === undefined) {
+      throw new Error("no legal card");
+    }
+    await tapCard(table, card);
+    expect(handlers.onPlay).not.toHaveBeenCalled();
+    await tapCard(table, card);
+    expect(handlers.onPlay).toHaveBeenCalledWith(card);
+  });
+
+  it("never plays a card that does not follow suit", async () => {
+    // Someone else led a suit the human holds, so some cards may not be played.
+    const fixture = playUntil(
+      (state) =>
+        awaits("play")(state) &&
+        getLegalActions(state, 0).length < handOrder(getPlayerView(state, 0).hand).length,
+    );
+    const table = tableSnapshot(fixture);
+    const legal = new Set(
+      table.game.legalActions.flatMap((action) => (action.type === "play" ? [action.card] : [])),
+    );
+    const illegal = handOrder(table.game.view.hand).find((card) => !legal.has(card));
+    if (illegal === undefined) {
+      throw new Error("no illegal card in the fixture");
+    }
+    const handlers = await renderTable(table);
+    await tapCard(table, illegal);
+    await tapCard(table, illegal);
+    expect(handlers.onPlay).not.toHaveBeenCalled();
+  });
+});
+
+describe("TableView at the end of a round", () => {
+  it("shows the summary and goes on when asked", async () => {
+    const fixture = playUntil((state) => state.roundsPlayed === 1);
+    const table = withRoundEnd(tableSnapshot(fixture), fixture.events);
+    const handlers = await renderTable(table);
+    expect(screen.getByTestId("round-summary")).toBeTruthy();
+    for (const player of [0, 1, 2, 3]) {
+      expect(screen.getByTestId(`round-summary-${String(player)}`)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByTestId("round-summary-continue"));
+    expect(handlers.onAnimationDone).toHaveBeenCalledWith(7);
+  });
+});
+
+describe("TableView at game over", () => {
+  it("offers a new game, the scoreboard and home", async () => {
+    const table = tableSnapshot(playUntil((state) => state.phase === "gameOver"));
+    const handlers = await renderTable(table);
+    expect(screen.getByTestId("game-over")).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("game-over-scoreboard"));
+    expect(screen.getByTestId("scoreboard")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("scoreboard-close"));
+
+    await fireEvent.press(screen.getByTestId("game-over-new-game"));
+    expect(handlers.onNewGame).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId("game-over-home"));
+    expect(handlers.onHome).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TableView languages", () => {
+  it.each(["en", "he"] as const)("shows the auction in %s", async (language) => {
+    const table = tableSnapshot(playUntil(awaits("auction")));
+    await renderTable(table, language);
+    expect(screen.getByText(language === "en" ? "You" : "אתה")).toBeTruthy();
+    expect(screen.getByTestId("bid-picker")).toBeTruthy();
+  });
+});

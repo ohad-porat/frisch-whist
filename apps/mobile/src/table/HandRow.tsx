@@ -1,5 +1,5 @@
 import type { Card } from "@frisch-whist/engine";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   type PanGesture,
   type TapGesture,
@@ -69,6 +69,8 @@ export function useHandGestures(input: HandGestureInput): HandGestures {
     cardIndexAt(x, cards.length, sizes.handStep, sizes.handCardWidth);
 
   const tap = useTapGesture({
+    // Lets component tests tap a card (A-17).
+    testID: "hand-tap",
     runOnJS: true,
     onActivate: (event) => {
       const index = indexAt(event.x);
@@ -116,6 +118,8 @@ interface HandRowProps {
   readonly gestures: HandGestures;
   /** The cards to grey out: those the human may not play, on their turn to play. */
   readonly disabled: ReadonlySet<Card>;
+  /** The cards a tap acts on now: playable ones in play, all of them in a frisch. */
+  readonly tappable: ReadonlySet<Card>;
   /** The chosen cards, raised: one to play, or up to 3 in a frisch. */
   readonly raised: ReadonlySet<Card>;
   /** Cards marked as just received in a frisch (A-13). */
@@ -138,7 +142,7 @@ interface HandRowProps {
  * and the received ones come in from their giver (A-20).
  */
 export function HandRow(props: HandRowProps) {
-  const { cards, sizes, gestures, disabled, raised, received, deal, timings } = props;
+  const { cards, sizes, gestures, disabled, tappable, raised, received, deal, timings } = props;
   const { passTo, receiveFrom } = props;
   const { handCardWidth, handStep } = sizes;
   const cardHeight = handCardWidth * CARD_ASPECT_RATIO;
@@ -175,8 +179,53 @@ export function HandRow(props: HandRowProps) {
             />
           );
         })}
+        {E2E &&
+          cards.map((card, index) => (
+            <TapTarget
+              key={`tap-${String(card)}`}
+              card={card}
+              left={index * handStep}
+              width={index === cards.length - 1 ? handCardWidth : handStep}
+              height={cardHeight + raise}
+              enabled={tappable.has(card)}
+            />
+          ))}
       </Animated.View>
     </GestureDetector>
+  );
+}
+
+/** End-to-end test builds (A-17): `EXPO_PUBLIC_E2E=1` when the bundle is made. */
+const E2E = process.env.EXPO_PUBLIC_E2E === "1";
+
+/**
+ * End-to-end tests only: an invisible strip over the part of `card` that
+ * shows, where a tap lands on it (cards overlap, and the row takes the
+ * taps). Disabled unless a tap on the card does something now, so a test
+ * can wait for its turn. Kept out of normal builds: screen readers would
+ * meet every card twice.
+ */
+function TapTarget({
+  card,
+  left,
+  width,
+  height,
+  enabled,
+}: {
+  readonly card: Card;
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+  readonly enabled: boolean;
+}) {
+  return (
+    <View
+      testID={`hand-tap-${String(card)}`}
+      accessible
+      accessibilityState={{ disabled: !enabled }}
+      pointerEvents="none"
+      style={[styles.tapTarget, { left, width, height }]}
+    />
   );
 }
 
@@ -271,5 +320,6 @@ function HandCard({
 }
 
 const styles = StyleSheet.create({
+  tapTarget: { position: "absolute", top: 0 },
   card: { position: "absolute" },
 });

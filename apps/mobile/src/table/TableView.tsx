@@ -340,6 +340,10 @@ export function TableView({
       ),
     [passedCards, canFrisch, frischChoice, selection],
   );
+  const tappable = useMemo(
+    () => (canPlay ? playable : canFrisch ? new Set(hand) : NO_CARDS),
+    [canPlay, playable, canFrisch, hand],
+  );
   const received = useMemo(() => receivedCards(view), [view]);
   const receivedSet = useMemo(() => new Set<Card>(received?.cards ?? []), [received]);
   const disabled = useMemo(
@@ -566,6 +570,7 @@ export function TableView({
             sizes={sizes}
             gestures={gestures}
             disabled={disabled}
+            tappable={tappable}
             raised={raised}
             received={receivedSet}
             deal={deal}

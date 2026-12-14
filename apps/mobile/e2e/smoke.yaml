@@ -1,0 +1,31 @@
+# End-to-end smoke test (A-17): plays a one-round game against bots from
+# the home screen to game over, making every human decision through the UI.
+# Run on a build bundled with EXPO_PUBLIC_E2E=1 (see docs/ARCHITECTURE.md).
+# APP_ID: the app's package (CI build) or host.exp.Exponent (Expo Go).
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      true: ${APP_ID == "host.exp.Exponent"}
+    file: open-expo-go.yaml
+- runFlow:
+    when:
+      true: ${APP_ID != "host.exp.Exponent"}
+    commands:
+      - launchApp:
+          clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-new-game
+    timeout: 60000
+- runFlow: start-game.yaml
+- runFlow: play-to-game-over.yaml
+- assertVisible:
+    id: game-over
+- tapOn:
+    id: game-over-home
+# The finished game is no longer saved.
+- assertVisible:
+    id: home-new-game
+- assertNotVisible:
+    id: home-continue

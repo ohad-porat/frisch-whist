@@ -53,7 +53,7 @@ export const he = {
     replaceSaved: {
       title: "להתחיל משחק חדש?",
       message: "המשחק הנוכחי יימחק.",
-      confirm: "משחק חדש",
+      confirm: "התחלה מחדש",
       cancel: "ביטול",
     },
   },

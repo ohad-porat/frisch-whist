@@ -1,4 +1,4 @@
-export { I18nProvider, type I18n, useI18n } from "./I18nProvider";
+export { FixedLanguageProvider, I18nProvider, type I18n, useI18n } from "./I18nProvider";
 export {
   FALLBACK_LANGUAGE,
   LANGUAGES,

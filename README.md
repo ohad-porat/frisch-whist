@@ -26,9 +26,9 @@ docs/             # rules spec and work plan
 ## Tech stack
 
 - **Language:** TypeScript (strict), in a pnpm workspaces monorepo
-- **Tests:** Vitest, with fast-check for property-based tests
+- **Tests:** Vitest, with fast-check for property-based tests; Jest and React Native Testing Library for app components; Maestro for an end-to-end game on a device
 - **Quality:** ESLint (typescript-eslint, type-aware rules), Prettier
-- **CI:** GitHub Actions: typecheck, lint and test on every PR
+- **CI:** GitHub Actions: typecheck, lint and test on every PR, plus an end-to-end game in an Android emulator when the app or engine changes
 - **App:** Expo + React Native (in progress), with Reanimated and Gesture Handler for card animations (planned), and multi-language support with full RTL
 
 ## Getting started

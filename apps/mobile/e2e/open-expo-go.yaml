@@ -1,0 +1,11 @@
+# Local runs: opens the project in Expo Go from the running Metro server.
+appId: host.exp.Exponent
+---
+- stopApp
+- openLink: ${METRO_URL || "exp://localhost:8082"}
+# iOS asks before a link opens an app.
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
