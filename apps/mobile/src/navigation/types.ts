@@ -1,3 +1,4 @@
+import type { Action } from "@frisch-whist/engine";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { GameSetup } from "../settings";
@@ -13,8 +14,16 @@ import type { GameSetup } from "../settings";
 export type RootStackParamList = {
   Home: undefined;
   NewGame: undefined;
-  /** `botsOnly` (development only): bots take every seat, including the human's. */
-  Game: { readonly setup: GameSetup; readonly seed: number; readonly botsOnly?: boolean };
+  /**
+   * `botsOnly` (development only): bots take every seat, including the
+   * human's. `actions`: a saved game's moves, to resume it (A-16).
+   */
+  Game: {
+    readonly setup: GameSetup;
+    readonly seed: number;
+    readonly botsOnly?: boolean;
+    readonly actions?: readonly Action[];
+  };
   Settings: undefined;
   Rules: undefined;
   About: undefined;

@@ -417,3 +417,78 @@ describe("GameSession", () => {
     session.dispose();
   });
 });
+
+describe("resuming a saved game", () => {
+  /** A stateless human: the same position always gets the same move. Passes, so frisches happen. */
+  const steadyHuman = (snapshot: GameSnapshot): Action | undefined =>
+    snapshot.legalActions.find((action) => action.type === "pass") ??
+    snapshot.legalActions[snapshot.legalActions.length > 1 ? 1 : 0];
+
+  async function fullGame(seed: number): Promise<{ played: Played; actions: readonly Action[] }> {
+    const session = await createGameSession({
+      config: testConfig(2),
+      seed,
+      humanSeat: 0,
+      botLevels: allLevels("medium"),
+      runner: createJsThreadRunner(),
+    });
+    const played = await playOut(session, steadyHuman);
+    const { actions } = session.getRecord();
+    session.dispose();
+    return { played, actions };
+  }
+
+  it("goes on exactly where the game was saved", async () => {
+    // The first seed whose game has a frisch, to resume in the middle of one.
+    let seed = 1;
+    let full = await fullGame(seed);
+    while (!full.actions.some((action) => action.type === "frisch") && seed < 30) {
+      seed += 1;
+      full = await fullGame(seed);
+    }
+    const frisch = full.actions.findIndex((action) => action.type === "frisch");
+    const play = full.actions.findIndex((action) => action.type === "play");
+    const cuts = [0, 1, frisch + 1, play + 2, Math.floor(full.actions.length / 2)];
+    expect(frisch).toBeGreaterThan(0);
+
+    for (const cut of cuts) {
+      const actions = full.actions.slice(0, cut);
+      const session = await createGameSession({
+        config: testConfig(2),
+        seed,
+        humanSeat: 0,
+        botLevels: allLevels("medium"),
+        runner: createJsThreadRunner(),
+        actions,
+      });
+      const replay = replayGame({ config: testConfig(2), seed, actions });
+      if (!replay.ok) {
+        throw new Error("cut does not replay");
+      }
+      const start = session.getSnapshot();
+      expect(session.history).toEqual(replay.events);
+      expect(start.pendingEvents).toEqual([]);
+      expect(start.view).toEqual(getPlayerView(replay.state, 0));
+      expect(session.getRecord().actions).toEqual(actions);
+
+      // Bots rebuilt from the replayed events play on as if never stopped.
+      const played = await playOut(session, steadyHuman);
+      expect(played.final.view).toEqual(full.played.final.view);
+      session.dispose();
+    }
+  });
+
+  it("rejects actions that do not replay", async () => {
+    const full = await fullGame(21);
+    await expect(
+      createGameSession({
+        config: testConfig(2),
+        seed: 21,
+        humanSeat: 0,
+        botLevels: allLevels("medium"),
+        runner: createJsThreadRunner(),
+        actions: [full.actions[1], full.actions[0]].filter((a) => a !== undefined),
+      }),
+    ).rejects.toThrow();
+  });
+});

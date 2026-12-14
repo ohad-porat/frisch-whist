@@ -16,6 +16,7 @@ import {
   getActivePlayers,
   getLegalActions,
   getPlayerView,
+  replayGame,
 } from "@frisch-whist/engine";
 
 import type { BotRunner } from "../bots/botRunner";
@@ -43,6 +44,11 @@ export interface GameSessionOptions {
   readonly runner: BotRunner;
   /** Pause before each bot move, so play is easy to follow. Default 0. */
   readonly botDelayMs?: number;
+  /**
+   * Resumes a saved game (A-16): these actions are replayed before play
+   * goes on. Their events count as already shown (see `GameSession.history`).
+   */
+  readonly actions?: readonly Action[];
 }
 
 /** Why the session stopped: a bug, never a player mistake. */
@@ -80,6 +86,11 @@ export type SubmitResult =
   { readonly ok: true } | { readonly ok: false; readonly error: ActionError };
 
 export interface GameSession {
+  /**
+   * Events of a resumed game up to where it was saved, oldest first: shown
+   * before this session, so never pending. Empty for a new game.
+   */
+  readonly history: readonly GameEvent[];
   getSnapshot(): GameSnapshot;
   /** Calls `listener` after every change; returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
@@ -96,21 +107,42 @@ export interface GameSession {
   dispose(): void;
 }
 
+/** The game's opening state and the events that led to it. */
+function begin(
+  config: GameConfig,
+  seed: number,
+  actions: readonly Action[] | undefined,
+): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+  if (actions === undefined) {
+    return createGame(config, seed);
+  }
+  const replay = replayGame({ config, seed, actions });
+  if (!replay.ok) {
+    throw new Error(`saved game does not replay: ${replay.error.code}`);
+  }
+  return replay;
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
 }
 
-/** Starts a game: deals, sets up the bots and, if a bot opens, starts it thinking. */
+/**
+ * Starts a game: deals, or replays the given actions, sets up the bots and,
+ * if a bot is to move, starts it thinking. Rejects if the actions do not
+ * replay.
+ */
 export async function createGameSession(options: GameSessionOptions): Promise<GameSession> {
   const { config, seed, humanSeat, botLevels, runner, botDelayMs = 0 } = options;
   const viewer: Player = humanSeat ?? 0;
-  const start = createGame(config, seed);
+  const start = begin(config, seed, options.actions);
 
   let state: GameState = start.state;
-  const actions: Action[] = [];
-  let pending: GameEvent[] = [...start.events];
+  const actions: Action[] = [...(options.actions ?? [])];
+  const history = options.actions === undefined ? [] : start.events;
+  let pending: GameEvent[] = options.actions === undefined ? [...start.events] : [];
   let thinkingPlayer: Player | null = null;
   let failure: SessionFailure | null = null;
   let disposed = false;
@@ -243,6 +275,7 @@ export async function createGameSession(options: GameSessionOptions): Promise<Ga
   }
 
   const session: GameSession = {
+    history,
     getSnapshot: () => snapshot,
 
     subscribe(listener) {

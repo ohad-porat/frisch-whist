@@ -118,6 +118,16 @@ export function createTableFeed(session: GameSession): TableFeed {
     }
   }
 
+  // A resumed game: what was shown before, folded without animation.
+  if (session.history.length > 0) {
+    for (const event of session.history) {
+      fold(event);
+    }
+    // A won trick was already collected on screen: show the trick in play.
+    trick = shownTrickOf(first.view);
+    snapshot = { ...snapshot, auctionLog, auctionHistory, trick, deal, rounds };
+  }
+
   function onSessionChange(): void {
     const game = session.getSnapshot();
     if (animation === null && roundEnd === null) {

@@ -18,6 +18,7 @@ export const he = {
   },
   home: {
     subtitle: "מכרז על החותך, הכרזה מדויקת, ולקיחות בדיוק לפי ההכרזה",
+    continue: "המשך משחק",
   },
   newGame: {
     length: {
@@ -49,6 +50,12 @@ export const he = {
       edit: "שינוי בהגדרות",
     },
     start: "התחלת משחק",
+    replaceSaved: {
+      title: "להתחיל משחק חדש?",
+      message: "המשחק הנוכחי יימחק.",
+      confirm: "משחק חדש",
+      cancel: "ביטול",
+    },
   },
   gameScreen: {
     loading: "מחלקים את הקלפים…",
