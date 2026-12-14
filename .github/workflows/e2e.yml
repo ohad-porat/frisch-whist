@@ -38,6 +38,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # The runner's disk is too small for the Gradle build and the emulator
+      # together: remove toolchains this job does not use (the Android SDK
+      # stays).
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
@@ -79,6 +88,9 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
+          # The default userdata partition (~7 GB) is more than a smoke run
+          # needs.
+          disk-size: 3G
           disable-animations: true
           script: |
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
