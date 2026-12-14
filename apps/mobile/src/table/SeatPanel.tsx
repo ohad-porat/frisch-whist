@@ -8,58 +8,21 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { CardBack } from "../cards";
-import type { SeatInfo, SeatStatus } from "../game/table";
-import { type Translate, bidName, useI18n } from "../i18n";
+import type { SeatInfo } from "../game/table";
+import { useI18n } from "../i18n";
 import type { CardBack as CardBackColor } from "../settings";
 import { useTheme } from "../theme";
 
 import { scoreText } from "./bidText";
+import { SEAT_NAME_KEYS, activeText, seatLabel, seatStatusText } from "./seatText";
 import { useCountUp } from "./useCountUp";
 import { TableText } from "./TableText";
 
-/** Short seat names for the table, by side. */
-export const SEAT_NAME_KEYS = {
-  bottom: "gameScreen.seats.you",
-  right: "gameScreen.seats.right",
-  top: "gameScreen.seats.across",
-  left: "gameScreen.seats.left",
-} as const;
+export { SEAT_NAME_KEYS } from "./seatText";
 
 /** Dims the panel's backdrop so its text stands out from the felt. */
 const PANEL_BACKDROP = "rgba(0, 0, 0, 0.18)";
 const ACTIVE_BORDER_WIDTH = 2;
-
-export function seatStatusText(t: Translate, status: SeatStatus): string | null {
-  switch (status.kind) {
-    case "none":
-      return null;
-    case "call":
-      return status.call.kind === "pass" ? t("gameScreen.pass") : bidName(t, status.call.bid);
-    case "choosing":
-      return null;
-    case "chosen":
-      return t("gameScreen.chosen");
-    case "declared":
-      return t("gameScreen.declared", { count: status.tricks });
-    case "tricks":
-      return t("gameScreen.tricks", { won: status.won, declared: status.declared });
-  }
-}
-
-/**
- * What the active line says: the human's turn, a bot thinking, or waiting
- * (a frisch choice, or a bot between moves). The viewer's seat is a bot in a
- * bots-only game, so "your turn" needs actual legal moves, not just the seat.
- */
-function activeText(t: Translate, seat: SeatInfo): string | null {
-  if (!seat.isActive) {
-    return null;
-  }
-  if (seat.isYourTurn) {
-    return t("gameScreen.yourTurn");
-  }
-  return seat.isThinking ? t("gameScreen.thinking") : t("gameScreen.waiting");
-}
 
 interface SeatPanelProps {
   readonly seat: SeatInfo;
@@ -102,6 +65,9 @@ export const SeatPanel = memo(function SeatPanel({
     <View
       testID={`seat-${seat.side}`}
       accessible
+      // One sentence for the whole seat (A-18); its parts would be read
+      // piecemeal, the score's sign in the wrong place.
+      accessibilityLabel={seatLabel(t, seat)}
       style={[
         styles.panel,
         // The table is laid out left to right; a row of text follows the language.

@@ -65,7 +65,22 @@ export interface TableSnapshot {
   readonly rounds: RoundHistory;
   /** The round that just ended, held until `finish`, or null. */
   readonly roundEnd: HeldRoundEnd | null;
+  /** The events shown so far, for screen-reader announcements (A-18). */
+  readonly shown: ShownEvents;
 }
+
+/**
+ * The latest events the table has shown, in order: `recent` ends with the
+ * event numbered `count` (counting from 1). Events of a resumed game up to
+ * where it was saved are counted but not kept, so they are not announced.
+ */
+export interface ShownEvents {
+  readonly count: number;
+  readonly recent: readonly GameEvent[];
+}
+
+/** How many shown events the feed keeps; more than any one step shows. */
+const RECENT_EVENTS = 32;
 
 export interface TableFeed {
   getSnapshot(): TableSnapshot;
@@ -96,6 +111,7 @@ export function createTableFeed(session: GameSession): TableFeed {
   let rounds = EMPTY_ROUND_HISTORY;
   let roundEnd: HeldRoundEnd | null = null;
   let nextId = 1;
+  let shown: ShownEvents = { count: 0, recent: [] };
   let snapshot: TableSnapshot = {
     game: first,
     auctionLog,
@@ -105,10 +121,12 @@ export function createTableFeed(session: GameSession): TableFeed {
     deal,
     rounds,
     roundEnd,
+    shown,
   };
   const listeners = new Set<() => void>();
 
   function fold(event: GameEvent): void {
+    shown = { count: shown.count + 1, recent: [...shown.recent, event].slice(-RECENT_EVENTS) };
     auctionLog = updateAuctionLog(auctionLog, [event]);
     auctionHistory = updateAuctionHistory(auctionHistory, [event]);
     trick = updateShownTrick(trick, event);
@@ -125,7 +143,8 @@ export function createTableFeed(session: GameSession): TableFeed {
     }
     // A won trick was already collected on screen: show the trick in play.
     trick = shownTrickOf(first.view);
-    snapshot = { ...snapshot, auctionLog, auctionHistory, trick, deal, rounds };
+    shown = { count: shown.count, recent: [] };
+    snapshot = { ...snapshot, auctionLog, auctionHistory, trick, deal, rounds, shown };
   }
 
   function onSessionChange(): void {
@@ -168,11 +187,22 @@ export function createTableFeed(session: GameSession): TableFeed {
       animation === current.animation &&
       deal === current.deal &&
       rounds === current.rounds &&
-      roundEnd === current.roundEnd
+      roundEnd === current.roundEnd &&
+      shown === current.shown
     ) {
       return;
     }
-    snapshot = { game, auctionLog, auctionHistory, trick, animation, deal, rounds, roundEnd };
+    snapshot = {
+      game,
+      auctionLog,
+      auctionHistory,
+      trick,
+      animation,
+      deal,
+      rounds,
+      roundEnd,
+      shown,
+    };
     for (const listener of [...listeners]) {
       listener();
     }

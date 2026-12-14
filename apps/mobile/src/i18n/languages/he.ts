@@ -148,6 +148,12 @@ export const he = {
       choose: "בחר מספר",
       declare: "הכרז {count}",
     },
+    trickLabel: "לקיחה: {cards}",
+    trickCard: "{player} {card}",
+    cardHint: {
+      play: "משחק את הקלף",
+      frisch: "בוחר את הקלף להעברה, או מחזיר אותו",
+    },
     cardsLeft: {
       one: "קלף אחד",
       two: "שני קלפים",
@@ -172,6 +178,11 @@ export const he = {
       title: "גב הקלפים",
       red: "אדום",
       blue: "כחול",
+    },
+    deckColors: {
+      title: "צבעי הצורות",
+      two: "שני צבעים",
+      four: "ארבעה צבעים",
     },
     houseRules: {
       title: "חוקי בית",

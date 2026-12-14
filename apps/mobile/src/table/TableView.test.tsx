@@ -8,9 +8,12 @@ import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-han
 import { handOrder } from "../game/table";
 import type { TableSnapshot } from "../game/tableFeed";
 import { tableSizes } from "../game/tableSizes";
+import { cardName } from "../i18n/engineText";
 import type { LanguageCode } from "../i18n/registry";
+import { createTranslator } from "../i18n/translate";
 import { renderInApp } from "../test/render";
 import { awaits, passFirst, playUntil, tableSnapshot } from "../test/tableFixture";
+import { TABLE_MAX_FONT_SCALE } from "../theme/FontScale";
 import { SPACING } from "../theme/tokens";
 
 import { TableView } from "./TableView";
@@ -45,6 +48,18 @@ async function tapCard(table: TableSnapshot, card: Card): Promise<void> {
       { state: State.ACTIVE, x, y: 10 },
       { state: State.END, x, y: 10 },
     ]);
+  });
+}
+
+/** The strip over `card` that screen readers and end-to-end tests use (A-18). */
+function cardTarget(card: Card | undefined) {
+  return screen.getByTestId(`hand-tap-${String(card)}`);
+}
+
+/** A screen reader's double tap on `card`. */
+async function activate(card: Card): Promise<void> {
+  await fireEvent(cardTarget(card), "accessibilityAction", {
+    nativeEvent: { actionName: "activate" },
   });
 }
 
@@ -99,7 +114,7 @@ describe("TableView in a frisch", () => {
     for (const card of chosen) {
       await tapCard(table, card);
     }
-    expect(screen.getByTestId(`hand-card-${String(hand[4])}`)).toBeTruthy();
+    expect(cardTarget(hand[4]).props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(screen.getByTestId("frisch-confirm"));
     expect(handlers.onFrisch).toHaveBeenCalledTimes(1);
     expect([...(handlers.onFrisch.mock.calls[0]?.[0] ?? [])].sort()).toEqual([...chosen].sort());
@@ -160,7 +175,48 @@ describe("TableView in play", () => {
     const handlers = await renderTable(table);
     await tapCard(table, illegal);
     await tapCard(table, illegal);
+    await activate(illegal);
     expect(handlers.onPlay).not.toHaveBeenCalled();
+    expect(cardTarget(illegal).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+});
+
+describe("TableView with a screen reader (A-18)", () => {
+  it("reads each hand card once, by name", async () => {
+    const table = tableSnapshot(playUntil(awaits("play")));
+    await renderTable(table);
+    const card = handOrder(table.game.view.hand)[0];
+    if (card === undefined) {
+      throw new Error("empty hand");
+    }
+    expect(screen.getAllByLabelText(cardName(createTranslator("en"), card))).toHaveLength(1);
+  });
+
+  it("plays a legal card on a single activation", async () => {
+    const table = tableSnapshot(playUntil(awaits("play")));
+    const handlers = await renderTable(table);
+    const card = table.game.legalActions.flatMap((action) =>
+      action.type === "play" ? [action.card] : [],
+    )[0];
+    if (card === undefined) {
+      throw new Error("no legal card");
+    }
+    expect(cardTarget(card).props.accessibilityHint).toBe("Plays the card");
+    await activate(card);
+    expect(handlers.onPlay).toHaveBeenCalledWith(card);
+  });
+
+  it("picks and puts back frisch cards", async () => {
+    const table = tableSnapshot(playUntil(awaits("frisch"), { choose: passFirst }));
+    await renderTable(table);
+    const card = handOrder(table.game.view.hand)[2];
+    if (card === undefined) {
+      throw new Error("empty hand");
+    }
+    await activate(card);
+    expect(cardTarget(card).props.accessibilityState).toMatchObject({ selected: true });
+    await activate(card);
+    expect(cardTarget(card).props.accessibilityState).toMatchObject({ selected: false });
   });
 });
 
@@ -201,5 +257,13 @@ describe("TableView languages", () => {
     await renderTable(table, language);
     expect(screen.getByText(language === "en" ? "You" : "אתה")).toBeTruthy();
     expect(screen.getByTestId("bid-picker")).toBeTruthy();
+  });
+});
+
+describe("TableView text size (A-18)", () => {
+  it("caps how far the table's text grows", async () => {
+    await renderTable(tableSnapshot(playUntil(awaits("auction"))));
+    expect(screen.getByText("You").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
+    expect(screen.getByText("Pass").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
   });
 });

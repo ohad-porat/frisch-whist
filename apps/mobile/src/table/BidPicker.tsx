@@ -1,17 +1,16 @@
-import { type Action, type Bid, STRAINS, type Strain, Suit } from "@frisch-whist/engine";
+import { type Action, type Bid, NO_TRUMP, STRAINS } from "@frisch-whist/engine";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { bidGrid, chooseNumber, chooseStrain, initialBid, legalBids } from "../game/bidPicker";
+import { suitColor } from "../cards";
 import { bidName, strainName, useI18n } from "../i18n";
+import { useSettings } from "../settings";
 import { useTheme } from "../theme";
 
 import { shortBidText, strainSymbol } from "./bidText";
 import { PickerButton, TableButton, TablePanel } from "./TablePanel";
 import { TableText } from "./TableText";
-
-/** Red suits get the card colour, so the symbols read as on the cards. */
-const RED_SUIT = "#c62828";
 
 interface BidPickerProps {
   /** The human's legal actions: a pass and the bids they may make. */
@@ -36,6 +35,7 @@ interface BidPickerProps {
 export function BidPicker({ legal, history, received, onBid, onPass }: BidPickerProps) {
   const { t, direction } = useI18n();
   const { spacing } = useTheme();
+  const { settings } = useSettings();
   const bids = useMemo(() => legalBids(legal), [legal]);
   const grid = useMemo(() => bidGrid(bids), [bids]);
   const [choice, setChoice] = useState<Bid | null>(() => initialBid(bids));
@@ -72,7 +72,8 @@ export function BidPicker({ legal, history, received, onBid, onPass }: BidPicker
             key={strain}
             testID={`bid-strain-${String(strain)}`}
             label={strainSymbol(t, strain)}
-            labelColor={isRed(strain) ? RED_SUIT : undefined}
+            // Suits in their colour on the cards, two or four (A-18).
+            labelColor={strain === NO_TRUMP ? undefined : suitColor(strain, settings.deckColors)}
             accessibilityLabel={strainName(t, strain)}
             selected={choice?.strain === strain}
             disabled={choice === null || !grid.isLegal({ tricks: choice.tricks, strain })}
@@ -108,10 +109,6 @@ export function BidPicker({ legal, history, received, onBid, onPass }: BidPicker
       </View>
     </TablePanel>
   );
-}
-
-function isRed(strain: Strain): boolean {
-  return strain === Suit.Hearts || strain === Suit.Diamonds;
 }
 
 const styles = StyleSheet.create({

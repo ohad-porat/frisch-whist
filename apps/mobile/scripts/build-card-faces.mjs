@@ -7,6 +7,8 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { fourColorEdits } from "./fourColorFaces.mjs";
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceDir = join(root, "assets", "cards");
 const target = join(root, "src", "cards", "cardFaces.generated.ts");
@@ -15,9 +17,22 @@ const files = readdirSync(sourceDir)
   .filter((name) => name.endsWith(".svg"))
   .sort();
 
-const entries = files.map((name) => {
-  const svg = readFileSync(join(sourceDir, name), "utf8").trim();
-  return `  ${JSON.stringify(name.slice(0, -".svg".length))}: ${JSON.stringify(svg)},`;
+const faces = files.map((name) => ({
+  key: name.slice(0, -".svg".length),
+  svg: readFileSync(join(sourceDir, name), "utf8").trim(),
+}));
+
+const entries = faces.map(({ key, svg }) => `  ${JSON.stringify(key)}: ${JSON.stringify(svg)},`);
+
+// The four-colour deck (A-18), as edits to the faces above.
+const editEntries = faces.flatMap(({ key, svg }) => {
+  const edits = fourColorEdits(key, svg);
+  for (const [from] of edits) {
+    if (svg.split(from).length !== 2) {
+      throw new Error(`${key}: an edited element is not unique`);
+    }
+  }
+  return edits.length === 0 ? [] : [`  ${JSON.stringify(key)}: ${JSON.stringify(edits)},`];
 });
 
 writeFileSync(
@@ -28,6 +43,11 @@ writeFileSync(
     "",
     "export const CARD_FACE_SVGS: Readonly<Record<string, string>> = {",
     ...entries,
+    "};",
+    "",
+    "/** Four-colour deck (A-18): [element, replacement] edits to the faces above. */",
+    "export const FOUR_COLOR_EDITS: Readonly<Record<string, readonly (readonly [string, string])[]>> = {",
+    ...editEntries,
     "};",
     "",
   ].join("\n"),

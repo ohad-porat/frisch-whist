@@ -1,7 +1,7 @@
 import { Text, type TextProps } from "react-native";
 
 import { useTextLayout } from "../i18n";
-import { useTheme } from "../theme";
+import { useMaxFontScale, useTheme } from "../theme";
 
 /** `label` names a control or a group of controls, below a `heading`. */
 export type TextVariant = "title" | "heading" | "label" | "body" | "caption";
@@ -16,8 +16,10 @@ interface AppTextProps extends TextProps {
 export function AppText({ variant = "body", muted = false, style, ...props }: AppTextProps) {
   const { colors, typography } = useTheme();
   const { textAlign } = useTextLayout();
+  const maxFontScale = useMaxFontScale();
   return (
     <Text
+      maxFontSizeMultiplier={maxFontScale}
       {...props}
       accessibilityRole={variant === "title" || variant === "heading" ? "header" : undefined}
       style={[

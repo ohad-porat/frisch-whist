@@ -5,6 +5,8 @@ export {
   type Appearance,
   CARD_BACKS,
   type CardBack,
+  DECK_COLORS,
+  type DeckColors,
   DEFAULT_SETTINGS,
   type GameSetup,
   type Settings,

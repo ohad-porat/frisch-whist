@@ -160,6 +160,12 @@ export const en = {
       choose: "Choose a number",
       declare: "Declare {count}",
     },
+    trickLabel: "Trick: {cards}",
+    trickCard: "{player} {card}",
+    cardHint: {
+      play: "Plays the card",
+      frisch: "Chooses the card to pass, or puts it back",
+    },
     cardsLeft: {
       one: "1 card",
       other: "{count} cards",
@@ -183,6 +189,11 @@ export const en = {
       title: "Card back",
       red: "Red",
       blue: "Blue",
+    },
+    deckColors: {
+      title: "Suit colours",
+      two: "Two colours",
+      four: "Four colours",
     },
     houseRules: {
       title: "House rules",

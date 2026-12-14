@@ -7,8 +7,10 @@ import { type JsxAST, SvgAst, parse } from "react-native-svg";
 import { cardName, useI18n } from "../i18n";
 import { useTheme } from "../theme";
 
+import { type DeckColors, useSettings } from "../settings";
+
 import { cardFaceKey } from "./cardFaceKey";
-import { CARD_FACE_SVGS } from "./cardFaces.generated";
+import { CARD_FACE_SVGS, FOUR_COLOR_EDITS } from "./cardFaces.generated";
 import { CARD_ASPECT_RATIO, cardCornerRadius } from "./cardGeometry";
 
 /**
@@ -17,13 +19,30 @@ import { CARD_ASPECT_RATIO, cardCornerRadius } from "./cardGeometry";
  * so a hand of 13 does not parse 13 documents on each mount.
  */
 
-const parsedFaces = new Map<Card, JsxAST | null>();
+const parsedFaces: Readonly<Record<DeckColors, Map<Card, JsxAST | null>>> = {
+  two: new Map(),
+  four: new Map(),
+};
 
-function faceTree(card: Card): JsxAST | null {
-  let tree = parsedFaces.get(card);
+/** The face's SVG: the two-colour one, or with the four-colour edits applied (A-18). */
+export function faceSvg(card: Card, deckColors: DeckColors): string {
+  const key = cardFaceKey(card);
+  const svg = CARD_FACE_SVGS[key] ?? "";
+  if (deckColors === "two") {
+    return svg;
+  }
+  return (FOUR_COLOR_EDITS[key] ?? []).reduce(
+    (face, [from, to]) => face.replace(from, () => to),
+    svg,
+  );
+}
+
+function faceTree(card: Card, deckColors: DeckColors): JsxAST | null {
+  const faces = parsedFaces[deckColors];
+  let tree = faces.get(card);
   if (tree === undefined) {
-    tree = parse(CARD_FACE_SVGS[cardFaceKey(card)] ?? "");
-    parsedFaces.set(card, tree);
+    tree = parse(faceSvg(card, deckColors));
+    faces.set(card, tree);
   }
   return tree;
 }
@@ -59,6 +78,11 @@ export interface PlayingCardProps {
   /** How long the frame takes to fade in or out; 0 (the default) shows it at once. */
   readonly markFadeMs?: number;
   readonly testID?: string | undefined;
+  /**
+   * Leaves the card out for screen readers (A-18), where something on top
+   * of it speaks for it, such as a card in the hand.
+   */
+  readonly hiddenFromScreenReaders?: boolean;
 }
 
 export const PlayingCard = memo(function PlayingCard({
@@ -68,25 +92,34 @@ export const PlayingCard = memo(function PlayingCard({
   marked = false,
   markFadeMs = 0,
   testID,
+  hiddenFromScreenReaders = false,
 }: PlayingCardProps) {
   const { t } = useI18n();
   const { colors, scheme } = useTheme();
+  const { settings } = useSettings();
   const height = width * CARD_ASPECT_RATIO;
   const radius = cardCornerRadius(width);
   return (
     <View
       testID={testID}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={cardName(t, card)}
-      accessibilityState={{ selected: state === "selected", disabled: state === "disabled" }}
+      {...(hiddenFromScreenReaders
+        ? { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" }
+        : {
+            accessible: true,
+            accessibilityRole: "image",
+            accessibilityLabel: cardName(t, card),
+            accessibilityState: {
+              selected: state === "selected",
+              disabled: state === "disabled",
+            },
+          })}
       style={{
         width,
         height,
         borderRadius: radius,
       }}
     >
-      <SvgAst ast={faceTree(card)} override={{ width, height }} />
+      <SvgAst ast={faceTree(card, settings.deckColors)} override={{ width, height }} />
       {scheme === "dark" && (
         <View
           pointerEvents="none"

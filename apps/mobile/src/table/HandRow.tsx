@@ -19,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { CARD_ASPECT_RATIO, type CardState, PlayingCard } from "../cards";
+import { cardName, useI18n } from "../i18n";
 import { cardIndexAt } from "../game/cardSelection";
 import type { TableSide } from "../game/table";
 import { type TableSizes, handWidth } from "../game/tableSizes";
@@ -120,6 +121,13 @@ interface HandRowProps {
   readonly disabled: ReadonlySet<Card>;
   /** The cards a tap acts on now: playable ones in play, all of them in a frisch. */
   readonly tappable: ReadonlySet<Card>;
+  /**
+   * A screen reader activates `card` (A-18): a double tap with VoiceOver or
+   * TalkBack, which plays the card at once, or picks it in a frisch.
+   */
+  readonly onActivate: (card: Card) => void;
+  /** What activating a card does now, read after its name; null when nothing. */
+  readonly activateHint: string | null;
   /** The chosen cards, raised: one to play, or up to 3 in a frisch. */
   readonly raised: ReadonlySet<Card>;
   /** Cards marked as just received in a frisch (A-13). */
@@ -143,6 +151,7 @@ interface HandRowProps {
  */
 export function HandRow(props: HandRowProps) {
   const { cards, sizes, gestures, disabled, tappable, raised, received, deal, timings } = props;
+  const { onActivate, activateHint } = props;
   const { passTo, receiveFrom } = props;
   const { handCardWidth, handStep } = sizes;
   const cardHeight = handCardWidth * CARD_ASPECT_RATIO;
@@ -179,52 +188,72 @@ export function HandRow(props: HandRowProps) {
             />
           );
         })}
-        {E2E &&
-          cards.map((card, index) => (
-            <TapTarget
-              key={`tap-${String(card)}`}
-              card={card}
-              left={index * handStep}
-              width={index === cards.length - 1 ? handCardWidth : handStep}
-              height={cardHeight + raise}
-              enabled={tappable.has(card)}
-            />
-          ))}
+        {cards.map((card, index) => (
+          <CardTarget
+            key={`target-${String(card)}`}
+            card={card}
+            left={index * handStep}
+            width={index === cards.length - 1 ? handCardWidth : handStep}
+            height={cardHeight + raise}
+            enabled={tappable.has(card)}
+            selected={raised.has(card)}
+            hint={activateHint}
+            onActivate={onActivate}
+          />
+        ))}
       </Animated.View>
     </GestureDetector>
   );
 }
 
-/** End-to-end test builds (A-17): `EXPO_PUBLIC_E2E=1` when the bundle is made. */
-const E2E = process.env.EXPO_PUBLIC_E2E === "1";
+const ACTIVATE = [{ name: "activate" }] as const;
 
 /**
- * End-to-end tests only: an invisible strip over the part of `card` that
- * shows, where a tap lands on it (cards overlap, and the row takes the
- * taps). Disabled unless a tap on the card does something now, so a test
- * can wait for its turn. Kept out of normal builds: screen readers would
- * meet every card twice.
+ * The card as screen readers and end-to-end tests meet it: an invisible
+ * strip over the part of `card` that shows (cards overlap, so a card's
+ * centre may lie under the next one). The card drawn under it is hidden
+ * from screen readers, so each card is read once: its name, whether it may
+ * be used now, whether it is raised. Activating it (a double tap with a
+ * screen reader on) calls `onActivate`; touches pass through to the row's
+ * gestures. Its test id and disabled state let an end-to-end test (A-17)
+ * tap a card once a tap on it does something.
  */
-function TapTarget({
+function CardTarget({
   card,
   left,
   width,
   height,
   enabled,
+  selected,
+  hint,
+  onActivate,
 }: {
   readonly card: Card;
   readonly left: number;
   readonly width: number;
   readonly height: number;
   readonly enabled: boolean;
+  readonly selected: boolean;
+  readonly hint: string | null;
+  readonly onActivate: (card: Card) => void;
 }) {
+  const { t } = useI18n();
   return (
     <View
       testID={`hand-tap-${String(card)}`}
       accessible
-      accessibilityState={{ disabled: !enabled }}
+      accessibilityRole="button"
+      accessibilityLabel={cardName(t, card)}
+      {...(enabled && hint !== null && { accessibilityHint: hint })}
+      accessibilityState={{ disabled: !enabled, selected }}
+      accessibilityActions={ACTIVATE}
+      onAccessibilityAction={(event) => {
+        if (enabled && event.nativeEvent.actionName === "activate") {
+          onActivate(card);
+        }
+      }}
       pointerEvents="none"
-      style={[styles.tapTarget, { left, width, height }]}
+      style={[styles.cardTarget, { left, width, height }]}
     />
   );
 }
@@ -313,6 +342,7 @@ function HandCard({
           marked={marked}
           markFadeMs={timings.fadeMs}
           testID={`hand-card-${String(card)}`}
+          hiddenFromScreenReaders
         />
       </Animated.View>
     </Animated.View>
@@ -320,6 +350,6 @@ function HandCard({
 }
 
 const styles = StyleSheet.create({
-  tapTarget: { position: "absolute", top: 0 },
+  cardTarget: { position: "absolute", top: 0 },
   card: { position: "absolute" },
 });
