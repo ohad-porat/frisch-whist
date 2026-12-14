@@ -32,6 +32,8 @@ export function NumberField({ label, value, onChangeText, error, testID }: Numbe
         value={value}
         onChangeText={onChangeText}
         keyboardType="number-pad"
+        // Typing replaces the number, instead of adding to it.
+        selectTextOnFocus
         returnKeyType="done"
         maxLength={4}
         style={[

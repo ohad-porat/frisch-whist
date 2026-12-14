@@ -183,8 +183,9 @@ Tickets:
 - [x] **A-16 Save and resume**
       Persist seed + action log after every action and rebuild the game by replay, so a killed app resumes where it was.
       Done: a game with a human is saved after every move (setup, seed and actions, with a format version) and cleared when it ends. The home screen offers "Continue game" while one is saved; starting a new game over it asks first. Resuming replays the actions through the engine, feeds every replayed event to the bots so their memory is whole, and shows the table as it was, without animating the past. A save that no longer replays is dropped.
-- [ ] **A-17 App tests**
+- [x] **A-17 App tests**
       Component tests for the game screens and an end-to-end smoke test that plays a full game against bots on a simulator, in CI.
+      Done: component tests run in Jest (jest-expo, React Native Testing Library) on table states built from real engine games: auction, frisch, declarations, play (tapping cards through the hand's gesture), round summary and game over, in English and Hebrew, plus the home and new-game screens. A Maestro flow plays a one-round game from the home screen to game over; CI runs it on a release build in an Android emulator when the app or the engine changes, and it runs locally on the iOS simulator through Expo Go. The app now has its ID, `com.frischwhist.app`.
 - [ ] **A-18 Accessibility**
       Screen-reader labels for cards and controls, font scaling, optional four-color deck.
 - [ ] **A-19 Native build check**

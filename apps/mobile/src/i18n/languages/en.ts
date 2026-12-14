@@ -66,7 +66,7 @@ export const en = {
     replaceSaved: {
       title: "Start a new game?",
       message: "The game in progress will be lost.",
-      confirm: "New game",
+      confirm: "Start over",
       cancel: "Cancel",
     },
   },

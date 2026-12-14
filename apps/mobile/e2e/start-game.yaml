@@ -1,0 +1,42 @@
+# From the home screen: a new one-round game.
+appId: ${APP_ID}
+---
+- tapOn:
+    id: home-new-game
+- tapOn:
+    id: new-game-mode-rounds
+- tapOn:
+    id: new-game-length-custom
+- tapOn:
+    id: new-game-length-input
+# The field selects its number on focus; typing then replaces it.
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: "1"
+# On Android the keyboard covers the start button; the iOS number pad has no
+# key to close it, and there the button takes the tap with it open.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: new-game-start
+- tapOn:
+    id: new-game-start
+# A saved game from an earlier run is replaced: the dialog asking first
+# shows a moment after the tap, and has no test ids.
+- repeat:
+    while:
+      notVisible:
+        id: table
+    times: 20
+    commands:
+      - runFlow:
+          when:
+            visible: "Start over|התחלה מחדש"
+          commands:
+            - tapOn: "Start over|התחלה מחדש"
+- assertVisible:
+    id: table

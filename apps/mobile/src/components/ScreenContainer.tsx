@@ -28,6 +28,9 @@ export function ScreenContainer({
       style={[styles.fill, { backgroundColor: colors.background }]}
     >
       <ScrollView
+        // A tap on a button works while the keyboard is open (e.g. "Start
+        // game" after typing a number); a tap elsewhere still closes it.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           { padding: spacing.lg, gap: spacing.md },

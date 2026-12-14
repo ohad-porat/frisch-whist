@@ -98,6 +98,29 @@ export function I18nProvider({ children }: { readonly children: ReactNode }) {
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/**
+ * A fixed language, without the startup choice or a direction change:
+ * for component tests, where the layout direction never flips.
+ */
+export function FixedLanguageProvider({
+  language,
+  children,
+}: {
+  readonly language: LanguageCode;
+  readonly children: ReactNode;
+}) {
+  const value = useMemo<I18n>(
+    () => ({
+      language,
+      direction: LANGUAGES[language].direction,
+      t: createTranslator(language),
+      setLanguage: () => Promise.resolve(),
+    }),
+    [language],
+  );
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
 export function useI18n(): I18n {
   const i18n = useContext(I18nContext);
   if (i18n === null) {
