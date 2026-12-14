@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import { createJsThreadRunner } from "../bots/jsThreadRunner";
 
 import { createGameSession } from "./gameSession";
-import { EMPTY_AUCTION_LOG } from "./table";
+import { EMPTY_ROUND_HISTORY, updateRoundHistory } from "./roundHistory";
+import { EMPTY_AUCTION_LOG, shownTrickOf, updateAuctionLog } from "./table";
 import { type TableFeed, type TableSnapshot, createTableFeed } from "./tableFeed";
 
 function testConfig(): GameConfig {
@@ -155,5 +156,46 @@ describe("createTableFeed", () => {
     expect(feed.getSnapshot()).toBe(first);
     feed.close();
     session.dispose();
+  });
+
+  it("shows a resumed game as it was, without animating its past", async () => {
+    const first = await createGameSession({
+      config: testConfig(),
+      seed: 1,
+      humanSeat: null,
+      botLevels: EASY,
+      runner: createJsThreadRunner(),
+    });
+    const firstFeed = createTableFeed(first);
+    await watch(firstFeed);
+    firstFeed.close();
+    const { actions } = first.getRecord();
+    first.dispose();
+
+    const plays = actions.flatMap((action, index) => (action.type === "play" ? [index] : []));
+    // Mid-trick in the first round, and early in the second round's auction.
+    const secondRound = actions.findIndex((_, index) => index > (plays[51] ?? 0));
+    for (const cut of [(plays[5] ?? 0) + 1, secondRound + 1]) {
+      const session = await createGameSession({
+        config: testConfig(),
+        seed: 1,
+        humanSeat: null,
+        botLevels: EASY,
+        runner: createJsThreadRunner(),
+        actions: actions.slice(0, cut),
+      });
+      const feed = createTableFeed(session);
+      const snapshot = feed.getSnapshot();
+      feed.close();
+      session.dispose();
+
+      expect(snapshot.animation).toBeNull();
+      expect(snapshot.roundEnd).toBeNull();
+      expect(snapshot.trick).toEqual(shownTrickOf(snapshot.game.view));
+      expect(snapshot.auctionLog).toEqual(updateAuctionLog(EMPTY_AUCTION_LOG, session.history));
+      expect(snapshot.rounds).toEqual(
+        session.history.reduce(updateRoundHistory, EMPTY_ROUND_HISTORY),
+      );
+    }
   });
 });

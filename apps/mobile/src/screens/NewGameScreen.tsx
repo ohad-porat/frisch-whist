@@ -9,7 +9,7 @@ import {
   TARGET_PRESETS,
 } from "@frisch-whist/engine";
 import { useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 import {
   AppButton,
@@ -34,6 +34,7 @@ import {
   setBotLevel,
   splitErrors,
 } from "../game/newGameForm";
+import { useSavedGame } from "../game/savedGames";
 import { type Translate, describeConfigError, seatName, useI18n, useTextLayout } from "../i18n";
 import type { ScreenProps } from "../navigation/types";
 import { changedRuleCount, useSettings } from "../settings";
@@ -54,6 +55,7 @@ export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
   const { spacing } = useTheme();
   const [form, setForm] = useState(() => formFromSetup(settings.lastGameSetup));
   const [errors, setErrors] = useState<readonly ConfigError[]>([]);
+  const savedGame = useSavedGame();
 
   // Any edit clears the errors; they come back on the next start.
   const edit = (change: (current: NewGameForm) => NewGameForm) => {
@@ -67,8 +69,19 @@ export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
       setErrors(result.errors);
       return;
     }
-    update({ lastGameSetup: result.setup });
-    navigation.navigate("Game", { setup: result.setup, seed: newGameSeed() });
+    const begin = () => {
+      update({ lastGameSetup: result.setup });
+      navigation.navigate("Game", { setup: result.setup, seed: newGameSeed() });
+    };
+    // A new game replaces the saved one (A-16), so ask first.
+    if (savedGame == null) {
+      begin();
+      return;
+    }
+    Alert.alert(t("newGame.replaceSaved.title"), t("newGame.replaceSaved.message"), [
+      { text: t("newGame.replaceSaved.cancel"), style: "cancel" },
+      { text: t("newGame.replaceSaved.confirm"), style: "destructive", onPress: begin },
+    ]);
   };
 
   const { end: endErrors, other: otherErrors } = splitErrors(errors);

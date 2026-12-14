@@ -32,6 +32,7 @@ export const en = {
   },
   home: {
     subtitle: "Bid for trump, call your tricks, take exactly that many",
+    continue: "Continue game",
   },
   newGame: {
     length: {
@@ -62,6 +63,12 @@ export const en = {
       edit: "Change in settings",
     },
     start: "Start game",
+    replaceSaved: {
+      title: "Start a new game?",
+      message: "The game in progress will be lost.",
+      confirm: "New game",
+      cancel: "Cancel",
+    },
   },
   gameScreen: {
     loading: "Dealing the cards…",
