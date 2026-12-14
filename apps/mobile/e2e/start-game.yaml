@@ -13,6 +13,13 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
     timeout: 2000
 - inputText: "1"
+# On Android the keyboard covers the start button; the iOS number pad has no
+# key to close it, and there the button takes the tap with it open.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - scrollUntilVisible:
     element:
       id: new-game-start
