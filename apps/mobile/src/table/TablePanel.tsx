@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { MIN_TOUCH_SIZE, useTheme } from "../theme";
+import { MIN_TOUCH_SIZE, useMaxFontScale, useTheme } from "../theme";
 
 /** Dims the felt behind a panel so its controls stand out. */
 const PANEL_BACKDROP = "rgba(0, 0, 0, 0.22)";
@@ -49,6 +49,7 @@ export function TableButton({
   testID,
 }: TableButtonProps) {
   const { colors, radius, typography } = useTheme();
+  const maxFontScale = useMaxFontScale();
   return (
     <Pressable
       testID={testID}
@@ -69,6 +70,7 @@ export function TableButton({
       ]}
     >
       <Text
+        maxFontSizeMultiplier={maxFontScale}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[typography.button, { color: primary ? "#1b1b1b" : colors.onTable }]}
@@ -100,6 +102,7 @@ export function PickerButton({
   testID,
 }: PickerButtonProps) {
   const { colors, radius, typography } = useTheme();
+  const maxFontScale = useMaxFontScale();
   return (
     <Pressable
       testID={testID}
@@ -117,7 +120,12 @@ export function PickerButton({
         },
       ]}
     >
-      <Text style={[typography.button, { color: labelColor ?? "#1b1b1b" }]}>{label}</Text>
+      <Text
+        maxFontSizeMultiplier={maxFontScale}
+        style={[typography.button, { color: labelColor ?? "#1b1b1b" }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

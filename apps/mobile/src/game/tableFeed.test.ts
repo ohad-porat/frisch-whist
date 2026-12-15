@@ -123,6 +123,16 @@ describe("createTableFeed", () => {
         snapshot.roundEnd !== null && snapshot.roundEnd !== seen[index - 1]?.roundEnd,
     );
     const rounds = seen.at(-1)?.rounds.rounds ?? [];
+    // Every event was shown once, in order, for announcements (A-18).
+    const shownEvents = seen.flatMap((snapshot, index) => {
+      const before = seen[index - 1]?.shown.count ?? 0;
+      const { count, recent } = snapshot.shown;
+      expect(count - before).toBeLessThanOrEqual(recent.length);
+      return recent.slice(recent.length - (count - before));
+    });
+    expect(shownEvents).toHaveLength(seen.at(-1)?.shown.count ?? -1);
+    expect(shownEvents.filter((event) => event.type === "cardPlayed")).toHaveLength(2 * 52);
+    expect(shownEvents.at(-1)?.type).toBe("gameOver");
     expect(roundEnds).toHaveLength(rounds.length);
     for (const snapshot of roundEnds) {
       expect(snapshot.rounds.rounds.at(-1)?.result.kind).toBe(

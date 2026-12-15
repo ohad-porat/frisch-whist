@@ -26,6 +26,8 @@ describe("HomeScreen", () => {
     const { navigate, rendered } = renderHome();
     await rendered;
     expect(screen.queryByTestId("home-continue")).toBeNull();
+    // Menu text grows with the device's text size, without a cap (A-18).
+    expect(screen.getByText("New game").props.maxFontSizeMultiplier).toBeUndefined();
     await fireEvent.press(screen.getByTestId("home-new-game"));
     expect(navigate).toHaveBeenCalledWith("NewGame");
   });

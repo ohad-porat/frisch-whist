@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { ChoiceGroup, ScreenContainer, Section } from "../components";
 import { LANGUAGES, LANGUAGE_CODES, useI18n } from "../i18n";
-import { ANIMATION_SPEEDS, APPEARANCES, useSettings } from "../settings";
+import { ANIMATION_SPEEDS, APPEARANCES, DECK_COLORS, useSettings } from "../settings";
 import { useTheme } from "../theme";
 
 import { CardBackPicker } from "./CardBackPicker";
@@ -56,6 +56,18 @@ export function SettingsScreen() {
           selected={settings.cardBack}
           onSelect={(cardBack) => {
             update({ cardBack });
+          }}
+        />
+        <ChoiceGroup
+          testID="settings-deck-colors"
+          title={t("settings.deckColors.title")}
+          choices={DECK_COLORS.map((value) => ({
+            value,
+            label: t(`settings.deckColors.${value}`),
+          }))}
+          selected={settings.deckColors}
+          onSelect={(deckColors) => {
+            update({ deckColors });
           }}
         />
         <Section testID="settings-house-rules" title={t("settings.houseRules.title")}>

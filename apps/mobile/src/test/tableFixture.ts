@@ -98,6 +98,7 @@ export function tableSnapshot({ state, events }: Fixture, viewer: Player = 0): T
     deal: events.filter((event) => event.type === "dealt").length,
     rounds: events.reduce(updateRoundHistory, EMPTY_ROUND_HISTORY),
     roundEnd: null,
+    shown: { count: 0, recent: [] },
   };
 }
 

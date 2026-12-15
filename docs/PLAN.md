@@ -186,8 +186,9 @@ Tickets:
 - [x] **A-17 App tests**
       Component tests for the game screens and an end-to-end smoke test that plays a full game against bots on a simulator, in CI.
       Done: component tests run in Jest (jest-expo, React Native Testing Library) on table states built from real engine games: auction, frisch, declarations, play (tapping cards through the hand's gesture), round summary and game over, in English and Hebrew, plus the home and new-game screens. A Maestro flow plays a one-round game from the home screen to game over; CI runs it on a release build in an Android emulator when the app or the engine changes, and it runs locally on the iOS simulator through Expo Go. The app now has its ID, `com.frischwhist.app`.
-- [ ] **A-18 Accessibility**
+- [x] **A-18 Accessibility**
       Screen-reader labels for cards and controls, font scaling, optional four-color deck.
+      Done: each hand card is one screen-reader button over its visible part; a double tap plays it, or picks it in a frisch. The other players' moves, tricks, frisches, round results and the human's turn are announced as the table shows them, only with a screen reader on. Seats and the trick each read as one sentence. Text follows the device's size, capped at 1.4× on the table. A four-colour deck setting (diamonds blue, clubs green) recolours number cards whole and court cards in their corners, and the bid picker's suits follow it. VoiceOver and TalkBack still to be tried by hand on devices.
 - [ ] **A-19 Native build check**
       Checks that Expo Go cannot cover, in a development build on iOS and on Android: the app runs in the Android emulator (left open from A-01), and switching between Hebrew and English flips the layout direction after the reload (left open from A-03; Expo Go ignores a runtime direction change).
       Done: both checked on iOS and Android, with screenshots in the PR.

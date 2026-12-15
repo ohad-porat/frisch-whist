@@ -32,6 +32,13 @@ export const CARD_BACKS = ["red", "blue"] as const;
 export type CardBack = (typeof CARD_BACKS)[number];
 
 /**
+ * The deck's suit colours (A-18): the usual red and black, or four colours,
+ * diamonds blue and clubs green, so each suit is told apart at a glance.
+ */
+export const DECK_COLORS = ["two", "four"] as const;
+export type DeckColors = (typeof DECK_COLORS)[number];
+
+/**
  * The setup of the last game started, offered again by the new-game screen
  * (A-08). Its house rules are the ones that game used; new games take them
  * from `Settings.houseRules`.
@@ -47,6 +54,7 @@ export interface Settings {
   readonly appearance: Appearance;
   readonly animationSpeed: AnimationSpeed;
   readonly cardBack: CardBack;
+  readonly deckColors: DeckColors;
   /** How this player's group plays; every new game uses them. */
   readonly houseRules: RulesConfig;
   /** Stored now; nothing plays sounds until Phase 6, so the screen hides it. */
@@ -61,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   appearance: "system",
   animationSpeed: "normal",
   cardBack: "red",
+  deckColors: "two",
   houseRules: DEFAULT_RULES,
   sound: true,
   lastGameSetup: null,
@@ -123,6 +132,7 @@ export function parseSettings(stored: string | null): Settings {
     appearance: oneOf(APPEARANCES, raw.appearance) ?? DEFAULT_SETTINGS.appearance,
     animationSpeed: oneOf(ANIMATION_SPEEDS, raw.animationSpeed) ?? DEFAULT_SETTINGS.animationSpeed,
     cardBack: oneOf(CARD_BACKS, raw.cardBack) ?? DEFAULT_SETTINGS.cardBack,
+    deckColors: oneOf(DECK_COLORS, raw.deckColors) ?? DEFAULT_SETTINGS.deckColors,
     houseRules: parseHouseRules(raw.houseRules) ?? DEFAULT_SETTINGS.houseRules,
     sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
     lastGameSetup: parseGameSetup(raw.lastGameSetup),
