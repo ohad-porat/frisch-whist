@@ -25,6 +25,7 @@ const SETUP: GameSetup = {
   },
   humanSeat: 2,
   botLevels: ["easy", "medium", "easy", "medium"],
+  names: ["Sarge", "The Cook", "", "Night Watch"],
 };
 
 const CUSTOM: Settings = {

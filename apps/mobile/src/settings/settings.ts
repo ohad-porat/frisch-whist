@@ -12,6 +12,8 @@ import {
   isPlayer,
 } from "@frisch-whist/engine";
 
+import { type PlayerNames, parsePlayerNames } from "../names/names";
+
 /**
  * The player's saved settings (A-07): their types, defaults and the parser
  * that turns whatever is in storage back into valid settings. Pure: storage
@@ -48,6 +50,12 @@ export interface GameSetup {
   readonly humanSeat: Player;
   /** Level of the bot in each seat; the human's entry is ignored. */
   readonly botLevels: PerPlayer<BotLevel>;
+  /**
+   * The opponents' names for this game (A-21); the human's entry is
+   * ignored. A new game draws fresh ones, so the new-game screen does not
+   * reuse them. Empty in setups saved before names existed.
+   */
+  readonly names: PlayerNames;
 }
 
 export interface Settings {
@@ -188,6 +196,7 @@ export function parseGameSetup(raw: unknown): GameSetup | null {
     config: { end: result.config.end, rules: result.config.rules },
     humanSeat: raw.humanSeat,
     botLevels,
+    names: parsePlayerNames(raw.names),
   };
 }
 

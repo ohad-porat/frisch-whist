@@ -20,6 +20,7 @@ export {
   describeRecordError,
   describeUnexpectedError,
   seatName,
+  seatPlace,
   strainName,
   suitName,
 } from "./engineText";

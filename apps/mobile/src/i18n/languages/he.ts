@@ -38,6 +38,8 @@ export const he = {
         easy: "קל",
         medium: "בינוני",
       },
+      name: "{seat}: שם",
+      newNames: "שמות חדשים",
     },
     houseRules: {
       title: "חוקי בית",
@@ -266,6 +268,7 @@ export const he = {
       right: "השחקן מימין",
       across: "השחקן ממול",
       left: "השחקן משמאל",
+      numbered: "שחקן {number}",
     },
     suits: {
       clubs: "תלתן",
@@ -289,29 +292,31 @@ export const he = {
     },
     listSeparator: ", ",
   },
+  // Sentences about another player are worded without grammatical gender:
+  // players have names (A-21), and a name does not say which form fits.
   events: {
     dealt: {
       you: "חילקת את הקלפים",
-      player: "{player} חילק את הקלפים",
+      player: "הקלפים חולקו על ידי {player}",
       redealYou: "חילקת שוב",
-      redealPlayer: "{player} חילק שוב",
+      redealPlayer: "הקלפים חולקו שוב על ידי {player}",
     },
     bid: {
       you: "הצעת {bid}",
-      player: "{player} הציע {bid}",
+      player: "{player}: הצעה {bid}",
     },
     passed: {
       you: "אמרת פאס",
-      player: "{player} אמר פאס",
+      player: "{player}: פאס",
     },
     auctionWon: {
       you: "זכית במכרז עם {bid}",
-      player: "{player} זכה במכרז עם {bid}",
+      player: "המכרז נסגר לטובת {player} עם {bid}",
     },
     frischStarted: "כולם אמרו פאס. פריש {number}: מעבירים 3 קלפים {direction}",
     frischSelected: {
       you: "בחרת קלפים",
-      player: "{player} בחר קלפים",
+      player: "{player}: הקלפים נבחרו",
     },
     frischCompleted: "הקלפים הועברו. ההצעה המינימלית עכשיו {minimumBid}",
     declared: {
@@ -321,9 +326,9 @@ export const he = {
         other: "הכרזת על {count} לקיחות",
       },
       player: {
-        one: "{player} הכריז על לקיחה אחת",
-        two: "{player} הכריז על שתי לקיחות",
-        other: "{player} הכריז על {count} לקיחות",
+        one: "{player}: הכרזה על לקיחה אחת",
+        two: "{player}: הכרזה על שתי לקיחות",
+        other: "{player}: הכרזה על {count} לקיחות",
       },
     },
     declarationsCompleted: {
@@ -332,11 +337,11 @@ export const he = {
     },
     cardPlayed: {
       you: "שיחקת {card}",
-      player: "{player} שיחק {card}",
+      player: "{player}: {card}",
     },
     trickWon: {
       you: "לקחת את לקיחה מספר {number}",
-      player: "{player} לקח את לקיחה מספר {number}",
+      player: "לקיחה מספר {number}: {player}",
     },
     roundScored: "הסיבוב נגמר. הניקוד שלך השתנה ב-{change} ועומד על {score}",
     roundCancelled: {
@@ -347,9 +352,9 @@ export const he = {
       won: "המשחק נגמר. ניצחת!",
       sharedWin: "המשחק נגמר. אתה חולק את הניצחון עם {players}",
       lost: {
-        one: "המשחק נגמר. המנצח: {players}",
-        two: "המשחק נגמר. המנצחים: {players}",
-        other: "המשחק נגמר. המנצחים: {players}",
+        one: "המשחק נגמר. ניצחון: {players}",
+        two: "המשחק נגמר. ניצחון משותף: {players}",
+        other: "המשחק נגמר. ניצחון משותף: {players}",
       },
     },
   },

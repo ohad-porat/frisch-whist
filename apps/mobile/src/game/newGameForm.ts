@@ -10,8 +10,10 @@ import {
   type RulesConfig,
   TARGET_PRESETS,
   createGameConfig,
+  perPlayer,
 } from "@frisch-whist/engine";
 
+import { NO_NAMES, type PlayerNames, normalizeName } from "../names/names";
 import type { GameSetup } from "../settings";
 
 /**
@@ -36,6 +38,8 @@ export interface NewGameForm {
   readonly rounds: EndValueField;
   readonly target: EndValueField;
   readonly botLevels: PerPlayer<BotLevel>;
+  /** The opponents' names as typed; the human's entry is unused. */
+  readonly names: PerPlayer<string>;
 }
 
 /**
@@ -59,6 +63,7 @@ export const DEFAULT_GAME_SETUP: GameSetup = {
   config: { end: { type: "rounds", rounds: DEFAULT_ROUNDS }, rules: DEFAULT_RULES },
   humanSeat: HUMAN_SEAT,
   botLevels: [DEFAULT_BOT_LEVEL, DEFAULT_BOT_LEVEL, DEFAULT_BOT_LEVEL, DEFAULT_BOT_LEVEL],
+  names: NO_NAMES,
 };
 
 function endValueField(value: number, presets: readonly number[]): EndValueField {
@@ -67,8 +72,25 @@ function endValueField(value: number, presets: readonly number[]): EndValueField
     : { preset: null, customText: String(value) };
 }
 
-/** The form for a saved setup, or for the first game when there is none. */
-export function formFromSetup(setup: GameSetup | null): NewGameForm {
+/**
+ * Names for the bot seats, in `BOT_SEATS` order, as a per-player list; a
+ * seat left without a name stays empty.
+ */
+export function botNames(names: readonly string[]): PlayerNames {
+  const byPlayer = [...NO_NAMES];
+  BOT_SEATS.forEach((seat, index) => {
+    byPlayer[seat] = names[index] ?? "";
+  });
+  const [a, b, c, d] = byPlayer;
+  return [a ?? "", b ?? "", c ?? "", d ?? ""];
+}
+
+/**
+ * The form for a saved setup, or for the first game when there is none.
+ * Names are not taken from the setup: every new game gets `names`, freshly
+ * drawn (A-21).
+ */
+export function formFromSetup(setup: GameSetup | null, names: PlayerNames = NO_NAMES): NewGameForm {
   const { config, botLevels } = setup ?? DEFAULT_GAME_SETUP;
   const { end } = config;
   return {
@@ -82,6 +104,7 @@ export function formFromSetup(setup: GameSetup | null): NewGameForm {
       selectable(botLevels[2]),
       selectable(botLevels[3]),
     ],
+    names,
   };
 }
 
@@ -96,6 +119,15 @@ export function setBotLevel(form: NewGameForm, seat: Player, level: BotLevel): N
   return a === undefined || b === undefined || c === undefined || d === undefined
     ? form
     : { ...form, botLevels: [a, b, c, d] };
+}
+
+export function setName(form: NewGameForm, seat: Player, text: string): NewGameForm {
+  const names = [...form.names];
+  names[seat] = text;
+  const [a, b, c, d] = names;
+  return a === undefined || b === undefined || c === undefined || d === undefined
+    ? form
+    : { ...form, names: [a, b, c, d] };
 }
 
 export function setAllBotLevels(form: NewGameForm, level: BotLevel): NewGameForm {
@@ -133,10 +165,26 @@ export type BuildResult =
   | { readonly ok: false; readonly errors: readonly ConfigError[] };
 
 /**
- * Validates the form and the house rules through the engine and returns the
- * setup to start and save.
+ * The names a game starts with: each as typed, normalized, and a spare name
+ * for any left empty, skipping spares already in use.
  */
-export function buildSetup(form: NewGameForm, houseRules: RulesConfig): BuildResult {
+export function finalNames(form: NewGameForm, spareNames: readonly string[]): PlayerNames {
+  const typed = perPlayer((seat) => (seat === HUMAN_SEAT ? "" : normalizeName(form.names[seat])));
+  const spares = spareNames.filter((name) => !typed.includes(name));
+  return perPlayer((seat) =>
+    seat === HUMAN_SEAT || typed[seat] !== "" ? typed[seat] : (spares.shift() ?? ""),
+  );
+}
+
+/**
+ * Validates the form and the house rules through the engine and returns the
+ * setup to start and save. Names left empty take one of `spareNames`.
+ */
+export function buildSetup(
+  form: NewGameForm,
+  houseRules: RulesConfig,
+  spareNames: readonly string[] = [],
+): BuildResult {
   const result = createGameConfig({ end: endCondition(form), rules: houseRules });
   if (!result.ok) {
     return { ok: false, errors: result.errors };
@@ -148,6 +196,7 @@ export function buildSetup(form: NewGameForm, houseRules: RulesConfig): BuildRes
       config: { end: result.config.end, rules: result.config.rules },
       humanSeat: HUMAN_SEAT,
       botLevels: form.botLevels,
+      names: finalNames(form, spareNames),
     },
   };
 }

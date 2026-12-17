@@ -3,6 +3,7 @@ import type { GameEvent, Player } from "@frisch-whist/engine";
 import type { ShownEvents } from "../game/tableFeed";
 import { describeEvent } from "../i18n/engineText";
 import type { Translate } from "../i18n/translate";
+import type { PlayerNames } from "../names/names";
 
 /**
  * What a screen reader hears as the game goes on (A-18): the other
@@ -44,13 +45,14 @@ export function announcementSince(
   shown: ShownEvents,
   lastCount: number,
   viewer: Player,
+  names: PlayerNames,
   turnStarted: boolean,
 ): Announcement {
   const fresh = Math.min(Math.max(shown.count - lastCount, 0), shown.recent.length);
   const sentences = shown.recent
     .slice(shown.recent.length - fresh)
     .filter((event) => isAnnounced(event, viewer))
-    .map((event) => describeEvent(t, event, viewer));
+    .map((event) => describeEvent(t, event, viewer, names));
   if (turnStarted) {
     sentences.push(t("gameScreen.yourTurn"));
   }

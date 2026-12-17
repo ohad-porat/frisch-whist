@@ -11,6 +11,7 @@ import { tableSizes } from "../game/tableSizes";
 import { cardName } from "../i18n/engineText";
 import type { LanguageCode } from "../i18n/registry";
 import { createTranslator } from "../i18n/translate";
+import type { PlayerNames } from "../names/names";
 import { renderInApp } from "../test/render";
 import { awaits, passFirst, playUntil, tableSnapshot } from "../test/tableFixture";
 import { TABLE_MAX_FONT_SCALE } from "../theme/FontScale";
@@ -31,9 +32,16 @@ function callbacks() {
   };
 }
 
-async function renderTable(table: TableSnapshot, language: LanguageCode = "en") {
+async function renderTable(
+  table: TableSnapshot,
+  language: LanguageCode = "en",
+  names?: PlayerNames,
+) {
   const handlers = callbacks();
-  await renderInApp(<TableView table={table} {...handlers} />, { language });
+  await renderInApp(
+    <TableView table={table} {...handlers} {...(names === undefined ? {} : { names })} />,
+    { language },
+  );
   return handlers;
 }
 
@@ -265,5 +273,31 @@ describe("TableView text size (A-18)", () => {
     await renderTable(tableSnapshot(playUntil(awaits("auction"))));
     expect(screen.getByText("You").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
     expect(screen.getByText("Pass").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
+  });
+});
+
+describe("TableView with player names (A-21)", () => {
+  const NAMES: PlayerNames = ["", "Sarge", "The Cook", "Night Watch"];
+  // In the auction the bid picker takes the middle row: the seats shown are
+  // the one across (player 2) and the human's.
+  const auction = () => tableSnapshot(playUntil(awaits("auction")));
+
+  it("shows an opponent's name on their seat, and You for the human", async () => {
+    await renderTable(auction(), "en", NAMES);
+    expect(screen.getByText("The Cook")).toBeTruthy();
+    expect(screen.getByText("You")).toBeTruthy();
+  });
+
+  it("tells a screen reader where a named player sits", async () => {
+    await renderTable(auction(), "en", NAMES);
+    expect(screen.getByTestId("seat-top").props.accessibilityLabel).toMatch(
+      /^The Cook, Player across, /,
+    );
+  });
+
+  it("shows each seat's place when the game has no names", async () => {
+    await renderTable(auction());
+    expect(screen.getByText("Across")).toBeTruthy();
+    expect(screen.queryByText("The Cook")).toBeNull();
   });
 });

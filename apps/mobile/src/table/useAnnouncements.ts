@@ -4,6 +4,7 @@ import { AccessibilityInfo, Platform } from "react-native";
 
 import type { ShownEvents } from "../game/tableFeed";
 import { useI18n } from "../i18n";
+import type { PlayerNames } from "../names/names";
 
 import { announcementSince } from "./announcements";
 
@@ -32,7 +33,12 @@ export function useScreenReader(): boolean {
  * no screen reader is on. What was on the table when it mounted (a resumed
  * game) is not announced.
  */
-export function useAnnouncements(shown: ShownEvents, viewer: Player, yourTurn: boolean): void {
+export function useAnnouncements(
+  shown: ShownEvents,
+  viewer: Player,
+  names: PlayerNames,
+  yourTurn: boolean,
+): void {
   const { t } = useI18n();
   const screenReader = useScreenReader();
   const lastCount = useRef(shown.count);
@@ -41,7 +47,14 @@ export function useAnnouncements(shown: ShownEvents, viewer: Player, yourTurn: b
   useEffect(() => {
     const turnStarted = yourTurn && !wasYourTurn.current;
     wasYourTurn.current = yourTurn;
-    const { text, count } = announcementSince(t, shown, lastCount.current, viewer, turnStarted);
+    const { text, count } = announcementSince(
+      t,
+      shown,
+      lastCount.current,
+      viewer,
+      names,
+      turnStarted,
+    );
     lastCount.current = count;
     if (!screenReader || text === null) {
       return;
@@ -52,5 +65,5 @@ export function useAnnouncements(shown: ShownEvents, viewer: Player, yourTurn: b
     } else {
       AccessibilityInfo.announceForAccessibility(text);
     }
-  }, [t, shown, viewer, yourTurn, screenReader]);
+  }, [t, shown, viewer, names, yourTurn, screenReader]);
 }

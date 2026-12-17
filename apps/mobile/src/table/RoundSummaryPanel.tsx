@@ -4,12 +4,11 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { type RoundRecord, madeContract } from "../game/roundHistory";
 import { seatOrder } from "../game/scoreboard";
-import { sideOf } from "../game/table";
 import { useI18n } from "../i18n";
 import { useTheme } from "../theme";
 
 import { scoreText, signedText, tricksText } from "./bidText";
-import { SEAT_NAME_KEYS } from "./SeatPanel";
+import { useTableName } from "./PlayerNames";
 import { TableButton, TablePanel } from "./TablePanel";
 import { TableText } from "./TableText";
 
@@ -42,6 +41,7 @@ export function RoundSummaryPanel({
   rowStaggerMs = 0,
 }: RoundSummaryPanelProps) {
   const { t, direction } = useI18n();
+  const nameOf = useTableName();
   const { spacing } = useTheme();
   const cancelled = record.result.kind === "cancelled";
   const row = [
@@ -71,7 +71,7 @@ export function RoundSummaryPanel({
             testID={`round-summary-${String(player)}`}
           >
             <TableText variant="label" highlight={made} style={styles.name}>
-              {t(SEAT_NAME_KEYS[sideOf(player, viewer)])}
+              {nameOf(player, viewer)}
             </TableText>
             <TableText variant="label" highlight={made} style={styles.cell}>
               {tricksText(record.tricksWon[player], record.declarations[player])}

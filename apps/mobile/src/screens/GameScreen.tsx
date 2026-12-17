@@ -62,6 +62,7 @@ export function GameScreen({ route, navigation }: ScreenProps<"Game">) {
             navigation.popToTop();
           }}
           autoContinue={route.params.botsOnly === true}
+          names={route.params.setup.names}
         />
       );
   } else if (game.kind === "error") {

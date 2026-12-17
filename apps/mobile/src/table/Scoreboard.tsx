@@ -5,12 +5,11 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AppButton, AppText } from "../components";
 import { type RoundRecord, isCounted, madeContract } from "../game/roundHistory";
 import { seatOrder } from "../game/scoreboard";
-import { sideOf } from "../game/table";
 import { useI18n, useTextLayout } from "../i18n";
 import { useTheme } from "../theme";
 
 import { scoreText, signedText, tricksText } from "./bidText";
-import { SEAT_NAME_KEYS } from "./SeatPanel";
+import { useTableName } from "./PlayerNames";
 
 interface ScoreboardProps {
   readonly visible: boolean;
@@ -30,6 +29,7 @@ interface ScoreboardProps {
  */
 export function Scoreboard({ visible, rounds, viewer, scores, onClose }: ScoreboardProps) {
   const { t } = useI18n();
+  const nameOf = useTableName();
   const { rowDirection } = useTextLayout();
   const { colors, spacing } = useTheme();
   const players = seatOrder(viewer);
@@ -55,7 +55,7 @@ export function Scoreboard({ visible, rounds, viewer, scores, onClose }: Scorebo
               </AppText>
               {players.map((player) => (
                 <AppText key={player} variant="label" style={[styles.cell, styles.centre]}>
-                  {t(SEAT_NAME_KEYS[sideOf(player, viewer)])}
+                  {nameOf(player, viewer)}
                 </AppText>
               ))}
             </View>
