@@ -1,0 +1,10 @@
+# CI emulators sometimes show "<app> isn't responding" for a system app
+# (seen with the launcher, Quickstep). The dialog covers our app and fails
+# the next assertion, so wait it out when it appears.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible: ".*isn't responding"
+    commands:
+      - tapOn: "Wait"

@@ -1,8 +1,9 @@
 name: E2E
 
-# The end-to-end smoke test (A-17): a release build of the app in an Android
-# emulator plays a one-round game against bots with Maestro. Slow (about
-# 20 minutes), so it runs only when the app or the engine changes.
+# End-to-end tests with Maestro on a release build of the app in an Android
+# emulator: the smoke test (A-17) plays a one-round game against bots, and
+# the layout direction check (A-19) switches between English and Hebrew.
+# Slow (about 20 minutes), so it runs only when the app or the engine changes.
 on:
   pull_request:
     paths:
@@ -92,6 +93,17 @@ jobs:
           script: |
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             maestro test --env APP_ID="$APP_ID" --format junit --output maestro-report.xml apps/mobile/e2e/smoke.yaml
+            maestro test --env APP_ID="$APP_ID" --test-output-dir direction-screenshots apps/mobile/e2e/language-direction.yaml
+
+      # The layout direction screenshots, kept on every run for review.
+      - name: Keep the layout direction screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: direction-screenshots
+          path: direction-screenshots/**/*.png
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Keep Maestro's screenshots and logs
         if: failure()
