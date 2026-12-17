@@ -1,11 +1,15 @@
-import type { SeatInfo, SeatStatus, TrickCard } from "../game/table";
+import type { Player } from "@frisch-whist/engine";
+
+import type { SeatInfo, SeatStatus, TableSide, TrickCard } from "../game/table";
 import { bidName, cardName } from "../i18n/engineText";
 import type { Translate } from "../i18n/translate";
+import type { PlayerNames } from "../names/names";
 
 /**
- * The words of the table's seats and trick (A-10, A-18): what a seat panel
- * shows, and the one sentence a screen reader reads for a seat or for the
- * trick. No React here, so it is tested on its own.
+ * The words of the table's seats and trick (A-10, A-18, A-21): players'
+ * names, what a seat panel shows, and the one sentence a screen reader
+ * reads for a seat or for the trick. No React here, so it is tested on its
+ * own.
  */
 
 /** Short seat names for the table, by side. */
@@ -15,6 +19,28 @@ export const SEAT_NAME_KEYS = {
   top: "gameScreen.seats.across",
   left: "gameScreen.seats.left",
 } as const;
+
+/** Where a side's player sits, in words, for screen readers. */
+const SEAT_PLACE_KEYS = {
+  bottom: "game.seats.you",
+  right: "game.seats.right",
+  top: "game.seats.across",
+  left: "game.seats.left",
+} as const;
+
+/**
+ * A player's name at the table: "You" for the viewer (the bottom side),
+ * another player's name for this game, or their side without one.
+ */
+export function tableName(
+  t: Translate,
+  side: TableSide,
+  player: Player,
+  names: PlayerNames,
+): string {
+  const name = side === "bottom" ? "" : names[player];
+  return name === "" ? t(SEAT_NAME_KEYS[side]) : name;
+}
 
 export function seatStatusText(t: Translate, status: SeatStatus): string | null {
   switch (status.kind) {
@@ -49,12 +75,15 @@ export function activeText(t: Translate, seat: SeatInfo): string | null {
 }
 
 /**
- * A seat in one sentence, for screen readers: name, badges, the phase's
- * status, whose turn it is, the score and, for opponents, the cards left.
+ * A seat in one sentence, for screen readers: name, where it sits (a name
+ * alone does not say), badges, the phase's status, whose turn it is, the
+ * score and, for opponents, the cards left.
  */
-export function seatLabel(t: Translate, seat: SeatInfo): string {
+export function seatLabel(t: Translate, seat: SeatInfo, names: PlayerNames): string {
+  const name = seat.side === "bottom" ? "" : names[seat.player];
   const parts = [
-    t(SEAT_NAME_KEYS[seat.side]),
+    name === "" ? t(SEAT_NAME_KEYS[seat.side]) : name,
+    name === "" ? null : t(SEAT_PLACE_KEYS[seat.side]),
     seat.isDealer ? t("gameScreen.dealer") : null,
     seat.isContractor ? t("gameScreen.contractor") : null,
     seatStatusText(t, seat.status),
@@ -66,11 +95,14 @@ export function seatLabel(t: Translate, seat: SeatInfo): string {
 }
 
 /** The trick in one sentence, for screen readers: who played what, in order. */
-export function trickLabel(t: Translate, cards: readonly TrickCard[]): string {
+export function trickLabel(t: Translate, cards: readonly TrickCard[], names: PlayerNames): string {
   return t("gameScreen.trickLabel", {
     cards: cards
-      .map(({ card, side }) =>
-        t("gameScreen.trickCard", { player: t(SEAT_NAME_KEYS[side]), card: cardName(t, card) }),
+      .map(({ card, side, player }) =>
+        t("gameScreen.trickCard", {
+          player: tableName(t, side, player, names),
+          card: cardName(t, card),
+        }),
       )
       .join(t("game.listSeparator")),
   });

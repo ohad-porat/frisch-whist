@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ShownEvents } from "../game/tableFeed";
 import { createTranslator } from "../i18n/translate";
+import { NO_NAMES } from "../names/names";
 
 import { announcementSince, isAnnounced } from "./announcements";
 
@@ -27,9 +28,15 @@ describe("isAnnounced", () => {
 });
 
 describe("announcementSince", () => {
+  it("names other players by their names for this game", () => {
+    expect(
+      announcementSince(en, shown(RIGHT_PLAYED), 10, 0, ["", "Sarge", "", ""], false).text,
+    ).toBe("Sarge played the Queen of spades");
+  });
+
   it("reads only the events shown since the last count, joined", () => {
     const events = shown(YOU_PLAYED, RIGHT_PLAYED, RIGHT_WON);
-    expect(announcementSince(en, events, 11, 0, false)).toEqual({
+    expect(announcementSince(en, events, 11, 0, NO_NAMES, false)).toEqual({
       text: "Right player played the Queen of spades. Right player took trick 4",
       count: 13,
     });
@@ -37,8 +44,11 @@ describe("announcementSince", () => {
 
   it("adds the human's turn, and says nothing when nothing is new", () => {
     const events = shown(RIGHT_PLAYED);
-    expect(announcementSince(en, events, 11, 0, false)).toEqual({ text: null, count: 11 });
-    expect(announcementSince(en, events, 11, 0, true).text).toBe("Your turn");
-    expect(announcementSince(en, shown(YOU_PLAYED), 10, 0, false).text).toBeNull();
+    expect(announcementSince(en, events, 11, 0, NO_NAMES, false)).toEqual({
+      text: null,
+      count: 11,
+    });
+    expect(announcementSince(en, events, 11, 0, NO_NAMES, true).text).toBe("Your turn");
+    expect(announcementSince(en, shown(YOU_PLAYED), 10, 0, NO_NAMES, false).text).toBeNull();
   });
 });

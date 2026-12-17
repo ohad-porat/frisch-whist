@@ -52,6 +52,8 @@ export const en = {
         easy: "Easy",
         medium: "Medium",
       },
+      name: "{seat}: name",
+      newNames: "New names",
     },
     houseRules: {
       title: "House rules",
@@ -277,6 +279,7 @@ export const en = {
       right: "Right player",
       across: "Player across",
       left: "Left player",
+      numbered: "Player {number}",
     },
     suits: {
       clubs: "clubs",

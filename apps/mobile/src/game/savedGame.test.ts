@@ -31,6 +31,7 @@ const SETUP = normalized({
   config: { end: { type: "rounds", rounds: 1 } },
   humanSeat: 0,
   botLevels: ["easy", "medium", "easy", "medium"],
+  names: ["", "Sarge", "The Cook", "Night Watch"],
 });
 
 /** The actions of a game, each player bidding when it may, else taking its first legal action. */
@@ -64,6 +65,22 @@ describe("saved game", () => {
   it("reads back what it wrote", () => {
     const game: SavedGame = { setup: SETUP, seed: 7, actions: playActions(7, 20) };
     expect(parseSavedGame(serializeSavedGame(game))).toEqual(game);
+  });
+
+  it("keeps the players' names, so a resumed game has the same ones (A-21)", () => {
+    const game: SavedGame = { setup: SETUP, seed: 7, actions: playActions(7, 20) };
+    expect(parseSavedGame(serializeSavedGame(game))?.setup.names).toEqual([
+      "",
+      "Sarge",
+      "The Cook",
+      "Night Watch",
+    ]);
+  });
+
+  it("resumes a game saved before names existed, with no names", () => {
+    const { names: _, ...setup } = SETUP;
+    const old = { version: SAVED_GAME_VERSION, setup, seed: 7, actions: playActions(7, 20) };
+    expect(parseSavedGame(stored(old))?.setup.names).toEqual(["", "", "", ""]);
   });
 
   it("reads a game before its first move", () => {

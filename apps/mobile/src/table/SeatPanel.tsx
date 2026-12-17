@@ -14,11 +14,10 @@ import type { CardBack as CardBackColor } from "../settings";
 import { useTheme } from "../theme";
 
 import { scoreText } from "./bidText";
-import { SEAT_NAME_KEYS, activeText, seatLabel, seatStatusText } from "./seatText";
+import { usePlayerNames } from "./PlayerNames";
+import { activeText, seatLabel, seatStatusText, tableName } from "./seatText";
 import { useCountUp } from "./useCountUp";
 import { TableText } from "./TableText";
-
-export { SEAT_NAME_KEYS } from "./seatText";
 
 /** Dims the panel's backdrop so its text stands out from the felt. */
 const PANEL_BACKDROP = "rgba(0, 0, 0, 0.18)";
@@ -54,6 +53,7 @@ export const SeatPanel = memo(function SeatPanel({
   countMs = 0,
 }: SeatPanelProps) {
   const { t, direction } = useI18n();
+  const names = usePlayerNames();
   const { colors, radius, spacing } = useTheme();
   const status = seatStatusText(t, seat.status);
   const active = activeText(t, seat);
@@ -67,7 +67,7 @@ export const SeatPanel = memo(function SeatPanel({
       accessible
       // One sentence for the whole seat (A-18); its parts would be read
       // piecemeal, the score's sign in the wrong place.
-      accessibilityLabel={seatLabel(t, seat)}
+      accessibilityLabel={seatLabel(t, seat, names)}
       style={[
         styles.panel,
         // The table is laid out left to right; a row of text follows the language.
@@ -89,7 +89,9 @@ export const SeatPanel = memo(function SeatPanel({
         radius={radius.md}
         fadeMs={fadeMs}
       />
-      <TableText variant="label">{t(SEAT_NAME_KEYS[seat.side])}</TableText>
+      <TableText variant="label" numberOfLines={1}>
+        {tableName(t, seat.side, seat.player, names)}
+      </TableText>
       {badges.length > 0 && (
         <View style={[styles.badges, { gap: spacing.xs }]}>
           {badges.map((badge) => (

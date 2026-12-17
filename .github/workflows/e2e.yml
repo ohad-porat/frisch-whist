@@ -90,7 +90,12 @@ jobs:
           # needs.
           disk-size: 3G
           disable-animations: true
+          # A slow emulator sometimes reports a system app (the launcher) as
+          # not responding, and its dialog covers the app under test. Hide
+          # such dialogs; a hang of our own app still fails the flows.
           script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put secure anr_show_background 0
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             maestro test --env APP_ID="$APP_ID" --format junit --output maestro-report.xml apps/mobile/e2e/smoke.yaml
             maestro test --env APP_ID="$APP_ID" --test-output-dir direction-screenshots apps/mobile/e2e/language-direction.yaml

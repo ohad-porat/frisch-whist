@@ -17,14 +17,17 @@ import {
   suitOf,
 } from "@frisch-whist/engine";
 
+import { NO_NAMES, type PlayerNames } from "../names/names";
+
 import type { PluralKey, TextKey } from "./registry";
 import type { Translate } from "./translate";
 
 /**
  * Turns engine codes (events and errors) into text in the current language.
  * The engine only emits codes plus data; every user-facing word lives in the
- * translation files. Players are named relative to the viewer ("you", "the
- * player to your right"), since seats have no names yet.
+ * translation files. The viewer is "you"; other players go by their name
+ * for this game (A-21) or, without one, by their place relative to the
+ * viewer ("the player to your right").
  */
 
 // --- Building blocks ------------------------------------------------------
@@ -61,8 +64,20 @@ function placesToRight(player: Player, viewer: Player): number {
   return 0;
 }
 
-export function seatName(t: Translate, player: Player, viewer: Player): string {
+/** Where `player` sits as seen by `viewer`: "You", "Right player", … */
+export function seatPlace(t: Translate, player: Player, viewer: Player): string {
   return t(SEAT_KEYS[placesToRight(player, viewer)] ?? "game.seats.you");
+}
+
+/** "You" for the viewer; another player's name, or their place without one. */
+export function seatName(
+  t: Translate,
+  player: Player,
+  viewer: Player,
+  names: PlayerNames = NO_NAMES,
+): string {
+  const name = player === viewer ? "" : names[player];
+  return name === "" ? seatPlace(t, player, viewer) : name;
 }
 
 export function suitName(t: Translate, suit: Suit): string {
@@ -86,8 +101,13 @@ export function bidName(t: Translate, bid: Bid): string {
   return t("game.bid", { tricks: bid.tricks, strain: strainName(t, bid.strain) });
 }
 
-function playerList(t: Translate, players: readonly Player[], viewer: Player): string {
-  return players.map((player) => seatName(t, player, viewer)).join(t("game.listSeparator"));
+function playerList(
+  t: Translate,
+  players: readonly Player[],
+  viewer: Player,
+  names: PlayerNames,
+): string {
+  return players.map((player) => seatName(t, player, viewer, names)).join(t("game.listSeparator"));
 }
 
 /** A score change with its sign, e.g. "+30" or "-10". */
@@ -108,15 +128,21 @@ function aboutPlayer(
   keys: ByPlayer,
   player: Player,
   viewer: Player,
+  names: PlayerNames,
   params: Readonly<Record<string, string | number>> = {},
 ): string {
   return player === viewer
     ? t(keys.you, params)
-    : t(keys.player, { ...params, player: seatName(t, player, viewer) });
+    : t(keys.player, { ...params, player: seatName(t, player, viewer, names) });
 }
 
-/** Describes an engine event as seen by `viewer`. */
-export function describeEvent(t: Translate, event: GameEvent, viewer: Player): string {
+/** Describes an engine event as seen by `viewer`, naming players by `names`. */
+export function describeEvent(
+  t: Translate,
+  event: GameEvent,
+  viewer: Player,
+  names: PlayerNames = NO_NAMES,
+): string {
   switch (event.type) {
     case "dealt":
       return event.redeal
@@ -125,12 +151,14 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
             { you: "events.dealt.redealYou", player: "events.dealt.redealPlayer" },
             event.dealer,
             viewer,
+            names,
           )
         : aboutPlayer(
             t,
             { you: "events.dealt.you", player: "events.dealt.player" },
             event.dealer,
             viewer,
+            names,
           );
     case "bid":
       return aboutPlayer(
@@ -138,6 +166,7 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         { you: "events.bid.you", player: "events.bid.player" },
         event.player,
         viewer,
+        names,
         { bid: bidName(t, event.bid) },
       );
     case "passed":
@@ -146,6 +175,7 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         { you: "events.passed.you", player: "events.passed.player" },
         event.player,
         viewer,
+        names,
       );
     case "auctionWon":
       return aboutPlayer(
@@ -153,6 +183,7 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         { you: "events.auctionWon.you", player: "events.auctionWon.player" },
         event.contract.player,
         viewer,
+        names,
         { bid: bidName(t, event.contract.bid) },
       );
     case "frischStarted":
@@ -166,13 +197,14 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         { you: "events.frischSelected.you", player: "events.frischSelected.player" },
         event.player,
         viewer,
+        names,
       );
     case "frischCompleted":
       return t("events.frischCompleted", { minimumBid: event.minimumBid });
     case "declared": {
       const key: PluralKey =
         event.player === viewer ? "events.declared.you" : "events.declared.player";
-      return t(key, { count: event.tricks, player: seatName(t, event.player, viewer) });
+      return t(key, { count: event.tricks, player: seatName(t, event.player, viewer, names) });
     }
     case "declarationsCompleted":
       return t(`events.declarationsCompleted.${event.roundType}`, { total: event.total });
@@ -182,6 +214,7 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         { you: "events.cardPlayed.you", player: "events.cardPlayed.player" },
         event.player,
         viewer,
+        names,
         { card: cardName(t, event.card) },
       );
     case "trickWon":
@@ -190,6 +223,7 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         { you: "events.trickWon.you", player: "events.trickWon.player" },
         event.player,
         viewer,
+        names,
         { number: event.trickNumber },
       );
     case "roundScored":
@@ -202,23 +236,28 @@ export function describeEvent(t: Translate, event: GameEvent, viewer: Player): s
         event.counted ? "events.roundCancelled.counted" : "events.roundCancelled.notCounted",
       );
     case "gameOver":
-      return describeGameOver(t, event.winners, viewer);
+      return describeGameOver(t, event.winners, viewer, names);
     default:
       return unreachable(event);
   }
 }
 
-function describeGameOver(t: Translate, winners: readonly Player[], viewer: Player): string {
+function describeGameOver(
+  t: Translate,
+  winners: readonly Player[],
+  viewer: Player,
+  names: PlayerNames,
+): string {
   if (!winners.includes(viewer)) {
     return t("events.gameOver.lost", {
       count: winners.length,
-      players: playerList(t, winners, viewer),
+      players: playerList(t, winners, viewer, names),
     });
   }
   const others = winners.filter((player) => player !== viewer);
   return others.length === 0
     ? t("events.gameOver.won")
-    : t("events.gameOver.sharedWin", { players: playerList(t, others, viewer) });
+    : t("events.gameOver.sharedWin", { players: playerList(t, others, viewer, names) });
 }
 
 // --- Errors ---------------------------------------------------------------

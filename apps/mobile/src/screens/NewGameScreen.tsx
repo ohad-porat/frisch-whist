@@ -18,6 +18,7 @@ import {
   NumberField,
   ScreenContainer,
   Section,
+  TextField,
 } from "../components";
 import {
   BOT_SEATS,
@@ -26,16 +27,19 @@ import {
   HUMAN_SEAT,
   type NewGameForm,
   SELECTABLE_BOT_LEVELS,
+  botNames,
   buildSetup,
   commonBotLevel,
   formFromSetup,
   newGameSeed,
   setAllBotLevels,
   setBotLevel,
+  setName,
   splitErrors,
 } from "../game/newGameForm";
 import { useSavedGame } from "../game/savedGames";
-import { type Translate, describeConfigError, seatName, useI18n, useTextLayout } from "../i18n";
+import { type Translate, describeConfigError, seatPlace, useI18n, useTextLayout } from "../i18n";
+import { MAX_NAME_LENGTH, pickNames } from "../names";
 import type { ScreenProps } from "../navigation/types";
 import { changedRuleCount, useSettings } from "../settings";
 import { useTheme } from "../theme";
@@ -50,10 +54,12 @@ const END_MODES: readonly EndMode[] = ["rounds", "targetScore"];
  * shows its errors.
  */
 export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { settings, update } = useSettings();
   const { spacing } = useTheme();
-  const [form, setForm] = useState(() => formFromSetup(settings.lastGameSetup));
+  // Every new game gets fresh names (A-21); they stay for the whole game.
+  const drawNames = () => botNames(pickNames(t, language, BOT_SEATS.length));
+  const [form, setForm] = useState(() => formFromSetup(settings.lastGameSetup, drawNames()));
   const [errors, setErrors] = useState<readonly ConfigError[]>([]);
   const savedGame = useSavedGame();
 
@@ -64,7 +70,9 @@ export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
   };
 
   const start = () => {
-    const result = buildSetup(form, settings.houseRules);
+    // Spare names for any field left empty.
+    const spares = pickNames(t, language, BOT_SEATS.length, { avoid: form.names });
+    const result = buildSetup(form, settings.houseRules, spares);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -147,23 +155,52 @@ export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
               edit((current) => setAllBotLevels(current, level));
             }}
           />
-          {BOT_SEATS.map((seat) => (
-            <ChoiceGroup
-              key={seat}
-              testID={`new-game-bot-${String(seat)}`}
-              title={seatName(t, seat, HUMAN_SEAT)}
-              titleVariant="label"
-              layout="row"
-              choices={SELECTABLE_BOT_LEVELS.map((level) => ({
-                value: level,
-                label: levelLabel(level),
-              }))}
-              selected={form.botLevels[seat]}
-              onSelect={(level) => {
-                edit((current) => setBotLevel(current, seat, level));
-              }}
-            />
-          ))}
+          {BOT_SEATS.map((seat) => {
+            const place = seatPlace(t, seat, HUMAN_SEAT);
+            return (
+              <View key={seat} style={{ gap: spacing.sm }}>
+                <AppText variant="label">{place}</AppText>
+                <TextField
+                  testID={`new-game-name-${String(seat)}`}
+                  label={t("newGame.opponents.name", { seat: place })}
+                  value={form.names[seat]}
+                  maxLength={MAX_NAME_LENGTH}
+                  // A player's name in the game is not personal data to
+                  // suggest or save, so autofill stays out of it.
+                  input={{
+                    autoCapitalize: "words",
+                    autoCorrect: false,
+                    autoComplete: "off",
+                    importantForAutofill: "no",
+                  }}
+                  onChangeText={(text) => {
+                    edit((current) => setName(current, seat, text));
+                  }}
+                />
+                <ChoiceGroup
+                  testID={`new-game-bot-${String(seat)}`}
+                  title={place}
+                  showTitle={false}
+                  layout="row"
+                  choices={SELECTABLE_BOT_LEVELS.map((level) => ({
+                    value: level,
+                    label: levelLabel(level),
+                  }))}
+                  selected={form.botLevels[seat]}
+                  onSelect={(level) => {
+                    edit((current) => setBotLevel(current, seat, level));
+                  }}
+                />
+              </View>
+            );
+          })}
+          <AppButton
+            testID="new-game-new-names"
+            title={t("newGame.opponents.newNames")}
+            onPress={() => {
+              edit((current) => ({ ...current, names: drawNames() }));
+            }}
+          />
         </Section>
 
         <Section testID="new-game-rules" title={t("newGame.houseRules.title")}>

@@ -178,7 +178,7 @@ describe("describeEvent in Hebrew", () => {
     expect(describeEvent(t, declared(0), 1)).toBe("הכרזת על 0 לקיחות");
     expect(describeEvent(t, declared(1), 1)).toBe("הכרזת על לקיחה אחת");
     expect(describeEvent(t, declared(2), 1)).toBe("הכרזת על שתי לקיחות");
-    expect(describeEvent(t, declared(5), 0)).toBe("השחקן מימין הכריז על 5 לקיחות");
+    expect(describeEvent(t, declared(5), 0)).toBe("השחקן מימין: הכרזה על 5 לקיחות");
   });
 });
 

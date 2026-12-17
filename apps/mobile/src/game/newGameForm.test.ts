@@ -17,6 +17,7 @@ import {
   DEFAULT_GAME_SETUP,
   HUMAN_SEAT,
   type NewGameForm,
+  botNames,
   buildSetup,
   commonBotLevel,
   endCondition,
@@ -25,6 +26,7 @@ import {
   parseNumberText,
   setAllBotLevels,
   setBotLevel,
+  setName,
   splitErrors,
 } from "./newGameForm";
 
@@ -73,6 +75,7 @@ describe("formFromSetup", () => {
     },
     humanSeat: 0,
     botLevels: ["medium", "easy", "medium", "easy"],
+    names: ["", "Sarge", "The Cook", "Night Watch"],
   };
 
   it("restores a saved setup, custom value included", () => {
@@ -98,8 +101,16 @@ describe("formFromSetup", () => {
   });
 
   it("round-trips: a saved setup builds back to itself with the same house rules", () => {
-    const result = buildSetup(formFromSetup(saved), { ...DEFAULT_RULES, ...saved.config.rules });
+    const result = buildSetup(formFromSetup(saved, saved.names), {
+      ...DEFAULT_RULES,
+      ...saved.config.rules,
+    });
     expect(result.ok && result.setup).toEqual(saved);
+  });
+
+  it("takes the names it is given, not the saved setup's: each game draws new ones", () => {
+    const fresh = botNames(["Bunk Boss", "Old Timer", "The Rookie"]);
+    expect(formFromSetup(saved, fresh).names).toEqual(["", "Bunk Boss", "Old Timer", "The Rookie"]);
   });
 
   it("ignores the saved setup's house rules: new games use the current ones", () => {
@@ -235,5 +246,39 @@ describe("newGameSeed", () => {
       const seed = newGameSeed(() => value);
       expect(Number.isSafeInteger(seed) && seed >= 0 && seed < 2 ** 32).toBe(true);
     }
+  });
+});
+
+describe("names (A-21)", () => {
+  const form = formFromSetup(null, botNames(["Sarge", "The Cook", "Night Watch"]));
+
+  it("puts drawn names on the bot seats, in order", () => {
+    expect(botNames(["Sarge", "The Cook", "Night Watch"])).toEqual([
+      "",
+      "Sarge",
+      "The Cook",
+      "Night Watch",
+    ]);
+    expect(botNames(["Sarge"])).toEqual(["", "Sarge", "", ""]);
+  });
+
+  it("edits one seat's name as typed", () => {
+    expect(setName(form, 2, "  Dana ").names).toEqual(["", "Sarge", "  Dana ", "Night Watch"]);
+  });
+
+  it("starts the game with the names normalized", () => {
+    const result = buildSetup(setName(form, 2, "  Dana   Levi "), DEFAULT_RULES);
+    expect(result.ok && result.setup.names).toEqual(["", "Sarge", "Dana Levi", "Night Watch"]);
+  });
+
+  it("gives an empty name a spare one that is not already at the table", () => {
+    const blank = setName(setName(form, 1, "  "), 3, "");
+    const result = buildSetup(blank, DEFAULT_RULES, ["The Cook", "Bunk Boss", "Old Timer"]);
+    expect(result.ok && result.setup.names).toEqual(["", "Bunk Boss", "The Cook", "Old Timer"]);
+  });
+
+  it("never names the human: they are always You", () => {
+    const result = buildSetup(setName(form, HUMAN_SEAT, "Me"), DEFAULT_RULES);
+    expect(result.ok && result.setup.names[HUMAN_SEAT]).toBe("");
   });
 });

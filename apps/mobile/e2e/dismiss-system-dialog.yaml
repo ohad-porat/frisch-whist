@@ -1,6 +1,8 @@
 # CI emulators sometimes show "<app> isn't responding" for a system app
 # (seen with the launcher, Quickstep). The dialog covers our app and fails
-# the next assertion, so wait it out when it appears.
+# the next assertion, so wait it out when it appears. CI also hides these
+# dialogs in the emulator's settings (.github/workflows/e2e.yml); this is the
+# fallback, and covers local emulators.
 appId: ${APP_ID}
 ---
 - runFlow:

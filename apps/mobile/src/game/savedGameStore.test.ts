@@ -22,6 +22,7 @@ const SETUP = normalized({
   config: { end: { type: "rounds", rounds: 1 } },
   humanSeat: 0,
   botLevels: ["easy", "easy", "easy", "easy"],
+  names: ["", "Sarge", "The Cook", "Night Watch"],
 });
 
 /** In-memory storage; `hold` makes writes wait until `release`. */

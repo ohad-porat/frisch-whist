@@ -2,12 +2,11 @@ import type { PerPlayer, Player } from "@frisch-whist/engine";
 import { StyleSheet, View } from "react-native";
 
 import { standings } from "../game/scoreboard";
-import { sideOf } from "../game/table";
 import { describeEvent, useI18n } from "../i18n";
 import { useTheme } from "../theme";
 
 import { scoreText } from "./bidText";
-import { SEAT_NAME_KEYS } from "./SeatPanel";
+import { usePlayerNames, useTableName } from "./PlayerNames";
 import { TableButton, TablePanel } from "./TablePanel";
 import { TableText } from "./TableText";
 
@@ -34,6 +33,8 @@ export function GameOverPanel({
   onHome,
 }: GameOverPanelProps) {
   const { t, direction } = useI18n();
+  const nameOf = useTableName();
+  const names = usePlayerNames();
   const { spacing } = useTheme();
   const row = [
     styles.row,
@@ -43,12 +44,12 @@ export function GameOverPanel({
   return (
     <TablePanel testID="game-over">
       <TableText variant="heading" highlight={winners.includes(viewer)}>
-        {describeEvent(t, { type: "gameOver", winners, scores }, viewer)}
+        {describeEvent(t, { type: "gameOver", winners, scores }, viewer, names)}
       </TableText>
       {standings(scores, winners, viewer).map(({ player, score, winner }) => (
         <View key={player} style={row} testID={`game-over-${String(player)}`}>
           <TableText variant="label" highlight={winner} style={styles.cell}>
-            {t(SEAT_NAME_KEYS[sideOf(player, viewer)])}
+            {nameOf(player, viewer)}
           </TableText>
           <TableText variant="label" highlight={winner} style={styles.cell}>
             {scoreText(score)}

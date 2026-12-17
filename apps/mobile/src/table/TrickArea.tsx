@@ -13,6 +13,7 @@ import type { CardBack as CardBackColor } from "../settings";
 import type { TableSide, TrickCard } from "../game/table";
 import { useI18n } from "../i18n";
 
+import { usePlayerNames } from "./PlayerNames";
 import { trickLabel } from "./seatText";
 import { TABLE_EASING } from "./motion";
 import type { TableTimings } from "./tableTimings";
@@ -75,13 +76,17 @@ function crossLayout(cardWidth: number) {
 
 export function TrickArea({ cards, cardWidth, flying, collectTo, timings }: TrickAreaProps) {
   const { t } = useI18n();
+  const names = usePlayerNames();
   const { width, height, cardHeight, positions } = crossLayout(cardWidth);
   const size = { width: cardWidth, height: cardHeight };
   return (
     <View
       testID="trick"
       // Read as one sentence (A-18); the cards inside are not read again.
-      {...(cards.length > 0 && { accessible: true, accessibilityLabel: trickLabel(t, cards) })}
+      {...(cards.length > 0 && {
+        accessible: true,
+        accessibilityLabel: trickLabel(t, cards, names),
+      })}
       style={{ width, height }}
     >
       {cards.map(({ card, side }) => (
