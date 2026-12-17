@@ -1,0 +1,77 @@
+# Layout direction check (A-19): switching between English and Hebrew flips
+# the layout after the app reloads, and the direction survives a restart.
+# Needs a development or release build: Expo Go resets the direction on every
+# load (see "Layout direction" in docs/ARCHITECTURE.md).
+#
+# The marker is the header's back button, which only the native direction
+# moves. App rows are no use here: `textLayout` reverses them to match the
+# language even when the native direction did not flip.
+# The back button is "Back" on iOS and "Navigate up" on Android.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- runFlow: dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-settings
+    timeout: 60000
+
+# English: left to right.
+- tapOn:
+    id: home-settings
+- assertVisible:
+    id: settings-language-en
+- tapOn:
+    id: settings-language-en
+- assertVisible:
+    text: "Back|Navigate up"
+    leftOf:
+      text: "Settings"
+- takeScreenshot: 1-english-ltr
+
+# Hebrew: the app reloads to the home screen, right to left.
+- tapOn:
+    id: settings-language-he
+- extendedWaitUntil:
+    visible:
+      id: home-settings
+    timeout: 60000
+- takeScreenshot: 2-hebrew-home
+- tapOn:
+    id: home-settings
+- assertVisible:
+    text: "Back|Navigate up"
+    rightOf:
+      text: "הגדרות"
+- takeScreenshot: 3-hebrew-rtl
+
+# The direction survives a restart.
+- stopApp
+- launchApp
+- runFlow: dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-settings
+    timeout: 60000
+- tapOn:
+    id: home-settings
+- assertVisible:
+    text: "Back|Navigate up"
+    rightOf:
+      text: "הגדרות"
+
+# Back to English: left to right again.
+- tapOn:
+    id: settings-language-en
+- extendedWaitUntil:
+    visible:
+      id: home-settings
+    timeout: 60000
+- tapOn:
+    id: home-settings
+- assertVisible:
+    text: "Back|Navigate up"
+    leftOf:
+      text: "Settings"
+- takeScreenshot: 4-english-again

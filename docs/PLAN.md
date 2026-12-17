@@ -189,9 +189,10 @@ Tickets:
 - [x] **A-18 Accessibility**
       Screen-reader labels for cards and controls, font scaling, optional four-color deck.
       Done: each hand card is one screen-reader button over its visible part; a double tap plays it, or picks it in a frisch. The other players' moves, tricks, frisches, round results and the human's turn are announced as the table shows them, only with a screen reader on. Seats and the trick each read as one sentence. Text follows the device's size, capped at 1.4× on the table. A four-colour deck setting (diamonds blue, clubs green) recolours number cards whole and court cards in their corners, and the bid picker's suits follow it. VoiceOver and TalkBack still to be tried by hand on devices.
-- [ ] **A-19 Native build check**
+- [x] **A-19 Native build check**
       Checks that Expo Go cannot cover, in a development build on iOS and on Android: the app runs in the Android emulator (left open from A-01), and switching between Hebrew and English flips the layout direction after the reload (left open from A-03; Expo Go ignores a runtime direction change).
       Done: both checked on iOS and Android, with screenshots in the PR.
+      Done: iOS in a debug build on the simulator (local), Android in the CI release build in the emulator, which is stricter than a development build. A new Maestro flow (`language-direction.yaml`) checks the flip and that it survives a restart, in CI on every app change, and keeps its screenshots as an artifact. No config change was needed. The full smoke game also passes on the iOS native build.
 - [ ] **A-21 Player names**
       Name the opponents from a bank of fun names, and let the player edit every name in game setup; the edits are remembered. The bank is data in its own module (`src/names/`, a list per language), read only through one function (`pickNames`), so it can move to a server lookup later. English and Hebrew both get a bank; a language without one falls back to numbered names from its translation file ("Player 2"), so adding a language still needs only that file. Names are app data, not engine data. Check that logs and screen-reader labels still make each player's seat clear. Done last in this phase; until then the seats keep their place names (You, Right, Across, Left). Add the names to the game saved by A-16, so a resumed game keeps them.
 

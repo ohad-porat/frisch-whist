@@ -33,7 +33,15 @@ const engineForbiddenImports = {
 
 export default defineConfig(
   {
-    ignores: ["**/dist/", "**/build/", "**/coverage/", "**/node_modules/", "**/.expo/"],
+    ignores: [
+      "**/dist/",
+      "**/build/",
+      "**/coverage/",
+      "**/node_modules/",
+      "**/.expo/",
+      "apps/mobile/ios/",
+      "apps/mobile/android/",
+    ],
   },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
