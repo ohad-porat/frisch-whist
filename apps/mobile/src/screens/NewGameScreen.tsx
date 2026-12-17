@@ -165,7 +165,14 @@ export function NewGameScreen({ navigation }: ScreenProps<"NewGame">) {
                   label={t("newGame.opponents.name", { seat: place })}
                   value={form.names[seat]}
                   maxLength={MAX_NAME_LENGTH}
-                  input={{ autoCapitalize: "words", autoCorrect: false }}
+                  // A player's name in the game is not personal data to
+                  // suggest or save, so autofill stays out of it.
+                  input={{
+                    autoCapitalize: "words",
+                    autoCorrect: false,
+                    autoComplete: "off",
+                    importantForAutofill: "no",
+                  }}
                   onChangeText={(text) => {
                     edit((current) => setName(current, seat, text));
                   }}

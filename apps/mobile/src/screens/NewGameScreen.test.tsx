@@ -68,6 +68,13 @@ describe("NewGameScreen", () => {
     expect(params?.setup.names).toEqual(["", drawn[0], "Dana", drawn[2]]);
   });
 
+  it("keeps autofill out of the name fields", async () => {
+    await renderNewGame();
+    const field = screen.getByTestId("new-game-name-1");
+    expect(field.props.importantForAutofill).toBe("no");
+    expect(field.props.autoComplete).toBe("off");
+  });
+
   it("draws new names on request", async () => {
     await renderNewGame();
     const names = () =>

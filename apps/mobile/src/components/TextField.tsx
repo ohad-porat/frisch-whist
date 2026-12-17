@@ -14,10 +14,15 @@ export interface TextFieldProps {
   readonly error?: string | undefined;
   readonly maxLength?: number;
   readonly testID?: string;
-  /** Input details for the kind of text: keyboard, selection, capitals. */
+  /** Input details for the kind of text: keyboard, selection, capitals, autofill. */
   readonly input?: Pick<
     TextInputProps,
-    "keyboardType" | "selectTextOnFocus" | "autoCapitalize" | "autoCorrect"
+    | "keyboardType"
+    | "selectTextOnFocus"
+    | "autoCapitalize"
+    | "autoCorrect"
+    | "autoComplete"
+    | "importantForAutofill"
   >;
 }
 
