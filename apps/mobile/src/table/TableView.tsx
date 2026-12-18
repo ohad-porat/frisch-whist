@@ -13,7 +13,6 @@ import {
 } from "@frisch-whist/engine";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
-  Pressable,
   type StyleProp,
   StyleSheet,
   View,
@@ -35,10 +34,8 @@ import {
 } from "../game/frischSelection";
 import {
   type AuctionHistory,
-  type GameProgress,
   type RoundBalance,
   type TableCentre,
-  gameProgress,
   handOrder,
   pendingRoundEnd,
   shownScores,
@@ -72,12 +69,6 @@ import { TableText } from "./TableText";
 import { type FrischPass, FrischPassArea, TRICK_AREA_WIDTH, TrickArea } from "./TrickArea";
 import { TABLE_EASING } from "./motion";
 import { type TableTimings, animationDuration, tableTimings } from "./tableTimings";
-
-function progressText(t: Translate, progress: GameProgress): string {
-  return progress.kind === "rounds"
-    ? t("gameScreen.progress.rounds", { round: progress.round, rounds: progress.rounds })
-    : t("gameScreen.progress.targetScore", { round: progress.round, target: progress.target });
-}
 
 function centreText(t: Translate, centre: TableCentre, viewer: Player, names: PlayerNames): string {
   switch (centre.kind) {
@@ -222,7 +213,6 @@ function frischPasses(view: PlayerView): readonly FrischPass[] {
 
 const NO_CARDS: ReadonlySet<Card> = new Set();
 const NO_HAND: readonly Card[] = [];
-const PRESSED_OPACITY = 0.7;
 
 interface TableViewProps {
   readonly table: TableSnapshot;
@@ -245,6 +235,10 @@ interface TableViewProps {
   readonly autoContinue?: boolean;
   /** The players' names for this game (A-21); none shows each seat's place. */
   readonly names?: PlayerNames;
+  /** Whether the scoreboard is open; the game screen's header opens it too. */
+  readonly scoreboardOpen: boolean;
+  /** The human opens or closes the scoreboard. */
+  readonly onScoreboardOpenChange: (open: boolean) => void;
 }
 
 /** How long a round summary stays when it goes on by itself, at normal speed. */
@@ -255,7 +249,7 @@ const AUTO_CONTINUE_MS = 2500;
  * the other three players around, the trick and the trump in the middle.
  * When the human is to bid, choose frisch cards or declare, a picker takes
  * the middle row; so do the round summary and the end of the game. The
- * round line at the top opens the scoreboard.
+ * round line and the scoreboard button are in the game screen's header.
  *
  * The table is laid out left to right in every language: "right" is the
  * player on the viewer's right, as at a real table, so the sides must not
@@ -277,6 +271,8 @@ export function TableView({
   onHome,
   autoContinue = false,
   names = NO_NAMES,
+  scoreboardOpen,
+  onScoreboardOpenChange,
 }: TableViewProps) {
   const { t } = useI18n();
   const { settings } = useSettings();
@@ -291,7 +287,6 @@ export function TableView({
   );
   const { game, auctionLog, auctionHistory, animation, trick, deal, rounds, roundEnd } = table;
   const { view } = game;
-  const [scoreboardOpen, setScoreboardOpen] = useState(false);
   const lastRound = rounds.rounds.at(-1);
   // The round is over once its end is among the events (A-20): its last card
   // and trick are still shown, but the view has moved on to the next deal.
@@ -471,31 +466,6 @@ export function TableView({
             testID="table"
             style={[styles.table, { backgroundColor: colors.table, padding, gap: spacing.sm }]}
           >
-            <Pressable
-              testID="open-scoreboard"
-              accessibilityRole="button"
-              accessibilityLabel={t("gameScreen.scoreboard.openLabel")}
-              hitSlop={spacing.sm}
-              onPress={() => {
-                setScoreboardOpen(true);
-              }}
-              style={({ pressed }) => [
-                styles.progress,
-                { gap: spacing.sm, opacity: pressed ? PRESSED_OPACITY : 1 },
-              ]}
-            >
-              <TableText>
-                {progressText(t, gameProgress(view, roundOver ? ending : null))}
-              </TableText>
-              <TableText
-                style={[
-                  styles.scoresChip,
-                  { borderColor: colors.onTable, paddingHorizontal: spacing.sm },
-                ]}
-              >
-                {t("gameScreen.scoreboard.open")}
-              </TableText>
-            </Pressable>
             <View style={styles.centred}>
               {top !== undefined && (
                 <SeatPanel seat={top} width={sizes.sidePanelWidth * 1.4} {...back} />
@@ -508,7 +478,7 @@ export function TableView({
                   scores={view.scores}
                   winners={view.winners}
                   onScoreboard={() => {
-                    setScoreboardOpen(true);
+                    onScoreboardOpenChange(true);
                   }}
                   onNewGame={onNewGame}
                   onHome={onHome}
@@ -635,7 +605,7 @@ export function TableView({
               viewer={view.player}
               scores={view.scores}
               onClose={() => {
-                setScoreboardOpen(false);
+                onScoreboardOpenChange(false);
               }}
             />
           </View>
@@ -683,6 +653,4 @@ const styles = StyleSheet.create({
   },
   centre: { flex: 1, alignItems: "center" },
   pickerRow: { flex: 1, justifyContent: "center" },
-  progress: { flexDirection: "row", alignSelf: "center", alignItems: "center" },
-  scoresChip: { borderWidth: 1, borderRadius: 999, overflow: "hidden" },
 });

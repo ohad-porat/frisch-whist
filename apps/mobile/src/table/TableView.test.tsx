@@ -1,6 +1,7 @@
 import { type Card, type GameEvent, getLegalActions, getPlayerView } from "@frisch-whist/engine";
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { type ComponentProps, useState } from "react";
 import { Dimensions } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
@@ -32,6 +33,17 @@ function callbacks() {
   };
 }
 
+type TableProps = Omit<
+  ComponentProps<typeof TableView>,
+  "scoreboardOpen" | "onScoreboardOpenChange"
+>;
+
+/** The table with the scoreboard state the game screen keeps for it. */
+function TableWithScoreboard(props: TableProps) {
+  const [open, setOpen] = useState(false);
+  return <TableView {...props} scoreboardOpen={open} onScoreboardOpenChange={setOpen} />;
+}
+
 async function renderTable(
   table: TableSnapshot,
   language: LanguageCode = "en",
@@ -39,7 +51,7 @@ async function renderTable(
 ) {
   const handlers = callbacks();
   await renderInApp(
-    <TableView table={table} {...handlers} {...(names === undefined ? {} : { names })} />,
+    <TableWithScoreboard table={table} {...handlers} {...(names === undefined ? {} : { names })} />,
     { language },
   );
   return handlers;
@@ -251,6 +263,7 @@ describe("TableView at game over", () => {
     await fireEvent.press(screen.getByTestId("game-over-scoreboard"));
     expect(screen.getByTestId("scoreboard")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("scoreboard-close"));
+    expect(screen.queryByTestId("scoreboard")).toBeNull();
 
     await fireEvent.press(screen.getByTestId("game-over-new-game"));
     expect(handlers.onNewGame).toHaveBeenCalledTimes(1);
