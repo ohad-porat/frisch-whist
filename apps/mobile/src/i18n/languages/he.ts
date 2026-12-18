@@ -188,8 +188,7 @@ export const he = {
     },
     houseRules: {
       title: "חוקי בית",
-      reset: "חזרה לחוקים הרגילים",
-      default: "{value} (רגיל)",
+      reset: "ברירת מחדל",
       openingBidder: {
         title: "מי פותח את המכרז",
         rightOfDealer: "השחקן מימין למחלק",

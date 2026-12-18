@@ -199,8 +199,7 @@ export const en = {
     },
     houseRules: {
       title: "House rules",
-      reset: "Back to the standard rules",
-      default: "{value} (standard)",
+      reset: "Default",
       openingBidder: {
         title: "Who opens the auction",
         rightOfDealer: "Right of the dealer",
