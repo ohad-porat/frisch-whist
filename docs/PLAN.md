@@ -197,6 +197,23 @@ Tickets:
       Name the opponents from a bank of fun names, and let the player edit every name in game setup; every new game draws fresh names, and they stay the same for the whole game. The bank is data in its own module (`src/names/`, a list per language), read only through one function (`pickNames`), so it can move to a server lookup later. English and Hebrew both get a bank; a language without one falls back to numbered names from its translation file ("Player 2"), so adding a language still needs only that file. Names are app data, not engine data. Check that logs and screen-reader labels still make each player's seat clear. Done last in this phase; until then the seats keep their place names (You, Right, Across, Left). Add the names to the game saved by A-16, so a resumed game keeps them.
       Done: `src/names/` holds a bank of 30 names per language and `pickNames`. The setup screen shows a name field per opponent, filled from the bank, and a "New names" button that draws three new ones; a field left empty gets a spare name. Names are part of `GameSetup`, so they stay for the game and in a resumed one; the setup screen does not reuse the last game's names. The human stays "You". The table, scoreboard, summaries, event log and announcements name opponents by name; a seat's screen-reader label adds where it sits. Hebrew sentences about another player are now worded without grammatical gender, since a name does not say which form fits. Games saved before names existed resume with each seat's place name.
 
+### Design refresh
+
+A tighter "card room" look: warm page colours with brass, a felt table that is the same in light and dark mode, Inter and Heebo, and restyled home, table, bidding and scoreboard screens. The design is a Claude design canvas (screens, app icon, fonts and colours): https://claude.ai/artifact/F1U4hRxdRqh68rWK1ievut. Screens it does not show (new game, settings, rules, about, frisch, declarations, round summary, game over) only take the new tokens. The card faces stay the English pattern SVGs (A-09), and the trick stays a cross with each card on its player's side (A-10); the design's simple cards and stacked trick are stand-ins. The app icon and splash are R-04.
+
+- [ ] **A-22 Design tokens**
+      The design's palette in `theme/tokens.ts`: page colours for light and dark; felt, brass trim, gold tags, card face and card red shared by both modes; positive and negative scores, dividers, the player initial badge. The brass of the main button fails AA as text on the light page, so fill colours and text colours become separate tokens, and `TEXT_PAIRS` (and its test) cover the new pairs, felt ones included. Radii (panels 10, buttons 6, cards 6), the type scale (title 42/800, headings 22–24/700, body 15–17 at 1.45, main button 18 bold) and a small uppercase tag style. Colours written in components (`SeatPanel`, `TablePanel`, `suitColors`, `CardBack`) move to tokens.
+- [ ] **A-23 Fonts**
+      Inter for English and numbers, Heebo for Hebrew, bundled with the app (font files in the repo with their OFL licence, loaded with `expo-font`), credited on the About screen. React Native has no font fallback list, so the font follows the language, and a player name with Hebrew letters uses Heebo in any language; one helper decides.
+- [ ] **A-24 Home screen**
+      The character from the app icon above the title, the main button 68 high, New game 56, and Rules, Settings and About in one row. Continue game gets a second line with the round and the human's place and points ("Round 7 of 10 · 2nd · 84 pts", ties shared); a small summary is saved with the game (A-16) for it, with a new save format version.
+- [ ] **A-25 Table restyle**
+      The felt as a radial blend of three greens with a brass edge (drawn with `react-native-svg`). Seat panels of a fixed size with a player initial badge, a fixed-height badge area (contract as a gold pill, dealer as a tag), tricks taken out of declared, score and cards left, a brass border that turns gold on the player's turn. The viewer's bar with "Your turn · follow ♠". A trump chip and the Over/Under line in the centre. Cards that cannot be played are dimmed and lowered.
+- [ ] **A-26 Bidding layout**
+      During the auction the three opponents sit in one row at the top with Passed, Bid and Waiting pills, and the bid picker is a raised sheet in page colours: the bid to beat, a row of numbers, a row of strains (low to high, illegal ones dimmed), Pass and a Bid button that names the bid.
+- [ ] **A-27 Scoreboard**
+      A standings card (place, initial badge, name, total, the leader highlighted) above the table of rounds; each cell shows the round score in the positive or negative colour and tricks taken out of declared; initial badges head the columns.
+
 ## Phase 6 — Polish and release
 
 First store release with Easy and Medium bots. Hard and Expert bots follow in an update (Phase 7).
@@ -208,8 +225,10 @@ Start R-01 during Phase 5: store accounts take time, and a new personal Google P
       `eas.json` profiles (development, preview, production), version and build numbers, secrets, documented build commands.
 - [ ] **R-03 Crash reporting**
       Crash and error reporting in release builds, no analytics and no personal data. Source maps uploaded so stack traces are readable.
-- [ ] **R-04 Branding**
+- [x] **R-04 Branding**
       App icon, Android adaptive icon, splash screen, localized app name.
+      Decided: the icon comes from the design canvas (see Design refresh in Phase 5); its SVG is kept in the repo as the source, and a script makes every PNG from it. The app is named Frisch Whist in English and פריש וויסט in Hebrew; the game itself is still called Israeli Whist in the docs.
+      Done: `assets/brand/icon.svg` and `mascot.svg` are the sources, and `brand:generate` makes the iOS icon (no alpha channel), the Android adaptive layers (the character inside the safe zone, a monochrome layer for themed icons), the splash image and the favicon. The splash uses `expo-splash-screen` on the light or dark page colour. The name under the icon follows the device language through `locales` in `app.json`, checked against `app.title` by a test.
 - [ ] **R-05 Polish**
       Sounds and haptics (with off switches), animation speed, a short first-game walkthrough or rules screen.
 - [ ] **R-06 Privacy policy and store compliance**

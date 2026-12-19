@@ -20,7 +20,7 @@ import type {
 
 export const en = {
   app: {
-    title: "Israeli Whist",
+    title: "Frisch Whist",
   },
   screens: {
     home: "Home",

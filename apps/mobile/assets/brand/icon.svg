@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Frisch Whist app icon: the source of every icon PNG in apps/mobile/assets
+  (scripts/build-brand-assets.mjs). From the design canvas (docs/PLAN.md, Design refresh).
+  Shapes only: no text, fonts or embedded images.
+  The script reads the three groups by id: keep them, and keep them top-level.
+  - backdrop: the square background colour
+  - glow: the lighter circle behind the character
+  - character: the character and the ace of spades; the card runs off the
+    bottom edge on purpose (the canvas clips it)
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="backdrop">
+    <rect width="1024" height="1024" fill="#1F6B47"/>
+  </g>
+  <g id="glow">
+    <circle cx="512" cy="540" r="400" fill="#2A7D55"/>
+  </g>
+  <g id="character">
+    <circle cx="362" cy="392" r="32" fill="#E9B48C" stroke="#2A1E14" stroke-width="12"/>
+    <circle cx="662" cy="392" r="32" fill="#E9B48C" stroke="#2A1E14" stroke-width="12"/>
+    <circle cx="512" cy="400" r="152" fill="#F2C29B" stroke="#2A1E14" stroke-width="12"/>
+    <path d="M364 372 C352 286 424 238 512 238 C600 238 672 286 660 372 C652 340 636 318 612 306 C588 316 560 312 536 300 C512 314 470 318 440 306 C410 314 380 336 364 372 Z" fill="#3B2A1E" stroke="#2A1E14" stroke-width="12" stroke-linejoin="round"/>
+    <ellipse cx="458" cy="392" rx="36" ry="40" fill="#FFFFFF" stroke="#2A1E14" stroke-width="10"/>
+    <ellipse cx="572" cy="392" rx="36" ry="40" fill="#FFFFFF" stroke="#2A1E14" stroke-width="10"/>
+    <circle cx="474" cy="398" r="17" fill="#2A1E14"/>
+    <circle cx="588" cy="398" r="17" fill="#2A1E14"/>
+    <circle cx="480" cy="392" r="5" fill="#FFFFFF"/>
+    <circle cx="594" cy="392" r="5" fill="#FFFFFF"/>
+    <path d="M424 350 L490 348" fill="none" stroke="#2A1E14" stroke-width="14" stroke-linecap="round"/>
+    <path d="M542 342 Q576 318 612 332" fill="none" stroke="#2A1E14" stroke-width="14" stroke-linecap="round"/>
+    <circle class="blush" cx="432" cy="448" r="16" fill="#EE9A86" opacity="0.7"/>
+    <circle class="blush" cx="610" cy="446" r="16" fill="#EE9A86" opacity="0.7"/>
+    <path d="M484 462 Q530 478 574 448" fill="none" stroke="#2A1E14" stroke-width="12" stroke-linecap="round"/>
+    <rect x="302" y="472" width="420" height="620" rx="44" fill="#FFFFFF" stroke="#2A1E14" stroke-width="14"/>
+    <path d="M336 572 L357 516 L378 572 M344 552 L370 552" fill="none" stroke="#2A1E14" stroke-width="10" stroke-linejoin="miter"/>
+    <g transform="translate(335 580) scale(0.44)" fill="#2A1E14"><path d="M50 4 C22 28 4 42 4 61 C4 75 15 84 28 84 C37 84 44 80 48 73 C47 83 42 91 33 96 L67 96 C58 91 53 83 52 73 C56 80 63 84 72 84 C85 84 96 75 96 61 C96 42 78 28 50 4 Z"/></g>
+    <g transform="translate(407 616) scale(2.1)" fill="#2A1E14"><path d="M50 4 C22 28 4 42 4 61 C4 75 15 84 28 84 C37 84 44 80 48 73 C47 83 42 91 33 96 L67 96 C58 91 53 83 52 73 C56 80 63 84 72 84 C85 84 96 75 96 61 C96 42 78 28 50 4 Z"/></g>
+    <g fill="#F2C29B" stroke="#2A1E14" stroke-width="10">
+      <rect x="352" y="446" width="30" height="56" rx="15"/>
+      <rect x="380" y="442" width="30" height="60" rx="15"/>
+      <rect x="408" y="446" width="30" height="56" rx="15"/>
+      <rect x="586" y="446" width="30" height="56" rx="15"/>
+      <rect x="614" y="442" width="30" height="60" rx="15"/>
+      <rect x="642" y="446" width="30" height="56" rx="15"/>
+    </g>
+  </g>
+</svg>

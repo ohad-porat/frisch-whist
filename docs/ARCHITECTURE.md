@@ -311,3 +311,12 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **The human** has no name and is always "You": sentences about the human are in the second person.
 - **Showing names:** `seatName` (text, event log, announcements) and `tableName` (the table, scoreboard and summaries, through `PlayerNamesProvider`) give an opponent's name, or the seat's place without one. A name alone does not say where a player sits, so a seat's screen-reader label is the name followed by its place ("Sarge, Right player, …").
 - **Grammatical gender:** a name does not say which grammatical form fits, so Hebrew sentences about another player avoid gendered verbs ("{player}: פאס", "הקלפים חולקו על ידי {player}"). A new language with gendered verbs needs the same care in its translation file.
+
+## Branding (R-04)
+
+The app icon, Android adaptive icon, splash image and favicon are made from SVG sources, so they can be changed and remade without an image editor.
+
+- **Sources** in `apps/mobile/assets/brand/`, from the design canvas (see Design refresh in `docs/PLAN.md`): `icon.svg` is the 1024 × 1024 icon, in three top-level groups the script reads by id (`backdrop`, `glow`, `character`); `mascot.svg` is the character with the whole card, for the splash (and the home screen, A-24). Both are shapes only, with no text or fonts.
+- **PNGs** are committed in `apps/mobile/assets/`, made by `pnpm --filter @frisch-whist/mobile brand:generate` (`scripts/build-brand-assets.mjs`, rendering with `@resvg/resvg-js`, the same output on every run). The iOS icon is written without an alpha channel, which App Store icons must not have. The Android layers shrink the character so its face stays inside the 66 dp circle every launcher shape keeps; the monochrome layer for themed icons is made from the same character, with the outlines cut out of the shapes. The splash image keeps the character inside the circle Android 12+ masks it to.
+- **Splash:** `expo-splash-screen`, on the page colour of the light or dark theme.
+- **App name:** Frisch Whist, פריש וויסט in Hebrew. The name under the icon is the translated `app.title`: `app.json` lists it per language in `locales`, and a test keeps the two equal, as it does for `supportedLocales`. Adding a language adds its entry there.
