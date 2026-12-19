@@ -1,6 +1,6 @@
 # Israeli Whist — Project Context
 
-A mobile card game (iOS + Android) implementing **Israeli Whist** as played in the IDF.
+A mobile card game (iOS + Android) implementing **Israeli Whist**.
 This is also a portfolio project: code quality, architecture, tests and docs matter as much as features.
 
 ## Communication
