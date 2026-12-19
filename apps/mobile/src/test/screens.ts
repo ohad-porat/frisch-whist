@@ -1,3 +1,4 @@
+import { type ResumableGame, parseSavedGame, serializeSavedGame } from "../game/savedGame";
 import type { GameSetup } from "../settings";
 import { parseGameSetup } from "../settings/settings";
 
@@ -12,4 +13,13 @@ export const SAVED_SETUP: GameSetup = (() => {
     throw new Error("invalid test setup");
   }
   return setup;
+})();
+
+/** A saved game before its first move, with its summary, as the home screen reads it. */
+export const SAVED_GAME: ResumableGame = (() => {
+  const saved = parseSavedGame(serializeSavedGame({ setup: SAVED_SETUP, seed: 5, actions: [] }));
+  if (saved === null) {
+    throw new Error("invalid test game");
+  }
+  return saved;
 })();

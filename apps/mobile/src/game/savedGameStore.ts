@@ -3,10 +3,11 @@ import type { GameSetup } from "../settings";
 import type { GameSession } from "./gameSession";
 import {
   SAVED_GAME_KEY,
-  type SavedGame,
+  type ResumableGame,
   type SavedGameStorage,
   parseSavedGame,
   serializeSavedGame,
+  summarizeGame,
 } from "./savedGame";
 
 /**
@@ -20,7 +21,7 @@ import {
  */
 
 /** `undefined` until the stored game has been read. */
-export type SavedGameState = SavedGame | null | undefined;
+export type SavedGameState = ResumableGame | null | undefined;
 
 export interface SavedGameStore {
   get(): SavedGameState;
@@ -28,7 +29,7 @@ export interface SavedGameStore {
   subscribe(listener: () => void): () => void;
   /** Reads the stored game once; a stored game that cannot resume is removed. */
   load(): Promise<void>;
-  save(game: SavedGame): void;
+  save(saved: ResumableGame): void;
   clear(): void;
   /** Resolves once every write asked for so far has finished. */
   flush(): Promise<void>;
@@ -43,7 +44,7 @@ export function createSavedGameStore(storage: SavedGameStorage): SavedGameStore 
   let queued: (() => Promise<void>) | null = null;
   let draining: Promise<void> | null = null;
 
-  function set(next: SavedGame | null): void {
+  function set(next: ResumableGame | null): void {
     current = next;
     for (const listener of [...listeners]) {
       listener();
@@ -98,9 +99,9 @@ export function createSavedGameStore(storage: SavedGameStorage): SavedGameStore 
       return loading;
     },
 
-    save(game) {
-      set(game);
-      const value = serializeSavedGame(game);
+    save(saved) {
+      set(saved);
+      const value = serializeSavedGame(saved.game);
       write(() => storage.setItem(SAVED_GAME_KEY, value));
     },
 
@@ -142,7 +143,8 @@ export function keepSaved(
     const { seed, actions } = session.getRecord();
     if (actions.length !== saved) {
       saved = actions.length;
-      store.save({ setup, seed, actions });
+      const summary = summarizeGame(session.getSnapshot().view);
+      store.save({ game: { setup, seed, actions }, summary });
     }
   }
   update();

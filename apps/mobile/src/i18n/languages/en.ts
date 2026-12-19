@@ -33,6 +33,18 @@ export const en = {
   home: {
     subtitle: "Bid for trump, call your tricks, take exactly that many",
     continue: "Continue game",
+    summary: {
+      line: "{round} · {place} · {score}",
+      round: "Round {round}",
+      score: "{score} pts",
+      place: { first: "1st place", second: "2nd place", third: "3rd place", fourth: "4th place" },
+      tiedFor: {
+        first: "Tied for 1st",
+        second: "Tied for 2nd",
+        third: "Tied for 3rd",
+        fourth: "Tied for 4th",
+      },
+    },
   },
   newGame: {
     length: {

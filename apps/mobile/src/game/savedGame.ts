@@ -1,7 +1,16 @@
-import { type Action, type GameConfig, createGameConfig, replayGame } from "@frisch-whist/engine";
+import {
+  type Action,
+  type GameState,
+  type PlayerView,
+  createGameConfig,
+  getPlayerView,
+  replayGame,
+} from "@frisch-whist/engine";
 
 import type { KeyValueStorage } from "../settings/settingsStore";
 import { type GameSetup, parseGameSetup } from "../settings/settings";
+
+import { type GameProgress, gameProgress } from "./table";
 
 /**
  * The game in progress, saved after every move so a killed app can resume
@@ -16,6 +25,38 @@ export interface SavedGame {
   readonly seed: number;
   /** Accepted actions, in the order they were applied. */
   readonly actions: readonly Action[];
+}
+
+/**
+ * What the home screen says about a saved game (A-24): the round being
+ * played, and the human's place and score. Not stored: worked out from the
+ * game whenever it is read or saved, so it always matches the game.
+ */
+export interface SavedGameSummary {
+  readonly progress: GameProgress;
+  /** 1 for the lead, counting the players with a higher score. */
+  readonly place: number;
+  /** Another player has the same score. */
+  readonly tied: boolean;
+  readonly score: number;
+}
+
+/** A saved game that can be resumed, with its summary. */
+export interface ResumableGame {
+  readonly game: SavedGame;
+  readonly summary: SavedGameSummary;
+}
+
+/** The summary of a game, seen by the player whose view it is. */
+export function summarizeGame(view: PlayerView): SavedGameSummary {
+  const score = view.scores[view.player];
+  const others = view.scores.filter((_, player) => player !== view.player);
+  return {
+    progress: gameProgress(view),
+    place: 1 + others.filter((other) => other > score).length,
+    tied: others.includes(score),
+    score,
+  };
 }
 
 /** Storage for the saved game: settings storage, plus removal. */
@@ -39,7 +80,7 @@ export function serializeSavedGame(game: SavedGame): string {
  * A stored game that can be resumed, or null: nothing stored, another
  * version, a malformed record, or a game that replays to its end.
  */
-export function parseSavedGame(stored: string | null): SavedGame | null {
+export function parseSavedGame(stored: string | null): ResumableGame | null {
   if (stored === null) {
     return null;
   }
@@ -67,15 +108,19 @@ export function parseSavedGame(stored: string | null): SavedGame | null {
     return null;
   }
   const game: SavedGame = { setup, seed: seed as number, actions: actions as Action[] };
-  return replaysToPlay(game, config.config) ? game : null;
-}
-
-function replaysToPlay(game: SavedGame, config: GameConfig): boolean {
+  let state: GameState;
   try {
-    const replay = replayGame({ config, seed: game.seed, actions: game.actions });
-    return replay.ok && replay.state.phase !== "gameOver";
+    const replay = replayGame({ config: config.config, seed: game.seed, actions: game.actions });
+    if (!replay.ok) {
+      return null;
+    }
+    state = replay.state;
   } catch {
     // A malformed action the engine does not expect: treat the save as broken.
-    return false;
+    return null;
   }
+  if (state.phase === "gameOver") {
+    return null;
+  }
+  return { game, summary: summarizeGame(getPlayerView(state, setup.humanSeat)) };
 }

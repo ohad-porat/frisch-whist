@@ -12,4 +12,18 @@ describe("AppButton", () => {
     await fireEvent.press(screen.getByText("Go"));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps a row button's title on one line, shrinking it to fit (A-24)", async () => {
+    await renderInApp(
+      <>
+        <AppButton title="Settings" size="medium" onPress={() => undefined} />
+        <AppButton title="New game" size="large" onPress={() => undefined} />
+      </>,
+    );
+    expect(screen.getByText("Settings").props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+    });
+    expect(screen.getByText("New game").props.numberOfLines).toBeUndefined();
+  });
 });

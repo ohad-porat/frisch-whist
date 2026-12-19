@@ -7,7 +7,7 @@ import { savedGames } from "../game/savedGames";
 import { NAME_BANKS } from "../names/banks";
 import type { ScreenProps } from "../navigation/types";
 import { renderInApp } from "../test/render";
-import { SAVED_SETUP } from "../test/screens";
+import { SAVED_GAME } from "../test/screens";
 
 import { NewGameScreen } from "./NewGameScreen";
 
@@ -39,7 +39,7 @@ describe("NewGameScreen", () => {
   });
 
   it("asks before replacing a saved game", async () => {
-    savedGames.save({ setup: SAVED_SETUP, seed: 5, actions: [] });
+    savedGames.save(SAVED_GAME);
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const navigate = await renderNewGame();
     await fireEvent.press(screen.getByTestId("new-game-start"));

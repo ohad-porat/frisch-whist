@@ -12,7 +12,7 @@
     "export": "expo export --platform all --output-dir build",
     "test": "vitest run && jest",
     "cards:generate": "node scripts/build-card-faces.mjs && prettier --write src/cards/cardFaces.generated.ts",
-    "brand:generate": "node scripts/build-brand-assets.mjs"
+    "brand:generate": "node scripts/build-brand-assets.mjs && prettier --write src/brand/mascot.generated.ts"
   },
   "dependencies": {
     "@frisch-whist/engine": "workspace:*",
