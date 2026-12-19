@@ -26,6 +26,12 @@ const BUTTON_HEIGHTS: Readonly<Record<ButtonSize, number>> = {
   medium: 52,
   large: 56,
 };
+/**
+ * Medium buttons share a row (the home screen's menu), so they are narrow:
+ * less side padding, and a title kept on one line, shrunk to fit rather
+ * than broken inside a word ("Setting/s").
+ */
+const ROW_BUTTON_MIN_SCALE = 0.7;
 /** Least height of a button with a subtitle, whatever its size. */
 const TWO_LINE_HEIGHT = 68;
 
@@ -47,6 +53,7 @@ export function AppButton({
   const font = useFont();
   const primary = variant === "primary";
   const color = primary ? colors.onAccent : colors.text;
+  const inRow = size === "medium";
   return (
     <Pressable
       testID={testID}
@@ -60,7 +67,7 @@ export function AppButton({
           minHeight: subtitle === undefined ? BUTTON_HEIGHTS[size] : TWO_LINE_HEIGHT,
           paddingVertical: subtitle === undefined ? 0 : spacing.sm,
           borderRadius: radius.button,
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: inRow ? spacing.sm : spacing.lg,
           backgroundColor: primary ? colors.accent : colors.surface,
           borderColor: primary ? colors.accent : colors.border,
           opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
@@ -69,6 +76,11 @@ export function AppButton({
     >
       <Text
         maxFontSizeMultiplier={maxFontScale}
+        {...(inRow && {
+          numberOfLines: 1,
+          adjustsFontSizeToFit: true,
+          minimumFontScale: ROW_BUTTON_MIN_SCALE,
+        })}
         style={[typography.button, { color }, font(typography.button.fontWeight, title)]}
       >
         {title}
