@@ -5,14 +5,9 @@ name: Android APK
 # server: the JavaScript is bundled inside. It is signed with the debug key,
 # so it is for testing only; store builds come with EAS (R-02).
 # The E2E workflow builds its own APK for the emulator (x86_64 only).
+# Run by hand (workflow_dispatch) on the branch to test; it also runs on pull
+# requests that change this file, to check the workflow itself.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/mobile/**"
-      - "packages/engine/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/android-apk.yml"
   pull_request:
     paths:
       - ".github/workflows/android-apk.yml"
