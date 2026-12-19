@@ -43,6 +43,7 @@ import {
   tableCentre,
   tableSeats,
   trickCards,
+  turnHint,
 } from "../game/table";
 import type { RoundHistory, RoundRecord } from "../game/roundHistory";
 import type { TableSnapshot } from "../game/tableFeed";
@@ -455,6 +456,7 @@ export function TableView({
     fadeMs: timings.fadeMs,
     countMs: timings.scoreCountMs,
   };
+  const centre = tableCentre(view);
   const flying = animation?.event.type === "cardPlayed" ? animation.event.card : null;
   const collectTo =
     animation?.event.type === "trickWon" ? sideOf(animation.event.player, view.player) : null;
@@ -551,13 +553,17 @@ export function TableView({
                     { gap: spacing.sm, minWidth: sizes.trickCardWidth * TRICK_AREA_WIDTH },
                   ]}
                 >
-                  <TableText variant="label" testID="table-centre">
-                    {roundOver
-                      ? currentRoundText(t, rounds.current)
-                      : passedCards === null
-                        ? centreText(t, tableCentre(view), view.player, names)
-                        : t("gameScreen.frischPanel.waiting")}
-                  </TableText>
+                  {!roundOver && passedCards === null && centre.kind === "trump" ? (
+                    <TrumpCentre centre={centre} />
+                  ) : (
+                    <TableText variant="label" testID="table-centre">
+                      {roundOver
+                        ? currentRoundText(t, rounds.current)
+                        : passedCards === null
+                          ? centreText(t, centre, view.player, names)
+                          : t("gameScreen.frischPanel.waiting")}
+                    </TableText>
+                  )}
                   {passing ? (
                     <FrischPassArea
                       passes={frischPasses(view)}
@@ -580,7 +586,9 @@ export function TableView({
                 )}
               </MiddleRow>
             )}
-            {bottom !== undefined && <SeatPanel seat={bottom} horizontal {...back} />}
+            {bottom !== undefined && (
+              <SeatPanel seat={bottom} horizontal turn={turnHint(view)} {...back} />
+            )}
             <View style={styles.centred}>
               <HandRow
                 // Every card of an ended round is played. The next deal's cards
@@ -616,6 +624,42 @@ export function TableView({
     </MaxFontScale>
   );
 }
+
+/**
+ * The middle of the table once trump is set (A-25b): a chip with the trump,
+ * and below it whether the round is Over or Under, once everyone declared.
+ * Read as one sentence, the same as the line it replaces.
+ */
+function TrumpCentre({ centre }: { readonly centre: TrumpCentreInfo }) {
+  const { t } = useI18n();
+  const { colors, radius, spacing } = useTheme();
+  const trump = trumpText(t, centre.strain);
+  const balance = centre.balance === null ? null : balanceText(t, centre.balance);
+  return (
+    <View
+      testID="table-centre"
+      accessible
+      accessibilityLabel={
+        balance === null ? trump : t("gameScreen.trumpAndBalance", { trump, balance })
+      }
+      style={[styles.centred, { gap: spacing.xs }]}
+    >
+      <View
+        style={{
+          borderRadius: radius.pill,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.xs,
+          backgroundColor: colors.tableChip,
+        }}
+      >
+        <TableText variant="label">{trump}</TableText>
+      </View>
+      {balance !== null && <TableText muted>{balance}</TableText>}
+    </View>
+  );
+}
+
+type TrumpCentreInfo = Extract<TableCentre, { kind: "trump" }>;
 
 interface MiddleRowProps {
   readonly timings: TableTimings;

@@ -8,7 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { CardBack } from "../cards";
-import type { SeatInfo } from "../game/table";
+import type { SeatInfo, TurnHint } from "../game/table";
 import { useI18n } from "../i18n";
 import type { CardBack as CardBackColor } from "../settings";
 import { useTheme } from "../theme";
@@ -17,11 +17,11 @@ import { scoreText } from "./bidText";
 import { usePlayerNames } from "./PlayerNames";
 import {
   type PillTone,
-  activeText,
   seatLabel,
   seatPills,
   seatTricksText,
   tableName,
+  turnPillText,
 } from "./seatText";
 import { useCountUp } from "./useCountUp";
 import { TableText } from "./TableText";
@@ -36,8 +36,10 @@ interface SeatPanelProps {
   /** Opponents show their card count on a card back; the viewer sees their own hand. */
   readonly backColor: CardBackColor;
   readonly backWidth: number;
-  /** Lays the parts out in one row, for the viewer's panel above the hand. */
+  /** The viewer's bar above the hand (A-25b): the same parts, in two lines beside a turn pill. */
   readonly horizontal?: boolean;
+  /** For the viewer's bar: what their turn in play asks of them. */
+  readonly turn?: TurnHint | null;
   /** How long calls and the turn outline take to fade in (A-20); 0 shows them at once. */
   readonly fadeMs?: number;
   /** How long a new score takes to count to its total (A-20); 0 shows it at once. */
@@ -59,6 +61,7 @@ export const SeatPanel = memo(function SeatPanel({
   backColor,
   backWidth,
   horizontal = false,
+  turn = null,
   fadeMs = 0,
   countMs = 0,
 }: SeatPanelProps) {
@@ -67,8 +70,56 @@ export const SeatPanel = memo(function SeatPanel({
   const { colors, radius, spacing } = useTheme();
   const pills = seatPills(t, seat);
   const tricks = seatTricksText(t, seat.status);
-  // Only the viewer's own turn is written out; other players' turns show as the gold border.
-  const active = seat.isYourTurn ? activeText(t, seat) : null;
+  const row = direction === "rtl" ? "row-reverse" : "row";
+  if (horizontal) {
+    return (
+      <View
+        testID={`seat-${seat.side}`}
+        accessible
+        accessibilityLabel={seatLabel(t, seat, names)}
+        style={[
+          styles.panel,
+          styles.bar,
+          {
+            // The table is laid out left to right; the bar follows the language.
+            flexDirection: row,
+            paddingVertical: spacing.sm,
+            paddingHorizontal: spacing.md,
+            gap: spacing.sm,
+            borderRadius: radius.panel,
+            borderColor: colors.brass,
+            backgroundColor: colors.seatBackdrop,
+          },
+        ]}
+      >
+        <ActiveOutline
+          active={seat.isActive}
+          color={colors.tableHighlight}
+          radius={radius.panel}
+          fadeMs={fadeMs}
+        />
+        <View style={[styles.barText, { gap: spacing.xs / 2 }]}>
+          <View style={[styles.barLine, { flexDirection: row, gap: spacing.xs }]}>
+            <TableText variant="button">{tableName(t, seat.side, seat.player, names)}</TableText>
+            {pills.map((pill) => (
+              <FadeInText key={pill.text} fadeMs={fadeMs}>
+                <Pill text={pill.text} tone={pill.tone} />
+              </FadeInText>
+            ))}
+          </View>
+          <View style={[styles.barLine, { flexDirection: row, gap: spacing.xs }]}>
+            {tricks !== null && <TableText muted>{`${tricks} ·`}</TableText>}
+            <ScoreLine score={seat.score} countMs={countMs} />
+          </View>
+        </View>
+        {seat.isYourTurn && (
+          <FadeInText key={turnPillText(t, turn)} fadeMs={fadeMs}>
+            <Pill text={turnPillText(t, turn)} tone="gold" />
+          </FadeInText>
+        )}
+      </View>
+    );
+  }
   return (
     <View
       testID={`seat-${seat.side}`}
@@ -78,15 +129,10 @@ export const SeatPanel = memo(function SeatPanel({
       accessibilityLabel={seatLabel(t, seat, names)}
       style={[
         styles.panel,
-        // The table is laid out left to right; a row of text follows the language.
-        horizontal && [
-          styles.horizontal,
-          { flexDirection: direction === "rtl" ? "row-reverse" : "row" },
-        ],
         {
           width,
           padding: spacing.sm,
-          gap: horizontal ? spacing.md : spacing.xs / 2,
+          gap: spacing.xs / 2,
           borderRadius: radius.panel,
           borderColor: colors.brass,
           // Dims the felt behind the seat so its text stands out.
@@ -103,13 +149,7 @@ export const SeatPanel = memo(function SeatPanel({
       <TableText variant="label" numberOfLines={1} ellipsizeMode="tail">
         {tableName(t, seat.side, seat.player, names)}
       </TableText>
-      <View
-        style={[
-          styles.pills,
-          { gap: spacing.xs },
-          horizontal ? styles.pillsInRow : { height: PILL_AREA_HEIGHT },
-        ]}
-      >
+      <View style={[styles.pills, { gap: spacing.xs, height: PILL_AREA_HEIGHT }]}>
         {pills.map((pill) => (
           <FadeInText key={pill.text} fadeMs={fadeMs}>
             <Pill text={pill.text} tone={pill.tone} />
@@ -118,11 +158,6 @@ export const SeatPanel = memo(function SeatPanel({
       </View>
       {/* Kept when empty, so the score and cards stay where they are. */}
       <TableText muted>{tricks ?? " "}</TableText>
-      {active !== null && (
-        <FadeInText key={active} fadeMs={fadeMs}>
-          <TableText highlight>{active}</TableText>
-        </FadeInText>
-      )}
       <ScoreLine score={seat.score} countMs={countMs} />
       {!seat.isViewer && (
         <View
@@ -247,10 +282,11 @@ const styles = StyleSheet.create({
     borderWidth: ACTIVE_BORDER_WIDTH,
   },
   outline: { borderWidth: ACTIVE_BORDER_WIDTH },
-  horizontal: { flexWrap: "wrap", justifyContent: "center" },
+  bar: { alignItems: "center", justifyContent: "space-between" },
+  barText: { flexShrink: 1 },
+  barLine: { alignItems: "center", flexWrap: "wrap" },
   pills: { alignItems: "center", justifyContent: "center" },
   // Smaller than a label, so "Cards chosen" fits the narrow panel.
   pillText: { fontSize: 13 },
-  pillsInRow: { flexDirection: "row" },
   backRow: { flexDirection: "row", alignItems: "center" },
 });

@@ -331,4 +331,15 @@ describe("TableView seat panels (A-25a)", () => {
     expect(screen.getAllByText("Dealer")).toHaveLength(1);
     expect(screen.getAllByText("Contract")).toHaveLength(1);
   });
+
+  it("shows trump as a chip, the round's balance and the viewer's turn (A-25b)", async () => {
+    const table = tableSnapshot(playUntil(awaits("play")));
+    await renderTable(table);
+    expect(screen.getByTestId("table-centre").props.accessibilityLabel).toMatch(
+      /^Trump .* · (Over|Under) by \d+$/,
+    );
+    expect(screen.getByText(/^(Over|Under) by \d+$/)).toBeTruthy();
+    // The viewer plays now: their bar says what the turn asks.
+    expect(screen.getByText(/^Your turn( · (lead|follow .+))?$/)).toBeTruthy();
+  });
 });

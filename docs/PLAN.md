@@ -223,8 +223,9 @@ A tighter "card room" look: warm page colours with brass, a felt table that is t
 - [x] **A-25a Felt and seat panels**
       The felt as a radial blend of three greens with a brass edge (drawn with `react-native-svg`). Seat panels of a fixed size with a fixed-height badge area (contract as a gold pill, dealer as a tag, the call during the auction), tricks taken out of declared, score and cards left, a brass border that turns gold on the player's turn. A bot's "Thinking…" is left to the screen reader: the gold border already shows whose turn it is.
       Done: an opponent with no name is "Player 1", "Player 2"… (numbered among the unnamed only, in play order from the viewer; `tableNames`). Changed from the design after review: no initial badge (the name is right below it, and two names may share a letter), the contract pill says only "Contract" (its tricks are on the tricks line, its trump in the centre; it shows who holds it), and every pill has one size, differing only in colour. A bid pill is short ("Bid 6♠").
-- [ ] **A-25b Table centre, viewer's bar and hand**
-      The viewer's bar with "Your turn · follow ♠" (or "lead"). A trump chip and the Over/Under line in the centre. Cards that cannot be played are dimmed and lowered.
+- [x] **A-25b Table centre and viewer's bar**
+      The viewer's bar with "Your turn · follow ♠" (or "lead"). A trump chip and the Over/Under line in the centre. The hand stays as it is: cards that cannot be played are dimmed, not lowered as in the design, and a chosen card is raised.
+      Done: once trump is set the centre shows it as a chip, with Over or Under below once everyone declared; the auction, frisch and round-end lines stay plain text. The viewer's bar has "You" with the dealer and contract pills, then the tricks and score, and a gold turn pill on their turn: "lead", "follow ♠" when they hold the suit led, else just "Your turn" (`turnHint`, `turnPillText`).
 - [ ] **A-26 Bidding layout**
       During the auction the three opponents sit in one row at the top with Passed, Bid and Waiting pills, and the bid picker is a raised sheet in page colours: the bid to beat, a row of numbers, a row of strains (low to high, illegal ones dimmed), Pass and a Bid button that names the bid.
 - [ ] **A-27 Scoreboard**

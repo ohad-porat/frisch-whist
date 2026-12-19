@@ -6,7 +6,7 @@ import { useTextLayout } from "../i18n";
 import { useMaxFontScale, useTheme } from "../theme";
 
 /** `label` names a control or a group of controls, below a `heading`; `tag` is a small uppercase badge. */
-export type TextVariant = "title" | "heading" | "label" | "body" | "caption" | "tag";
+export type TextVariant = "title" | "heading" | "label" | "body" | "button" | "caption" | "tag";
 
 interface AppTextProps extends TextProps {
   readonly variant?: TextVariant;
