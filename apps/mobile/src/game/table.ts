@@ -16,6 +16,7 @@ import {
   perPlayer,
   roundTypeOf,
   seatAfter,
+  suitOf,
 } from "@frisch-whist/engine";
 
 /**
@@ -381,6 +382,28 @@ export function gameProgress(view: PlayerView, ending: RoundEndEvent | null = nu
   return end.type === "rounds"
     ? { kind: "rounds", round, rounds: end.rounds }
     : { kind: "targetScore", round, target: end.target };
+}
+
+/**
+ * What the viewer's turn in play asks of them (A-25b): to lead the trick,
+ * to follow the suit led, or, with none of it, to play any card.
+ */
+export type TurnHint =
+  | { readonly kind: "lead" }
+  | { readonly kind: "follow"; readonly suit: Suit }
+  | { readonly kind: "any" };
+
+/** The viewer's hint in play; null in the other phases. */
+export function turnHint(view: PlayerView): TurnHint | null {
+  if (view.phase !== "play") {
+    return null;
+  }
+  const [first] = view.trick.cards;
+  if (first === undefined) {
+    return { kind: "lead" };
+  }
+  const suit = suitOf(first);
+  return cardsInSuit(view.hand, suit).length > 0 ? { kind: "follow", suit } : { kind: "any" };
 }
 
 // --- Hand -----------------------------------------------------------------

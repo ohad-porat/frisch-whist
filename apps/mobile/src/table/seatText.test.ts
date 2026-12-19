@@ -14,6 +14,7 @@ import {
   tableName,
   tableNames,
   trickLabel,
+  turnPillText,
 } from "./seatText";
 
 const en = createTranslator("en");
@@ -153,5 +154,23 @@ describe("seatTricksText (A-25a)", () => {
     expect(seatTricksText(en, { kind: "tricks", won: 2, declared: 6 })).toBe("Tricks 2/6");
     expect(seatTricksText(en, { kind: "declared", tricks: 4 })).toBe("Declared 4");
     expect(seatTricksText(en, { kind: "none" })).toBeNull();
+  });
+});
+
+describe("turnPillText (A-25b)", () => {
+  it("says what the viewer's turn in play asks", () => {
+    expect(turnPillText(en, { kind: "lead" })).toBe("Your turn · lead");
+    expect(turnPillText(en, { kind: "follow", suit: Suit.Spades })).toBe(
+      `Your turn · follow ${SUIT_SYMBOLS[Suit.Spades]}`,
+    );
+    expect(turnPillText(he, { kind: "follow", suit: Suit.Hearts })).toBe(
+      `תורך · סדרת ${SUIT_SYMBOLS[Suit.Hearts]}`,
+    );
+    expect(turnPillText(he, { kind: "lead" })).toBe("תורך · פתיחה");
+  });
+
+  it("says only whose turn it is with none of the suit led, or outside play", () => {
+    expect(turnPillText(en, { kind: "any" })).toBe("Your turn");
+    expect(turnPillText(en, null)).toBe("Your turn");
   });
 });

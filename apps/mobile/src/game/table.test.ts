@@ -36,6 +36,7 @@ import {
   tableCentre,
   tableSeats,
   trickCards,
+  turnHint,
   updateAuctionHistory,
   updateAuctionLog,
   updateShownTrick,
@@ -482,5 +483,37 @@ describe("round end", () => {
     expect(shownScores(totals, null, false)).toBe(totals);
     const cancelled: GameEvent = { type: "roundCancelled", tricksWon: [4, 2, 7, 0], counted: true };
     expect(shownScores(totals, pendingRoundEnd([cancelled]), false)).toBe(totals);
+  });
+});
+
+describe("turnHint (A-25b)", () => {
+  const play = getPlayerView(playUntil((state) => state.phase === "play", bidFirst).state, 0);
+  if (play.phase !== "play") {
+    throw new Error("not in play");
+  }
+  const spade = makeCard(Suit.Spades, Rank.Two);
+  const withTrick = (cards: typeof play.trick.cards, hand: typeof play.hand) => ({
+    ...play,
+    trick: { ...play.trick, cards },
+    hand,
+  });
+
+  it("asks to lead an empty trick", () => {
+    expect(turnHint(withTrick([], play.hand))).toEqual({ kind: "lead" });
+  });
+
+  it("asks to follow the suit led when the hand has it", () => {
+    const hand = handFromCards([makeCard(Suit.Spades, Rank.Ace), makeCard(Suit.Hearts, Rank.Two)]);
+    expect(turnHint(withTrick([spade], hand))).toEqual({ kind: "follow", suit: Suit.Spades });
+  });
+
+  it("allows any card when the hand has none of the suit led", () => {
+    const hand = handFromCards([makeCard(Suit.Hearts, Rank.Ace), makeCard(Suit.Clubs, Rank.Two)]);
+    expect(turnHint(withTrick([spade], hand))).toEqual({ kind: "any" });
+  });
+
+  it("gives no hint outside play", () => {
+    const auction = getPlayerView(createGame(config(), 11).state, 0);
+    expect(turnHint(auction)).toBeNull();
   });
 });

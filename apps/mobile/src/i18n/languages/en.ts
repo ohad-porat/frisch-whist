@@ -110,6 +110,8 @@ export const en = {
     callBid: "Bid {bid}",
     passed: "Passed",
     yourTurn: "Your turn",
+    yourTurnLead: "Your turn · lead",
+    yourTurnFollow: "Your turn · follow {suit}",
     thinking: "Thinking…",
     waiting: "Choosing…",
     pass: "Pass",

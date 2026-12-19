@@ -5,13 +5,14 @@ import {
   type SeatStatus,
   type TableSide,
   type TrickCard,
+  type TurnHint,
   playerAt,
 } from "../game/table";
 import { bidName, cardName } from "../i18n/engineText";
 import type { Translate } from "../i18n/translate";
 import type { PlayerNames } from "../names/names";
 
-import { shortBidText } from "./bidText";
+import { SUIT_SYMBOLS, shortBidText } from "./bidText";
 
 /**
  * The words of the table's seats and trick (A-10, A-18, A-21): players'
@@ -104,6 +105,23 @@ export function seatPills(t: Translate, seat: SeatInfo): readonly SeatPill[] {
     pills.push({ text: t("gameScreen.chosen"), tone: "plain" });
   }
   return pills;
+}
+
+/**
+ * The gold pill on the viewer's bar when it is their turn (A-25b): what to
+ * do in play ("Your turn · follow ♠"), or just "Your turn". With none of
+ * the suit led it says nothing more: any card may be played, and no card
+ * in the hand is dimmed.
+ */
+export function turnPillText(t: Translate, hint: TurnHint | null): string {
+  switch (hint?.kind) {
+    case "lead":
+      return t("gameScreen.yourTurnLead");
+    case "follow":
+      return t("gameScreen.yourTurnFollow", { suit: SUIT_SYMBOLS[hint.suit] });
+    default:
+      return t("gameScreen.yourTurn");
+  }
 }
 
 /** The seat's tricks line: tricks taken out of declared, or the declaration so far. */

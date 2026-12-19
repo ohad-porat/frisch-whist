@@ -97,6 +97,8 @@ export const he = {
     callBid: "הצעה {bid}",
     passed: "פאס",
     yourTurn: "תורך",
+    yourTurnLead: "תורך · פתיחה",
+    yourTurnFollow: "תורך · סדרת {suit}",
     thinking: "חושב…",
     waiting: "בוחר…",
     pass: "פאס",
