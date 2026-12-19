@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { contrastRatio, relativeLuminance } from "./contrast";
-import { type ColorScheme, PALETTES, TEXT_PAIRS, createTheme } from "./tokens";
+import { type ColorScheme, LARGE_TEXT_PAIRS, PALETTES, TEXT_PAIRS, createTheme } from "./tokens";
 
 const WCAG_AA_TEXT = 4.5;
+const WCAG_AA_LARGE_TEXT = 3;
 
 describe("contrastRatio", () => {
   it("matches the WCAG reference values", () => {
@@ -28,6 +29,12 @@ describe.each(Object.keys(PALETTES) as ColorScheme[])("%s palette", (scheme) => 
   it.each(TEXT_PAIRS)("%s on %s meets WCAG AA", (foreground, background) => {
     expect(contrastRatio(palette[foreground], palette[background])).toBeGreaterThanOrEqual(
       WCAG_AA_TEXT,
+    );
+  });
+
+  it.each(LARGE_TEXT_PAIRS)("%s on %s meets WCAG AA for large text", (foreground, background) => {
+    expect(contrastRatio(palette[foreground], palette[background])).toBeGreaterThanOrEqual(
+      WCAG_AA_LARGE_TEXT,
     );
   });
 

@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { CARD_INK, CARD_WHITE } from "../cards";
 import { MIN_TOUCH_SIZE, useMaxFontScale, useTheme } from "../theme";
 
-/** Dims the felt behind a panel so its controls stand out. */
-const PANEL_BACKDROP = "rgba(0, 0, 0, 0.22)";
 const DISABLED_OPACITY = 0.35;
 const PRESSED_OPACITY = 0.7;
 
@@ -19,11 +18,20 @@ interface TablePanelProps {
  * the game (A-15).
  */
 export function TablePanel({ children, testID }: TablePanelProps) {
-  const { radius, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   return (
     <View
       testID={testID}
-      style={[styles.panel, { borderRadius: radius.md, padding: spacing.sm, gap: spacing.sm }]}
+      style={[
+        styles.panel,
+        {
+          // Dims the felt behind the panel so its controls stand out.
+          backgroundColor: colors.seatBackdrop,
+          borderRadius: radius.panel,
+          padding: spacing.sm,
+          gap: spacing.sm,
+        },
+      ]}
     >
       {children}
     </View>
@@ -61,7 +69,7 @@ export function TableButton({
       style={({ pressed }) => [
         styles.button,
         {
-          borderRadius: radius.md,
+          borderRadius: radius.button,
           backgroundColor: primary ? colors.tableHighlight : "transparent",
           borderColor: colors.onTable,
           borderWidth: primary ? 0 : StyleSheet.hairlineWidth * 2,
@@ -73,7 +81,7 @@ export function TableButton({
         maxFontSizeMultiplier={maxFontScale}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[typography.button, { color: primary ? "#1b1b1b" : colors.onTable }]}
+        style={[typography.button, { color: primary ? colors.onTableHighlight : colors.onTable }]}
       >
         {title}
       </Text>
@@ -114,15 +122,15 @@ export function PickerButton({
       style={({ pressed }) => [
         styles.picker,
         {
-          borderRadius: radius.sm,
-          backgroundColor: selected ? colors.tableHighlight : "#ffffff",
+          borderRadius: radius.button,
+          backgroundColor: selected ? colors.tableHighlight : CARD_WHITE,
           opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
         },
       ]}
     >
       <Text
         maxFontSizeMultiplier={maxFontScale}
-        style={[typography.button, { color: labelColor ?? "#1b1b1b" }]}
+        style={[typography.button, { color: labelColor ?? CARD_INK }]}
       >
         {label}
       </Text>
@@ -131,7 +139,7 @@ export function PickerButton({
 }
 
 const styles = StyleSheet.create({
-  panel: { alignSelf: "stretch", backgroundColor: PANEL_BACKDROP },
+  panel: { alignSelf: "stretch" },
   picker: {
     flex: 1,
     maxWidth: 52,

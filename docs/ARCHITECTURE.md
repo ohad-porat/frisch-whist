@@ -177,11 +177,11 @@ React Navigation with the native stack (`@react-navigation/native-stack`). Expo 
 
 ### Theme
 
-`theme/tokens.ts` holds light and dark palettes with the same keys, spacing, corner radii, text styles and the minimum touch size (44 pt). `ThemeProvider` picks the palette from the appearance setting: the device's appearance by default, or forced light or dark (A-07). React Navigation's theme (header and background colors) is derived from the same palette.
+`theme/tokens.ts` holds light and dark palettes with the same keys, spacing, corner radii, text styles and the minimum touch size (44 pt). Since A-22 the values come from the design canvas (see Design refresh in `docs/PLAN.md`): warm page colours with brass, and a felt table whose colours (`TABLE_COLORS`) are the same in both palettes. Brass is a fill (`accent`); where it is text or a thin outline the darker `link` is used, since the fill is too light to read on the light page. Radii are named by what they round (`button`, `panel`, `pill`). Deck colours (suits, the card back, card-white controls) live with the cards in `src/cards/`, not in the theme: they match the faces and do not change with the mode. `ThemeProvider` picks the palette from the appearance setting: the device's appearance by default, or forced light or dark (A-07). React Navigation's theme (header and background colors) is derived from the same palette.
 
-Screens use three shared components instead of raw React Native ones: `ScreenContainer` (safe area, scrolling, background), `AppText` (variants `title`, `heading`, `body`, `caption`) and `AppButton` (`primary` or `secondary`, never smaller than the touch size). `ChoiceGroup` is a titled set of buttons with one selected, used for each setting.
+Screens use three shared components instead of raw React Native ones: `ScreenContainer` (safe area, scrolling, background), `AppText` (variants `title`, `heading`, `label`, `body`, `caption`, `tag`) and `AppButton` (`primary` or `secondary`, never smaller than the touch size). `ChoiceGroup` is a titled set of buttons with one selected, used for each setting.
 
-`tokens.test.ts` checks every text color against the backgrounds it is used on for WCAG AA contrast (4.5:1), in both palettes, so a color change that makes text hard to read fails the tests.
+`tokens.test.ts` checks every text color against the backgrounds it is used on for WCAG AA contrast (4.5:1), in both palettes, so a color change that makes text hard to read fails the tests. Colors used only for large text are checked at 3:1 (`LARGE_TEXT_PAIRS`). Translucent backdrops on the felt are not checked: they only darken it under light text.
 
 ## Settings (A-07)
 

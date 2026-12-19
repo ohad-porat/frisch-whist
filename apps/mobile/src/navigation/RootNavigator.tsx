@@ -60,7 +60,7 @@ function navigationTheme({ scheme, colors }: Theme): NavigationTheme {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.primary,
+      primary: colors.link,
       background: colors.background,
       card: colors.background,
       text: colors.text,
