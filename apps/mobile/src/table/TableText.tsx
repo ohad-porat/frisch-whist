@@ -1,6 +1,7 @@
 import { Text, type TextProps } from "react-native";
 
 import type { TextVariant } from "../components";
+import { useFont } from "../fonts";
 import { useMaxFontScale, useTheme } from "../theme";
 
 interface TableTextProps extends TextProps {
@@ -21,6 +22,7 @@ export function TableText({
 }: TableTextProps) {
   const { colors, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
+  const font = useFont();
   return (
     <Text
       maxFontSizeMultiplier={maxFontScale}
@@ -29,6 +31,7 @@ export function TableText({
         typography[variant],
         { textAlign: "center", color: highlight ? colors.tableHighlight : colors.onTable },
         style,
+        font(typography[variant].fontWeight, props.children),
       ]}
     />
   );

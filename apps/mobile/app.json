@@ -2,7 +2,7 @@
   "expo": {
     "name": "Frisch Whist",
     "slug": "frisch-whist",
-    "version": "0.0.0",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -48,7 +48,8 @@
             "backgroundColor": "#17120E"
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "locales": {
       "en": {

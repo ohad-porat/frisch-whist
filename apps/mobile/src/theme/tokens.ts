@@ -177,15 +177,16 @@ export const RADIUS = {
   pill: 999,
 } as const;
 
+/** Every style names its weight: each weight is a font file of its own (A-23). */
 export const TYPOGRAPHY = {
   /** The app's name on the home screen. */
   title: { fontSize: 42, fontWeight: "800", lineHeight: 46, letterSpacing: -0.84 },
   /** Screen and section headings. */
   heading: { fontSize: 22, fontWeight: "700" },
   label: { fontSize: 15, fontWeight: "600" },
-  body: { fontSize: 16, lineHeight: 23 },
+  body: { fontSize: 16, fontWeight: "400", lineHeight: 23 },
   button: { fontSize: 17, fontWeight: "700" },
-  caption: { fontSize: 13 },
+  caption: { fontSize: 13, fontWeight: "400" },
   /** Small tags such as Dealer: uppercase (where the script has case), spaced out. */
   tag: { fontSize: 11, fontWeight: "700", letterSpacing: 0.55, textTransform: "uppercase" },
 } as const;

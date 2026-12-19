@@ -10,6 +10,16 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 - Phases 1–7 are planned in detail. Phase 8 is an outline, to be broken into tickets when we get there.
 - New dependencies (here or implied by a ticket) are proposals; each still needs approval before it is added.
 
+## App version
+
+The app's version is `expo.version` in `apps/mobile/app.json` (shown on About and, later, in the stores), kept equal to `version` in `apps/mobile/package.json` by a test. Until the first store release it stays below 1.0.0:
+
+- The minor number goes up at each milestone a player can see: **0.5.0** once the mobile app (Phase 5) was complete, **0.6.0** at the end of the design refresh (A-27), **0.9.x** for the beta builds (R-07).
+- The patch number goes up for a fix to a build someone already has.
+- **1.0.0** is the first store release (R-10); after it, the usual semantic versioning.
+
+Store build numbers (`versionCode`, `buildNumber`) are separate and set up in R-02.
+
 ---
 
 ## Phase 1 — Repo setup
@@ -204,8 +214,9 @@ A tighter "card room" look: warm page colours with brass, a felt table that is t
 - [x] **A-22 Design tokens**
       The design's palette in `theme/tokens.ts`: page colours for light and dark; felt, brass trim, gold tags, card face and card red shared by both modes; positive and negative scores, dividers, the player initial badge. The brass of the main button fails AA as text on the light page, so fill colours and text colours become separate tokens, and `TEXT_PAIRS` (and its test) cover the new pairs, felt ones included. Radii (panels 10, buttons 6, cards 6), the type scale (title 42/800, headings 22–24/700, body 15–17 at 1.45, main button 18 bold) and a small uppercase tag style. Colours written in components (`SeatPanel`, `TablePanel`) move to tokens.
       Done: page colours per mode and the table colours shared by both (`TABLE_COLORS`) in one `Palette`; `primary` became `accent` (a fill) and `link` (brass dark enough for text, `#7A5A1E` on the light page, the one colour not taken from the design). Text pairs are checked at 4.5:1, felt ones on its middle and rim, and the leader's highlight at 3:1 as large text only (`LARGE_TEXT_PAIRS`). Radii are named by use (`button` 6, `panel` 10, `pill`); the type scale follows the design, with a new `tag` style. The scoreboard's title is now a heading, and its made contracts use `positive`. Deck colours (`suitColors`, `CardBack`, the white bid picker buttons) stay with the cards, not the theme: like a printed deck, they match the faces in both modes (A-09).
-- [ ] **A-23 Fonts**
+- [x] **A-23 Fonts**
       Inter for English and numbers, Heebo for Hebrew, bundled with the app (font files in the repo with their OFL licence, loaded with `expo-font`), credited on the About screen. React Native has no font fallback list, so the font follows the language, and a player name with Hebrew letters uses Heebo in any language; one helper decides.
+      Done: Inter and Heebo in four weights each (400, 600, 700, 800: the ones the type scale uses), the static files Google Fonts publishes, in `assets/fonts` with their OFL licences and a `CREDITS.md`, credited on About. `FontsProvider` loads them with `expo-font` and holds the splash until they are ready; if loading fails, text keeps the system font. Each language names its script in the registry; `useFont` picks the family for a text's script and weight (any Hebrew letter means Heebo), used by `AppText`, `TableText`, the buttons and the text field. Every text style now names its weight.
 - [ ] **A-24 Home screen**
       The character from the app icon above the title, the main button 68 high, New game 56, and Rules, Settings and About in one row. Continue game gets a second line with the round and the human's place and points ("Round 7 of 10 · 2nd · 84 pts", ties shared); a small summary is saved with the game (A-16) for it, with a new save format version.
 - [ ] **A-25 Table restyle**

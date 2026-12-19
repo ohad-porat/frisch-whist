@@ -1,5 +1,7 @@
 import { Text, type TextProps } from "react-native";
 
+import { useFont } from "../fonts";
+
 import { useTextLayout } from "../i18n";
 import { useMaxFontScale, useTheme } from "../theme";
 
@@ -17,6 +19,7 @@ export function AppText({ variant = "body", muted = false, style, ...props }: Ap
   const { colors, typography } = useTheme();
   const { textAlign } = useTextLayout();
   const maxFontScale = useMaxFontScale();
+  const font = useFont();
   return (
     <Text
       maxFontSizeMultiplier={maxFontScale}
@@ -27,6 +30,7 @@ export function AppText({ variant = "body", muted = false, style, ...props }: Ap
         typography[variant],
         { color: muted ? colors.textMuted : colors.text },
         style,
+        font(typography[variant].fontWeight, props.children),
       ]}
     />
   );

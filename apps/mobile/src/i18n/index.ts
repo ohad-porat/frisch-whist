@@ -5,6 +5,7 @@ export {
   LANGUAGE_CODES,
   type LanguageCode,
   type PluralKey,
+  type Script,
   type TextDirection,
   type TextKey,
 } from "./registry";

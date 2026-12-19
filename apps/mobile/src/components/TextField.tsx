@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 
+import { useFont } from "../fonts";
 import { useTextLayout } from "../i18n";
 import { MIN_TOUCH_SIZE, useTheme } from "../theme";
 
@@ -38,6 +39,7 @@ export function TextField({
 }: TextFieldProps) {
   const { colors, radius, spacing, typography } = useTheme();
   const { textAlign } = useTextLayout();
+  const font = useFont();
   return (
     <View style={{ gap: spacing.xs }}>
       <TextInput
@@ -62,6 +64,8 @@ export function TextField({
             borderRadius: radius.button,
             paddingHorizontal: spacing.md,
           },
+          // A Hebrew name typed in the English app switches to Heebo.
+          font(undefined, value === "" ? label : value),
         ]}
       />
       {error === undefined ? null : (

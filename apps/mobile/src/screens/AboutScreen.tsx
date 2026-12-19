@@ -13,6 +13,7 @@ export function AboutScreen({ navigation }: ScreenProps<"About">) {
       <AppText variant="heading">{t("app.title")}</AppText>
       <AppText>{t("about.description")}</AppText>
       <AppText muted>{t("about.cardCredit")}</AppText>
+      <AppText muted>{t("about.fontCredit")}</AppText>
       <AppText muted>{t("about.version", { version: appJson.expo.version })}</AppText>
       {__DEV__ && (
         <>
