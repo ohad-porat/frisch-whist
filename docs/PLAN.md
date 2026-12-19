@@ -226,8 +226,9 @@ A tighter "card room" look: warm page colours with brass, a felt table that is t
 - [x] **A-25b Table centre and viewer's bar**
       The viewer's bar with "Your turn · follow ♠" (or "lead"). A trump chip and the Over/Under line in the centre. The hand stays as it is: cards that cannot be played are dimmed, not lowered as in the design, and a chosen card is raised.
       Done: once trump is set the centre shows it as a chip, with Over or Under below once everyone declared; the auction, frisch and round-end lines stay plain text. The viewer's bar has "You" with the dealer and contract pills, then the tricks and score, and a gold turn pill on their turn: "lead", "follow ♠" when they hold the suit led, else just "Your turn" (`turnHint`, `turnPillText`).
-- [ ] **A-26 Bidding layout**
+- [x] **A-26 Bidding layout**
       During the auction the three opponents sit in one row at the top with Passed, Bid and Waiting pills, and the bid picker is a raised sheet in page colours: the bid to beat, a row of numbers, a row of strains (low to high, illegal ones dimmed), Pass and a Bid button that names the bid.
+      Done: the row stays for the whole auction, so the table changes once rather than on each of the human's turns; the sheet takes the place of the viewer's bar, and the middle shows the highest bid while others bid. The numbers come in rows of five. The picker's history line is gone: the pills show every call. A seat yet to call has the new `waiting` status.
 - [ ] **A-27 Scoreboard**
       A standings card (place, initial badge, name, total, the leader highlighted) above the table of rounds; each cell shows the round score in the positive or negative colour and tricks taken out of declared; initial badges head the columns.
 

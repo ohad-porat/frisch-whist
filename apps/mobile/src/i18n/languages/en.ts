@@ -109,6 +109,7 @@ export const en = {
     contractor: "Contract",
     callBid: "Bid {bid}",
     passed: "Passed",
+    notCalled: "Waiting",
     yourTurn: "Your turn",
     yourTurnLead: "Your turn · lead",
     yourTurnFollow: "Your turn · follow {suit}",
@@ -124,7 +125,9 @@ export const en = {
       noTrump: "NT",
       pass: "Pass",
       bid: "Bid {bid}",
-      history: "{player} {call}",
+      toBeat: "To beat: {bid} from {player}",
+      tricks: "Tricks",
+      trump: "Trump · low to high",
     },
     frischPanel: {
       title: "Frisch {number}: choose 3 cards to pass {direction}",

@@ -192,7 +192,7 @@ describe("tableSeats", () => {
     expect(seats.map((seat) => seat.side)).toEqual(TABLE_SIDES);
     for (const seat of seats) {
       const call = log[seat.player];
-      expect(seat.status).toEqual(call === null ? { kind: "none" } : { kind: "call", call });
+      expect(seat.status).toEqual(call === null ? { kind: "waiting" } : { kind: "call", call });
     }
   });
 

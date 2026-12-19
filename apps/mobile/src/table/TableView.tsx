@@ -33,7 +33,6 @@ import {
   toggleFrischCard,
 } from "../game/frischSelection";
 import {
-  type AuctionHistory,
   type RoundBalance,
   type TableCentre,
   handOrder,
@@ -140,21 +139,22 @@ function roundTitle(t: Translate, record: RoundRecord): string {
   });
 }
 
-/** The calls of the auction so far, such as "Right 5♣ · Across Pass". */
-function historyText(
-  t: Translate,
-  history: AuctionHistory,
-  viewer: Player,
-  names: PlayerNames,
-): string {
-  return history
-    .map(({ player, call }) =>
-      t("gameScreen.bidPicker.history", {
-        player: tableName(t, sideOf(player, viewer), player, names),
-        call: call.kind === "pass" ? t("gameScreen.pass") : shortBidText(t, call.bid),
-      }),
-    )
-    .join(" · ");
+/**
+ * The bid the human has to beat, such as "To beat: 9♣ from Dana", or the
+ * minimum before anyone has bid (A-26).
+ */
+function toBeatText(t: Translate, centre: TableCentre, viewer: Player, names: PlayerNames): string {
+  if (centre.kind !== "auction") {
+    return "";
+  }
+  if (centre.highest === null) {
+    return t("gameScreen.auctionMinimum", { tricks: centre.minimum });
+  }
+  const { player, bid } = centre.highest;
+  return t("gameScreen.bidPicker.toBeat", {
+    bid: shortBidText(t, bid),
+    player: tableName(t, sideOf(player, viewer), player, names),
+  });
 }
 
 /** The declarations so far, such as "Right 7 · Across 2 · total 9"; empty before any. */
@@ -457,6 +457,8 @@ export function TableView({
     countMs: timings.scoreCountMs,
   };
   const centre = tableCentre(view);
+  // The auction's own layout, until its round is over (A-26).
+  const auction = view.phase === "auction" && !roundOver && roundEnd === null;
   const flying = animation?.event.type === "cardPlayed" ? animation.event.card : null;
   const collectTo =
     animation?.event.type === "trickWon" ? sideOf(animation.event.player, view.player) : null;
@@ -472,9 +474,27 @@ export function TableView({
             style={[styles.table, { backgroundColor: colors.table, padding, gap: spacing.sm }]}
           >
             <Felt />
-            <View style={styles.centred}>
-              {top !== undefined && <SeatPanel seat={top} width={sizes.sidePanelWidth} {...back} />}
-            </View>
+            {auction ? (
+              // The auction (A-26): the three opponents in a row, in their
+              // places around the table from left to right, leaving the
+              // middle for the bid sheet.
+              <View style={[styles.opponentsRow, { gap: spacing.sm }]}>
+                {[left, top, right].map(
+                  (seat) =>
+                    seat !== undefined && (
+                      <View key={seat.side} style={styles.rowSeat}>
+                        <SeatPanel seat={seat} inRow {...back} />
+                      </View>
+                    ),
+                )}
+              </View>
+            ) : (
+              <View style={styles.centred}>
+                {top !== undefined && (
+                  <SeatPanel seat={top} width={sizes.sidePanelWidth} {...back} />
+                )}
+              </View>
+            )}
             {view.phase === "gameOver" ? (
               <MiddleRow key="gameOver" timings={timings}>
                 <GameOverPanel
@@ -503,20 +523,15 @@ export function TableView({
                   }}
                 />
               </MiddleRow>
-            ) : canBid ? (
-              // The picker takes the middle row while the human bids: a small
-              // phone has no room for both, and its history line already shows
-              // every call the side panels would.
-              <MiddleRow key="bid" timings={timings}>
-                <BidPicker
-                  // A fresh choice on every turn: the legal bids have changed.
-                  key={auctionHistory.length}
-                  legal={game.legalActions}
-                  history={historyText(t, auctionHistory, view.player, names)}
-                  received={receivedText}
-                  onBid={onBid}
-                  onPass={onPass}
-                />
+            ) : auction ? (
+              // The same row for the whole auction, so the table does not
+              // jump on the human's turn; the sheet below says what to beat.
+              <MiddleRow key="auction" timings={timings} style={styles.auctionMiddle}>
+                {!canBid && (
+                  <TableText variant="label" testID="table-centre">
+                    {centreText(t, centre, view.player, names)}
+                  </TableText>
+                )}
               </MiddleRow>
             ) : canDeclare ? (
               <MiddleRow key="declare" timings={timings}>
@@ -586,8 +601,21 @@ export function TableView({
                 )}
               </MiddleRow>
             )}
-            {bottom !== undefined && (
-              <SeatPanel seat={bottom} horizontal turn={turnHint(view)} {...back} />
+            {canBid ? (
+              // In place of the viewer's bar: the sheet says it is their turn.
+              <BidPicker
+                // A fresh choice on every turn: the legal bids have changed.
+                key={auctionHistory.length}
+                legal={game.legalActions}
+                toBeat={toBeatText(t, centre, view.player, names)}
+                received={receivedText}
+                onBid={onBid}
+                onPass={onPass}
+              />
+            ) : (
+              bottom !== undefined && (
+                <SeatPanel seat={bottom} horizontal turn={turnHint(view)} {...back} />
+              )
             )}
             <View style={styles.centred}>
               <HandRow
@@ -699,4 +727,7 @@ const styles = StyleSheet.create({
   },
   centre: { flex: 1, alignItems: "center" },
   pickerRow: { flex: 1, justifyContent: "center" },
+  opponentsRow: { flexDirection: "row" },
+  rowSeat: { flex: 1 },
+  auctionMiddle: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

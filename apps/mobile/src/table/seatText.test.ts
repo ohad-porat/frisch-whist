@@ -118,6 +118,12 @@ describe("tableNames (A-25a)", () => {
 });
 
 describe("seatPills (A-25a)", () => {
+  it("marks an opponent yet to call in the auction as waiting (A-26)", () => {
+    const waiting = { ...RIGHT, isDealer: false, status: { kind: "waiting" } } as const;
+    expect(seatPills(en, waiting)).toEqual([{ text: "Waiting", tone: "muted" }]);
+    expect(seatPills(he, waiting)).toEqual([{ text: "ממתין", tone: "muted" }]);
+  });
+
   const none = { ...RIGHT, isDealer: false, status: { kind: "none" } } as const;
 
   it("shows the dealer and the contract", () => {

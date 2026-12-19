@@ -276,7 +276,7 @@ describe("TableView languages", () => {
   it.each(["en", "he"] as const)("shows the auction in %s", async (language) => {
     const table = tableSnapshot(playUntil(awaits("auction")));
     await renderTable(table, language);
-    expect(screen.getByText(language === "en" ? "You" : "אתה")).toBeTruthy();
+    expect(screen.getByText(language === "en" ? "Your bid" : "ההצעה שלך")).toBeTruthy();
     expect(screen.getByTestId("bid-picker")).toBeTruthy();
   });
 });
@@ -284,20 +284,23 @@ describe("TableView languages", () => {
 describe("TableView text size (A-18)", () => {
   it("caps how far the table's text grows", async () => {
     await renderTable(tableSnapshot(playUntil(awaits("auction"))));
-    expect(screen.getByText("You").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
+    expect(screen.getByText("Your bid").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
     expect(screen.getByText("Pass").props.maxFontSizeMultiplier).toBe(TABLE_MAX_FONT_SCALE);
   });
 });
 
 describe("TableView with player names (A-21)", () => {
   const NAMES: PlayerNames = ["", "Sarge", "The Cook", "Night Watch"];
-  // In the auction the bid picker takes the middle row: the seats shown are
-  // the one across (player 2) and the human's.
+  // The human bids: the three opponents sit in a row above the bid sheet,
+  // which stands in for the human's bar (A-26).
   const auction = () => tableSnapshot(playUntil(awaits("auction")));
 
-  it("shows an opponent's name on their seat, and You for the human", async () => {
+  it("shows each opponent's name on their seat, and You for the human", async () => {
     await renderTable(auction(), "en", NAMES);
-    expect(screen.getByText("The Cook")).toBeTruthy();
+    for (const name of ["Sarge", "The Cook", "Night Watch"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
+    await renderTable(tableSnapshot(playUntil(awaits("play"))), "en", NAMES);
     expect(screen.getByText("You")).toBeTruthy();
   });
 
@@ -310,12 +313,40 @@ describe("TableView with player names (A-21)", () => {
 
   it("numbers the players when the game has no names (A-25a)", async () => {
     await renderTable(auction());
-    // In play order from the viewer: right, across, left. While the viewer
-    // bids, the side seats give way to the picker; its history names them.
-    expect(screen.getByText("Player 2")).toBeTruthy();
+    // In play order from the viewer: right, across, left.
+    for (const name of ["Player 1", "Player 2", "Player 3"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
     expect(screen.getByLabelText(/^Player 2, Player across/)).toBeTruthy();
-    expect(screen.getByText(/^Player 2 .* · Player 3 /)).toBeTruthy();
     expect(screen.queryByText("The Cook")).toBeNull();
+  });
+});
+
+describe("TableView auction layout (A-26)", () => {
+  it("seats the opponents in a row above the bid sheet on the human's turn", async () => {
+    await renderTable(tableSnapshot(playUntil(awaits("auction"))));
+    for (const side of ["left", "top", "right"]) {
+      expect(screen.getByTestId(`seat-${side}`)).toBeTruthy();
+    }
+    // The sheet stands in for the human's bar and says what to beat.
+    expect(screen.queryByTestId("seat-bottom")).toBeNull();
+    expect(screen.getByTestId("bid-to-beat").props.children).toMatch(
+      /^(To beat: .+ from Player \d|Minimum bid \d+)$/,
+    );
+    expect(screen.queryByTestId("table-centre")).toBeNull();
+  });
+
+  it("keeps the row while others bid, with the human's bar and the highest bid", async () => {
+    // The human passes at once; the others are still bidding.
+    const table = tableSnapshot(
+      playUntil((state) => state.phase === "auction" && state.passed[0], { choose: passFirst }),
+    );
+    await renderTable(table);
+    expect(screen.getByTestId("seat-top")).toBeTruthy();
+    expect(screen.getByTestId("seat-bottom")).toBeTruthy();
+    expect(screen.queryByTestId("bid-picker")).toBeNull();
+    expect(screen.getByTestId("table-centre")).toBeTruthy();
+    expect(screen.getAllByText("Passed").length).toBeGreaterThan(0);
   });
 });
 

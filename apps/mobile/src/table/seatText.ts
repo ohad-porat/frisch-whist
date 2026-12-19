@@ -73,7 +73,7 @@ export function tableNames(t: Translate, given: PlayerNames, viewer: Player): Pl
 }
 
 /** How a seat pill is drawn: gold for the contract or a bid, else plain. */
-export type PillTone = "gold" | "plain";
+export type PillTone = "gold" | "plain" | "muted";
 
 export interface SeatPill {
   readonly text: string;
@@ -101,6 +101,8 @@ export function seatPills(t: Translate, seat: SeatInfo): readonly SeatPill[] {
         ? { text: t("gameScreen.passed"), tone: "plain" }
         : { text: t("gameScreen.callBid", { bid: shortBidText(t, call.bid) }), tone: "gold" },
     );
+  } else if (seat.status.kind === "waiting") {
+    pills.push({ text: t("gameScreen.notCalled"), tone: "muted" });
   } else if (seat.status.kind === "chosen") {
     pills.push({ text: t("gameScreen.chosen"), tone: "plain" });
   }
@@ -139,6 +141,7 @@ export function seatTricksText(t: Translate, status: SeatStatus): string | null 
 export function seatStatusText(t: Translate, status: SeatStatus): string | null {
   switch (status.kind) {
     case "none":
+    case "waiting":
       return null;
     case "call":
       return status.call.kind === "pass" ? t("gameScreen.pass") : bidName(t, status.call.bid);
