@@ -59,7 +59,7 @@ export function TextField({
             color: colors.text,
             backgroundColor: colors.surface,
             borderColor: error === undefined ? colors.border : colors.danger,
-            borderRadius: radius.md,
+            borderRadius: radius.button,
             paddingHorizontal: spacing.md,
           },
         ]}

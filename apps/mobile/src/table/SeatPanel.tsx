@@ -19,8 +19,6 @@ import { activeText, seatLabel, seatStatusText, tableName } from "./seatText";
 import { useCountUp } from "./useCountUp";
 import { TableText } from "./TableText";
 
-/** Dims the panel's backdrop so its text stands out from the felt. */
-const PANEL_BACKDROP = "rgba(0, 0, 0, 0.18)";
 const ACTIVE_BORDER_WIDTH = 2;
 
 interface SeatPanelProps {
@@ -79,14 +77,16 @@ export const SeatPanel = memo(function SeatPanel({
           width,
           padding: spacing.sm,
           gap: horizontal ? spacing.md : spacing.xs / 2,
-          borderRadius: radius.md,
+          borderRadius: radius.panel,
+          // Dims the felt behind the seat so its text stands out.
+          backgroundColor: colors.seatBackdrop,
         },
       ]}
     >
       <ActiveOutline
         active={seat.isActive}
         color={colors.tableHighlight}
-        radius={radius.md}
+        radius={radius.panel}
         fadeMs={fadeMs}
       />
       <TableText variant="label" numberOfLines={1}>
@@ -100,7 +100,7 @@ export const SeatPanel = memo(function SeatPanel({
               style={[
                 styles.badge,
                 {
-                  borderRadius: radius.sm,
+                  borderRadius: radius.button,
                   borderColor: colors.onTable,
                   paddingHorizontal: spacing.xs,
                 },
@@ -214,7 +214,6 @@ const styles = StyleSheet.create({
   scoreLine: { justifyContent: "center", alignItems: "baseline" },
   panel: {
     alignItems: "center",
-    backgroundColor: PANEL_BACKDROP,
     // Keeps the outline's room, so the panel does not grow when outlined.
     borderWidth: ACTIVE_BORDER_WIDTH,
     borderColor: "transparent",

@@ -24,7 +24,7 @@ export function Section({ title, children, testID }: SectionProps) {
         styles.box,
         {
           borderColor: colors.border,
-          borderRadius: radius.md,
+          borderRadius: radius.panel,
           padding: spacing.md,
           gap: spacing.md,
         },

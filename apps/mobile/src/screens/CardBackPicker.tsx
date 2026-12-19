@@ -53,8 +53,8 @@ export function CardBackPicker({ t, selected, onSelect }: CardBackPickerProps) {
                 style={{
                   padding: OUTLINE_GAP,
                   borderWidth: OUTLINE_WIDTH,
-                  borderRadius: radius.md,
-                  borderColor: isSelected ? colors.primary : "transparent",
+                  borderRadius: radius.panel,
+                  borderColor: isSelected ? colors.link : "transparent",
                 }}
               >
                 <CardBack color={color} width={PREVIEW_WIDTH} />

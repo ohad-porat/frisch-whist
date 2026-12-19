@@ -34,7 +34,7 @@ export function Scoreboard({ visible, rounds, viewer, scores, onClose }: Scorebo
   const { colors, spacing } = useTheme();
   const players = seatOrder(viewer);
   const row = [styles.row, { flexDirection: rowDirection, paddingVertical: spacing.xs }] as const;
-  const line = { borderColor: colors.border };
+  const line = { borderColor: colors.divider };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -45,7 +45,7 @@ export function Scoreboard({ visible, rounds, viewer, scores, onClose }: Scorebo
           testID="scoreboard"
         >
           <View style={{ gap: spacing.sm }}>
-            <AppText variant="title">{t("gameScreen.scoreboard.title")}</AppText>
+            <AppText variant="heading">{t("gameScreen.scoreboard.title")}</AppText>
             <AppText variant="caption" muted>
               {t("gameScreen.scoreboard.legend")}
             </AppText>
@@ -94,7 +94,7 @@ export function Scoreboard({ visible, rounds, viewer, scores, onClose }: Scorebo
                         <View key={player} style={styles.cell}>
                           <AppText
                             variant="label"
-                            style={[styles.centre, made && { color: colors.primary }]}
+                            style={[styles.centre, made && { color: colors.positive }]}
                           >
                             {change === null ? "–" : signedText(change)}
                           </AppText>

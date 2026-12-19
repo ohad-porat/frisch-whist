@@ -37,17 +37,17 @@ export function AppButton({
       style={({ pressed }) => [
         styles.base,
         {
-          borderRadius: radius.md,
+          borderRadius: radius.button,
           paddingHorizontal: spacing.lg,
-          backgroundColor: primary ? colors.primary : colors.surface,
-          borderColor: primary ? colors.primary : colors.border,
+          backgroundColor: primary ? colors.accent : colors.surface,
+          borderColor: primary ? colors.accent : colors.border,
           opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
         },
       ]}
     >
       <Text
         maxFontSizeMultiplier={maxFontScale}
-        style={[typography.button, { color: primary ? colors.onPrimary : colors.text }]}
+        style={[typography.button, { color: primary ? colors.onAccent : colors.text }]}
       >
         {title}
       </Text>
