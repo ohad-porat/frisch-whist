@@ -278,7 +278,7 @@ export function TableView({
   const { t } = useI18n();
   const { settings } = useSettings();
   const { colors, spacing } = useTheme();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const padding = spacing.md;
   const sizes = tableSizes(screenWidth - 2 * padding);
@@ -289,11 +289,7 @@ export function TableView({
   const { game, auctionLog, auctionHistory, animation, trick, deal, rounds, roundEnd } = table;
   const { view } = game;
   // Unnamed opponents are numbered (A-25a); every text below uses these names.
-  const shownNames = useMemo(
-    () => tableNames(t, givenNames, view.player),
-    [t, givenNames, view.player],
-  );
-  const { names } = shownNames;
+  const names = useMemo(() => tableNames(t, givenNames, view.player), [t, givenNames, view.player]);
   const lastRound = rounds.rounds.at(-1);
   // The round is over once its end is among the events (A-20): its last card
   // and trick are still shown, but the view has moved on to the next deal.
@@ -458,7 +454,6 @@ export function TableView({
     backWidth: sizes.seatBackWidth,
     fadeMs: timings.fadeMs,
     countMs: timings.scoreCountMs,
-    compact: screenHeight < COMPACT_TABLE_HEIGHT,
   };
   const flying = animation?.event.type === "cardPlayed" ? animation.event.card : null;
   const collectTo =
@@ -468,7 +463,7 @@ export function TableView({
     // The table's space is fixed: text grows with the device's text size,
     // up to a cap (A-18).
     <MaxFontScale max={TABLE_MAX_FONT_SCALE}>
-      <PlayerNamesProvider names={shownNames}>
+      <PlayerNamesProvider names={names}>
         <GestureDetector gesture={clearTap}>
           <View
             testID="table"
@@ -647,12 +642,6 @@ function MiddleRow({ timings, style, children }: MiddleRowProps) {
     </Animated.View>
   );
 }
-
-/**
- * Below this screen height the seat panels leave out their round badge, so
- * three panels, the trick and the hand still fit (A-25a): an iPhone SE is 667.
- */
-const COMPACT_TABLE_HEIGHT = 760;
 
 const styles = StyleSheet.create({
   // Physical sides: never mirrored, whatever the language (see above).

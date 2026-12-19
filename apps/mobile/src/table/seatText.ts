@@ -1,4 +1,4 @@
-import type { PerPlayer, Player } from "@frisch-whist/engine";
+import type { Player } from "@frisch-whist/engine";
 
 import {
   type SeatInfo,
@@ -53,38 +53,26 @@ export function tableName(
 /** The opponents' sides in the order unnamed ones are numbered: play order, from the viewer. */
 const NUMBERED_SIDES = ["right", "top", "left"] as const;
 
-/** The names the table shows, and what each seat's round badge says. */
-export interface TableNames {
-  readonly names: PlayerNames;
-  readonly badges: PerPlayer<string>;
-}
-
 /**
  * Names for the table (A-25a). An opponent with no name is "Player 1",
  * "Player 2"… numbered among the unnamed ones only, in play order from the
- * viewer, and their badge shows the number; a named one's badge shows the
- * first letter of the name. The viewer is "You" and has no badge.
+ * viewer. The viewer stays unnamed: the table calls them "You".
  */
-export function tableNames(t: Translate, given: PlayerNames, viewer: Player): TableNames {
+export function tableNames(t: Translate, given: PlayerNames, viewer: Player): PlayerNames {
   const names: [string, string, string, string] = [...given];
-  const badges: [string, string, string, string] = ["", "", "", ""];
   let unnamed = 0;
   for (const side of NUMBERED_SIDES) {
     const player = playerAt(side, viewer);
-    const [first] = Array.from(given[player].trim());
-    if (first === undefined) {
+    if (given[player].trim() === "") {
       unnamed += 1;
       names[player] = t("game.seats.numbered", { number: unnamed });
-      badges[player] = String(unnamed);
-    } else {
-      badges[player] = first.toLocaleUpperCase();
     }
   }
-  return { names, badges };
+  return names;
 }
 
-/** How a seat pill is drawn: gold for a contract or bid, a tag for the dealer, else plain. */
-export type PillTone = "gold" | "tag" | "plain";
+/** How a seat pill is drawn: gold for the contract or a bid, else plain. */
+export type PillTone = "gold" | "plain";
 
 export interface SeatPill {
   readonly text: string;
@@ -94,18 +82,17 @@ export interface SeatPill {
 /**
  * The pills in a seat's badge area (A-25a): dealer, then the contract once
  * the auction is won, or the player's call or frisch choice. At most two.
- * Bids are short ("9♣"), to fit the narrow panel.
+ * The contract pill only says who holds it: its tricks are on the tricks
+ * line, its trump in the middle of the table. A bid is short ("9♣"), to fit
+ * the narrow panel.
  */
 export function seatPills(t: Translate, seat: SeatInfo): readonly SeatPill[] {
   const pills: SeatPill[] = [];
   if (seat.isDealer) {
-    pills.push({ text: t("gameScreen.dealer"), tone: "tag" });
+    pills.push({ text: t("gameScreen.dealer"), tone: "plain" });
   }
-  if (seat.contract !== null) {
-    pills.push({
-      text: t("gameScreen.contractBid", { bid: shortBidText(t, seat.contract) }),
-      tone: "gold",
-    });
+  if (seat.isContractor) {
+    pills.push({ text: t("gameScreen.contractor"), tone: "gold" });
   } else if (seat.status.kind === "call") {
     const { call } = seat.status;
     pills.push(

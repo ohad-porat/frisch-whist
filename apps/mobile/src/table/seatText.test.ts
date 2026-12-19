@@ -27,7 +27,6 @@ const RIGHT: SeatInfo = {
   isViewer: false,
   isDealer: true,
   isContractor: false,
-  contract: null,
   isActive: true,
   isThinking: true,
   isYourTurn: false,
@@ -105,30 +104,15 @@ describe("tableName", () => {
 });
 
 describe("tableNames (A-25a)", () => {
-  it("numbers unnamed opponents in play order from the viewer, and badges them with the number", () => {
+  it("numbers unnamed opponents in play order from the viewer", () => {
     // Viewer 0: right is 1, across 2, left 3.
-    expect(tableNames(en, ["", "", "Sarge", ""], 0)).toEqual({
-      names: ["", "Player 1", "Sarge", "Player 2"],
-      badges: ["", "1", "S", "2"],
-    });
-    expect(tableNames(he, ["", "", "", ""], 0).names).toEqual(["", "שחקן 1", "שחקן 2", "שחקן 3"]);
+    expect(tableNames(en, ["", "", "Sarge", ""], 0)).toEqual(["", "Player 1", "Sarge", "Player 2"]);
+    expect(tableNames(he, ["", "", "", ""], 0)).toEqual(["", "שחקן 1", "שחקן 2", "שחקן 3"]);
   });
 
-  it("counts from the viewer's right whatever their seat", () => {
+  it("counts from the viewer's right whatever their seat, and takes blanks as no name", () => {
     // Viewer 2: right is 3, across 0, left 1.
-    expect(tableNames(en, ["", "Dana", "", "x"], 2)).toEqual({
-      names: ["Player 1", "Dana", "", "x"],
-      badges: ["1", "D", "", "X"],
-    });
-  });
-
-  it("takes the first letter of a name, Hebrew included, and ignores spaces", () => {
-    expect(tableNames(he, ["", "  אפס בטוח", "מלכת האנדר", "השוקו"], 0).badges).toEqual([
-      "",
-      "א",
-      "מ",
-      "ה",
-    ]);
+    expect(tableNames(en, ["", "Dana", "", "  "], 2)).toEqual(["Player 2", "Dana", "", "Player 1"]);
   });
 });
 
@@ -136,14 +120,14 @@ describe("seatPills (A-25a)", () => {
   const none = { ...RIGHT, isDealer: false, status: { kind: "none" } } as const;
 
   it("shows the dealer and the contract", () => {
-    const contractor = {
-      ...RIGHT,
-      isContractor: true,
-      contract: { tricks: 9, strain: 0 },
-    } as const;
-    expect(seatPills(en, contractor)).toEqual([
-      { text: "Dealer", tone: "tag" },
-      { text: `Contract 9${SUIT_SYMBOLS[Suit.Clubs]}`, tone: "gold" },
+    // The contract's tricks and trump are elsewhere on the table: the pill says who holds it.
+    expect(seatPills(en, { ...RIGHT, isContractor: true })).toEqual([
+      { text: "Dealer", tone: "plain" },
+      { text: "Contract", tone: "gold" },
+    ]);
+    expect(seatPills(he, { ...RIGHT, isContractor: true })).toEqual([
+      { text: "מחלק", tone: "plain" },
+      { text: "חוזה", tone: "gold" },
     ]);
   });
 

@@ -320,18 +320,15 @@ describe("TableView with player names (A-21)", () => {
 });
 
 describe("TableView seat panels (A-25a)", () => {
-  it("shows each seat's badge, the dealer and the contract in play", async () => {
+  it("names unnamed seats by number, and shows the dealer and the contract in play", async () => {
     const table = tableSnapshot(playUntil(awaits("play")));
     await renderTable(table);
     const { view } = table.game;
     if (view.phase !== "play") {
       throw new Error("not in play");
     }
-    // Unnamed opponents: their badges are their numbers.
-    for (const badge of ["1", "2", "3"]) {
-      expect(screen.getByText(badge)).toBeTruthy();
-    }
+    expect(screen.getByText("Player 1")).toBeTruthy();
     expect(screen.getAllByText("Dealer")).toHaveLength(1);
-    expect(screen.getAllByText(/^Contract \d/)).toHaveLength(1);
+    expect(screen.getAllByText("Contract")).toHaveLength(1);
   });
 });

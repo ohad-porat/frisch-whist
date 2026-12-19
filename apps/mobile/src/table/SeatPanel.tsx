@@ -14,7 +14,7 @@ import type { CardBack as CardBackColor } from "../settings";
 import { useTheme } from "../theme";
 
 import { scoreText } from "./bidText";
-import { usePlayerNames, useSeatBadges } from "./PlayerNames";
+import { usePlayerNames } from "./PlayerNames";
 import {
   type PillTone,
   activeText,
@@ -27,8 +27,6 @@ import { useCountUp } from "./useCountUp";
 import { TableText } from "./TableText";
 
 const ACTIVE_BORDER_WIDTH = 2;
-/** The round badge with the player's initial or number. */
-const BADGE_SIZE = 32;
 /** The badge area keeps this height, so a pill coming or going never moves the lines below. */
 const PILL_AREA_HEIGHT = 48;
 
@@ -44,13 +42,11 @@ interface SeatPanelProps {
   readonly fadeMs?: number;
   /** How long a new score takes to count to its total (A-20); 0 shows it at once. */
   readonly countMs?: number;
-  /** Leaves out the round badge, on a screen too short for it (A-25a). */
-  readonly compact?: boolean;
 }
 
 /**
  * One player's place at the table (A-10, restyled in A-25a). An opponent's
- * panel has a fixed layout, from the top: a round badge, the name, an area
+ * panel has a fixed layout, from the top: the name, an area
  * of fixed height for pills (dealer, contract or call), the tricks line,
  * the score and the cards left. The viewer's panel lays the same parts out
  * in a row. A brass border turns gold for the player the game waits for,
@@ -65,11 +61,9 @@ export const SeatPanel = memo(function SeatPanel({
   horizontal = false,
   fadeMs = 0,
   countMs = 0,
-  compact = false,
 }: SeatPanelProps) {
   const { t, direction } = useI18n();
   const names = usePlayerNames();
-  const badges = useSeatBadges();
   const { colors, radius, spacing } = useTheme();
   const pills = seatPills(t, seat);
   const tricks = seatTricksText(t, seat.status);
@@ -106,15 +100,6 @@ export const SeatPanel = memo(function SeatPanel({
         radius={radius.panel}
         fadeMs={fadeMs}
       />
-      {!horizontal && !compact && (
-        <View
-          style={[styles.initial, { borderRadius: radius.pill, backgroundColor: colors.avatar }]}
-        >
-          <TableText variant="label" style={{ color: colors.onAvatar }}>
-            {badges[seat.player]}
-          </TableText>
-        </View>
-      )}
       <TableText variant="label" numberOfLines={1} ellipsizeMode="tail">
         {tableName(t, seat.side, seat.player, names)}
       </TableText>
@@ -152,7 +137,10 @@ export const SeatPanel = memo(function SeatPanel({
   );
 });
 
-/** A pill in a seat's badge area: gold for a contract or bid, a small tag for the dealer. */
+/**
+ * A pill in a seat's badge area. Every pill has the same size and type;
+ * only the colour differs: gold for the contract or a bid.
+ */
 function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }) {
   const { colors, radius, spacing } = useTheme();
   const gold = tone === "gold";
@@ -166,9 +154,9 @@ function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }
       }}
     >
       <TableText
-        variant={tone === "tag" ? "tag" : "label"}
+        variant="label"
         numberOfLines={1}
-        style={gold ? { color: colors.onTableHighlight } : undefined}
+        style={[styles.pillText, gold && { color: colors.onTableHighlight }]}
       >
         {text}
       </TableText>
@@ -260,13 +248,9 @@ const styles = StyleSheet.create({
   },
   outline: { borderWidth: ACTIVE_BORDER_WIDTH },
   horizontal: { flexWrap: "wrap", justifyContent: "center" },
-  initial: {
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   pills: { alignItems: "center", justifyContent: "center" },
+  // Smaller than a label, so "Cards chosen" fits the narrow panel.
+  pillText: { fontSize: 13 },
   pillsInRow: { flexDirection: "row" },
   backRow: { flexDirection: "row", alignItems: "center" },
 });

@@ -107,7 +107,6 @@ export const en = {
     },
     dealer: "Dealer",
     contractor: "Contract",
-    contractBid: "Contract {bid}",
     callBid: "Bid {bid}",
     passed: "Passed",
     yourTurn: "Your turn",

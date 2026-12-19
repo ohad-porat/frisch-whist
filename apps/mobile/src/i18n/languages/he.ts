@@ -94,7 +94,6 @@ export const he = {
     },
     dealer: "מחלק",
     contractor: "חוזה",
-    contractBid: "חוזה {bid}",
     callBid: "הצעה {bid}",
     passed: "פאס",
     yourTurn: "תורך",
