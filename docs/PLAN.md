@@ -10,6 +10,16 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 - Phases 1–7 are planned in detail. Phase 8 is an outline, to be broken into tickets when we get there.
 - New dependencies (here or implied by a ticket) are proposals; each still needs approval before it is added.
 
+## App version
+
+The app's version is `expo.version` in `apps/mobile/app.json` (shown on About and, later, in the stores), kept equal to `version` in `apps/mobile/package.json` by a test. Until the first store release it stays below 1.0.0:
+
+- The minor number goes up at each milestone a player can see: **0.5.0** once the mobile app (Phase 5) was complete, **0.6.0** at the end of the design refresh (A-27), **0.9.x** for the beta builds (R-07).
+- The patch number goes up for a fix to a build someone already has.
+- **1.0.0** is the first store release (R-10); after it, the usual semantic versioning.
+
+Store build numbers (`versionCode`, `buildNumber`) are separate and set up in R-02.
+
 ---
 
 ## Phase 1 — Repo setup

@@ -1,6 +1,6 @@
 {
   "name": "@frisch-whist/mobile",
-  "version": "0.0.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Israeli Whist mobile app (Expo): UI only, all game logic comes from the engine",
   "main": "src/index.ts",
