@@ -229,7 +229,7 @@ export const en = {
     },
   },
   rules: {
-    intro: "The standard rules, as played in the IDF. House rules can change some details.",
+    intro: "The standard rules. House rules can change some details.",
     overview: {
       title: "The game",
       body: "Four players, each playing for themselves, with a standard 52-card deck. Everyone gets 13 cards. Turns and the deal pass to the right. In every round each player commits to an exact number of tricks, and only an exact hit scores well.",
@@ -265,7 +265,7 @@ export const en = {
   },
   about: {
     description:
-      "Israeli Whist as played in the IDF: a trump auction, frisch and exact contracts. Play against computer players.",
+      "Israeli Whist: a trump auction, frisch and exact contracts. Play against computer players.",
     cardCredit: "Card faces by Dmitry Fomin, released into the public domain (CC0).",
     version: "Version {version}",
     cardGallery: "Card gallery (developers)",
