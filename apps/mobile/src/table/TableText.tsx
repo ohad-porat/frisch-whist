@@ -8,6 +8,8 @@ interface TableTextProps extends TextProps {
   readonly variant?: TextVariant;
   /** Draws the text in the table's highlight colour. */
   readonly highlight?: boolean;
+  /** Secondary text, such as a seat's tricks line. */
+  readonly muted?: boolean;
 }
 
 /**
@@ -17,6 +19,7 @@ interface TableTextProps extends TextProps {
 export function TableText({
   variant = "caption",
   highlight = false,
+  muted = false,
   style,
   ...props
 }: TableTextProps) {
@@ -29,7 +32,10 @@ export function TableText({
       {...props}
       style={[
         typography[variant],
-        { textAlign: "center", color: highlight ? colors.tableHighlight : colors.onTable },
+        {
+          textAlign: "center",
+          color: highlight ? colors.tableHighlight : muted ? colors.onTableMuted : colors.onTable,
+        },
         style,
         font(typography[variant].fontWeight, props.children),
       ]}

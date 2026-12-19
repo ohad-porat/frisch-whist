@@ -15,11 +15,20 @@ import { useTheme } from "../theme";
 
 import { scoreText } from "./bidText";
 import { usePlayerNames } from "./PlayerNames";
-import { activeText, seatLabel, seatStatusText, tableName } from "./seatText";
+import {
+  type PillTone,
+  activeText,
+  seatLabel,
+  seatPills,
+  seatTricksText,
+  tableName,
+} from "./seatText";
 import { useCountUp } from "./useCountUp";
 import { TableText } from "./TableText";
 
 const ACTIVE_BORDER_WIDTH = 2;
+/** The badge area keeps this height, so a pill coming or going never moves the lines below. */
+const PILL_AREA_HEIGHT = 48;
 
 interface SeatPanelProps {
   readonly seat: SeatInfo;
@@ -36,10 +45,13 @@ interface SeatPanelProps {
 }
 
 /**
- * One player's place at the table (A-10): name and badges, the status of
- * the current phase, the score and, for opponents, how many cards they
- * hold. The player the game waits for is outlined. A new call or status
- * fades in, and the outline fades from one player to the next (A-20).
+ * One player's place at the table (A-10, restyled in A-25a). An opponent's
+ * panel has a fixed layout, from the top: the name, an area
+ * of fixed height for pills (dealer, contract or call), the tricks line,
+ * the score and the cards left. The viewer's panel lays the same parts out
+ * in a row. A brass border turns gold for the player the game waits for,
+ * fading from one player to the next (A-20); a bot's "Thinking…" is left to
+ * the screen reader, since the border already shows it.
  */
 export const SeatPanel = memo(function SeatPanel({
   seat,
@@ -53,12 +65,10 @@ export const SeatPanel = memo(function SeatPanel({
   const { t, direction } = useI18n();
   const names = usePlayerNames();
   const { colors, radius, spacing } = useTheme();
-  const status = seatStatusText(t, seat.status);
-  const active = activeText(t, seat);
-  const badges = [
-    seat.isDealer ? t("gameScreen.dealer") : null,
-    seat.isContractor ? t("gameScreen.contractor") : null,
-  ].filter((badge) => badge !== null);
+  const pills = seatPills(t, seat);
+  const tricks = seatTricksText(t, seat.status);
+  // Only the viewer's own turn is written out; other players' turns show as the gold border.
+  const active = seat.isYourTurn ? activeText(t, seat) : null;
   return (
     <View
       testID={`seat-${seat.side}`}
@@ -78,6 +88,7 @@ export const SeatPanel = memo(function SeatPanel({
           padding: spacing.sm,
           gap: horizontal ? spacing.md : spacing.xs / 2,
           borderRadius: radius.panel,
+          borderColor: colors.brass,
           // Dims the felt behind the seat so its text stands out.
           backgroundColor: colors.seatBackdrop,
         },
@@ -89,33 +100,24 @@ export const SeatPanel = memo(function SeatPanel({
         radius={radius.panel}
         fadeMs={fadeMs}
       />
-      <TableText variant="label" numberOfLines={1}>
+      <TableText variant="label" numberOfLines={1} ellipsizeMode="tail">
         {tableName(t, seat.side, seat.player, names)}
       </TableText>
-      {badges.length > 0 && (
-        <View style={[styles.badges, { gap: spacing.xs }]}>
-          {badges.map((badge) => (
-            <View
-              key={badge}
-              style={[
-                styles.badge,
-                {
-                  borderRadius: radius.button,
-                  borderColor: colors.onTable,
-                  paddingHorizontal: spacing.xs,
-                },
-              ]}
-            >
-              <TableText>{badge}</TableText>
-            </View>
-          ))}
-        </View>
-      )}
-      {status !== null && (
-        <FadeInText key={status} fadeMs={fadeMs}>
-          <TableText variant="body">{status}</TableText>
-        </FadeInText>
-      )}
+      <View
+        style={[
+          styles.pills,
+          { gap: spacing.xs },
+          horizontal ? styles.pillsInRow : { height: PILL_AREA_HEIGHT },
+        ]}
+      >
+        {pills.map((pill) => (
+          <FadeInText key={pill.text} fadeMs={fadeMs}>
+            <Pill text={pill.text} tone={pill.tone} />
+          </FadeInText>
+        ))}
+      </View>
+      {/* Kept when empty, so the score and cards stay where they are. */}
+      <TableText muted>{tricks ?? " "}</TableText>
       {active !== null && (
         <FadeInText key={active} fadeMs={fadeMs}>
           <TableText highlight>{active}</TableText>
@@ -134,6 +136,33 @@ export const SeatPanel = memo(function SeatPanel({
     </View>
   );
 });
+
+/**
+ * A pill in a seat's badge area. Every pill has the same size and type;
+ * only the colour differs: gold for the contract or a bid.
+ */
+function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }) {
+  const { colors, radius, spacing } = useTheme();
+  const gold = tone === "gold";
+  return (
+    <View
+      style={{
+        borderRadius: radius.pill,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs / 2,
+        backgroundColor: gold ? colors.tableHighlight : colors.tableChip,
+      }}
+    >
+      <TableText
+        variant="label"
+        numberOfLines={1}
+        style={[styles.pillText, gold && { color: colors.onTableHighlight }]}
+      >
+        {text}
+      </TableText>
+    </View>
+  );
+}
 
 /** Stands in for the score, to split the translated line around it. */
 const SCORE_SLOT = "\u0000";
@@ -214,13 +243,14 @@ const styles = StyleSheet.create({
   scoreLine: { justifyContent: "center", alignItems: "baseline" },
   panel: {
     alignItems: "center",
-    // Keeps the outline's room, so the panel does not grow when outlined.
+    // Brass; the gold outline of the player on turn covers it.
     borderWidth: ACTIVE_BORDER_WIDTH,
-    borderColor: "transparent",
   },
   outline: { borderWidth: ACTIVE_BORDER_WIDTH },
   horizontal: { flexWrap: "wrap", justifyContent: "center" },
-  badges: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
-  badge: { borderWidth: StyleSheet.hairlineWidth },
+  pills: { alignItems: "center", justifyContent: "center" },
+  // Smaller than a label, so "Cards chosen" fits the narrow panel.
+  pillText: { fontSize: 13 },
+  pillsInRow: { flexDirection: "row" },
   backRow: { flexDirection: "row", alignItems: "center" },
 });

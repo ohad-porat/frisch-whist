@@ -58,13 +58,14 @@ import { GameOverPanel } from "./GameOverPanel";
 import { RoundSummaryPanel } from "./RoundSummaryPanel";
 import { Scoreboard } from "./Scoreboard";
 import { SUIT_SYMBOLS, cardListText, shortBidText } from "./bidText";
+import { Felt } from "./Felt";
 import { FrischPanel } from "./FrischPanel";
 import { HandRow, useHandGestures } from "./HandRow";
 import { useAnnouncements } from "./useAnnouncements";
 import { NO_NAMES, type PlayerNames } from "../names/names";
 import { PlayerNamesProvider } from "./PlayerNames";
 import { SeatPanel } from "./SeatPanel";
-import { tableName } from "./seatText";
+import { tableName, tableNames } from "./seatText";
 import { TableText } from "./TableText";
 import { type FrischPass, FrischPassArea, TRICK_AREA_WIDTH, TrickArea } from "./TrickArea";
 import { TABLE_EASING } from "./motion";
@@ -270,7 +271,7 @@ export function TableView({
   onNewGame,
   onHome,
   autoContinue = false,
-  names = NO_NAMES,
+  names: givenNames = NO_NAMES,
   scoreboardOpen,
   onScoreboardOpenChange,
 }: TableViewProps) {
@@ -287,6 +288,8 @@ export function TableView({
   );
   const { game, auctionLog, auctionHistory, animation, trick, deal, rounds, roundEnd } = table;
   const { view } = game;
+  // Unnamed opponents are numbered (A-25a); every text below uses these names.
+  const names = useMemo(() => tableNames(t, givenNames, view.player), [t, givenNames, view.player]);
   const lastRound = rounds.rounds.at(-1);
   // The round is over once its end is among the events (A-20): its last card
   // and trick are still shown, but the view has moved on to the next deal.
@@ -466,10 +469,9 @@ export function TableView({
             testID="table"
             style={[styles.table, { backgroundColor: colors.table, padding, gap: spacing.sm }]}
           >
+            <Felt />
             <View style={styles.centred}>
-              {top !== undefined && (
-                <SeatPanel seat={top} width={sizes.sidePanelWidth * 1.4} {...back} />
-              )}
+              {top !== undefined && <SeatPanel seat={top} width={sizes.sidePanelWidth} {...back} />}
             </View>
             {view.phase === "gameOver" ? (
               <MiddleRow key="gameOver" timings={timings}>

@@ -1,9 +1,17 @@
 import type { Player } from "@frisch-whist/engine";
 
-import type { SeatInfo, SeatStatus, TableSide, TrickCard } from "../game/table";
+import {
+  type SeatInfo,
+  type SeatStatus,
+  type TableSide,
+  type TrickCard,
+  playerAt,
+} from "../game/table";
 import { bidName, cardName } from "../i18n/engineText";
 import type { Translate } from "../i18n/translate";
 import type { PlayerNames } from "../names/names";
+
+import { shortBidText } from "./bidText";
 
 /**
  * The words of the table's seats and trick (A-10, A-18, A-21): players'
@@ -40,6 +48,74 @@ export function tableName(
 ): string {
   const name = side === "bottom" ? "" : names[player];
   return name === "" ? t(SEAT_NAME_KEYS[side]) : name;
+}
+
+/** The opponents' sides in the order unnamed ones are numbered: play order, from the viewer. */
+const NUMBERED_SIDES = ["right", "top", "left"] as const;
+
+/**
+ * Names for the table (A-25a). An opponent with no name is "Player 1",
+ * "Player 2"… numbered among the unnamed ones only, in play order from the
+ * viewer. The viewer stays unnamed: the table calls them "You".
+ */
+export function tableNames(t: Translate, given: PlayerNames, viewer: Player): PlayerNames {
+  const names: [string, string, string, string] = [...given];
+  let unnamed = 0;
+  for (const side of NUMBERED_SIDES) {
+    const player = playerAt(side, viewer);
+    if (given[player].trim() === "") {
+      unnamed += 1;
+      names[player] = t("game.seats.numbered", { number: unnamed });
+    }
+  }
+  return names;
+}
+
+/** How a seat pill is drawn: gold for the contract or a bid, else plain. */
+export type PillTone = "gold" | "plain";
+
+export interface SeatPill {
+  readonly text: string;
+  readonly tone: PillTone;
+}
+
+/**
+ * The pills in a seat's badge area (A-25a): dealer, then the contract once
+ * the auction is won, or the player's call or frisch choice. At most two.
+ * The contract pill only says who holds it: its tricks are on the tricks
+ * line, its trump in the middle of the table. A bid is short ("9♣"), to fit
+ * the narrow panel.
+ */
+export function seatPills(t: Translate, seat: SeatInfo): readonly SeatPill[] {
+  const pills: SeatPill[] = [];
+  if (seat.isDealer) {
+    pills.push({ text: t("gameScreen.dealer"), tone: "plain" });
+  }
+  if (seat.isContractor) {
+    pills.push({ text: t("gameScreen.contractor"), tone: "gold" });
+  } else if (seat.status.kind === "call") {
+    const { call } = seat.status;
+    pills.push(
+      call.kind === "pass"
+        ? { text: t("gameScreen.passed"), tone: "plain" }
+        : { text: t("gameScreen.callBid", { bid: shortBidText(t, call.bid) }), tone: "gold" },
+    );
+  } else if (seat.status.kind === "chosen") {
+    pills.push({ text: t("gameScreen.chosen"), tone: "plain" });
+  }
+  return pills;
+}
+
+/** The seat's tricks line: tricks taken out of declared, or the declaration so far. */
+export function seatTricksText(t: Translate, status: SeatStatus): string | null {
+  switch (status.kind) {
+    case "declared":
+      return t("gameScreen.declared", { count: status.tricks });
+    case "tricks":
+      return t("gameScreen.tricks", { won: status.won, declared: status.declared });
+    default:
+      return null;
+  }
 }
 
 export function seatStatusText(t: Translate, status: SeatStatus): string | null {
