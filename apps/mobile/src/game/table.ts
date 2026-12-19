@@ -140,6 +140,8 @@ export interface SeatInfo {
   readonly isDealer: boolean;
   /** Won the auction this round. */
   readonly isContractor: boolean;
+  /** The bid the contractor must make; null for every other seat. */
+  readonly contract: Bid | null;
   /** The game is waiting for this player. */
   readonly isActive: boolean;
   /** A bot computing its move. */
@@ -214,6 +216,7 @@ export function tableSeats(input: TableInput): readonly SeatInfo[] {
       isViewer: player === view.player,
       isDealer: !paused && player === view.dealer,
       isContractor: !paused && contract?.player === player,
+      contract: !paused && contract?.player === player ? contract.bid : null,
       isActive: !paused && activePlayers.includes(player),
       isThinking: !paused && thinkingPlayer === player,
       isYourTurn: !paused && viewerCanAct && player === view.player,

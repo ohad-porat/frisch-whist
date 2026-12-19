@@ -308,9 +308,30 @@ describe("TableView with player names (A-21)", () => {
     );
   });
 
-  it("shows each seat's place when the game has no names", async () => {
+  it("numbers the players when the game has no names (A-25a)", async () => {
     await renderTable(auction());
-    expect(screen.getByText("Across")).toBeTruthy();
+    // In play order from the viewer: right, across, left. While the viewer
+    // bids, the side seats give way to the picker; its history names them.
+    expect(screen.getByText("Player 2")).toBeTruthy();
+    expect(screen.getByLabelText(/^Player 2, Player across/)).toBeTruthy();
+    expect(screen.getByText(/^Player 2 .* · Player 3 /)).toBeTruthy();
     expect(screen.queryByText("The Cook")).toBeNull();
+  });
+});
+
+describe("TableView seat panels (A-25a)", () => {
+  it("shows each seat's badge, the dealer and the contract in play", async () => {
+    const table = tableSnapshot(playUntil(awaits("play")));
+    await renderTable(table);
+    const { view } = table.game;
+    if (view.phase !== "play") {
+      throw new Error("not in play");
+    }
+    // Unnamed opponents: their badges are their numbers.
+    for (const badge of ["1", "2", "3"]) {
+      expect(screen.getByText(badge)).toBeTruthy();
+    }
+    expect(screen.getAllByText("Dealer")).toHaveLength(1);
+    expect(screen.getAllByText(/^Contract \d/)).toHaveLength(1);
   });
 });
