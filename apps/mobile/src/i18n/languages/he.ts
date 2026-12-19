@@ -19,6 +19,18 @@ export const he = {
   home: {
     subtitle: "מכרז על החותך, הכרזה מדויקת, ולקיחות בדיוק לפי ההכרזה",
     continue: "המשך משחק",
+    summary: {
+      line: "{round} · {place} · {score}",
+      round: "סיבוב {round}",
+      score: "{score} נק׳",
+      place: { first: "מקום 1", second: "מקום 2", third: "מקום 3", fourth: "מקום 4" },
+      tiedFor: {
+        first: "תיקו במקום 1",
+        second: "תיקו במקום 2",
+        third: "תיקו במקום 3",
+        fourth: "תיקו במקום 4",
+      },
+    },
   },
   newGame: {
     length: {

@@ -6,7 +6,12 @@ import type { GameSetup } from "../settings";
 import { parseGameSetup } from "../settings/settings";
 
 import { createGameSession } from "./gameSession";
-import { SAVED_GAME_KEY, type SavedGame, type SavedGameStorage } from "./savedGame";
+import {
+  type ResumableGame,
+  SAVED_GAME_KEY,
+  type SavedGame,
+  type SavedGameStorage,
+} from "./savedGame";
 import { createSavedGameStore, keepSaved } from "./savedGameStore";
 
 /** A setup as it reads back: config defaults filled in. */
@@ -60,6 +65,10 @@ function memoryStorage() {
 }
 
 const game = (seed: number): SavedGame => ({ setup: SETUP, seed, actions: [] });
+const resumable = (seed: number): ResumableGame => ({
+  game: game(seed),
+  summary: { progress: { kind: "rounds", round: 1, rounds: 1 }, place: 1, tied: true, score: 0 },
+});
 
 describe("saved game store", () => {
   it("loads the stored game, or nothing", async () => {
@@ -70,10 +79,10 @@ describe("saved game store", () => {
     expect(store.get()).toBeNull();
 
     const other = createSavedGameStore(memory.storage);
-    store.save(game(3));
+    store.save(resumable(3));
     await store.flush();
     await other.load();
-    expect(other.get()).toEqual(game(3));
+    expect(other.get()).toEqual(resumable(3));
   });
 
   it("removes a stored game that cannot resume", async () => {
@@ -94,12 +103,12 @@ describe("saved game store", () => {
       changes += 1;
     });
     memory.hold();
-    store.save(game(1));
-    store.save(game(2));
-    store.save(game(3));
+    store.save(resumable(1));
+    store.save(resumable(2));
+    store.save(resumable(3));
     store.clear();
-    store.save(game(4));
-    expect(store.get()).toEqual(game(4));
+    store.save(resumable(4));
+    expect(store.get()).toEqual(resumable(4));
     expect(changes).toBe(5);
     memory.release();
     await store.flush();
@@ -128,10 +137,11 @@ describe("saved game store", () => {
     const counts: number[] = [];
     store.subscribe(() => {
       const saved = store.get();
-      counts.push(saved == null ? -1 : saved.actions.length);
+      counts.push(saved == null ? -1 : saved.game.actions.length);
     });
     const stop = keepSaved(session, SETUP, store);
-    expect(store.get()).toEqual({ setup: SETUP, seed: 4, actions: [] });
+    expect(store.get()?.game).toEqual({ setup: SETUP, seed: 4, actions: [] });
+    expect(store.get()?.summary).toMatchObject({ place: 1, tied: true, score: 0 });
 
     await new Promise<void>((resolve) => {
       const step = () => {
