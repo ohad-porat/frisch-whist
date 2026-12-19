@@ -38,6 +38,11 @@ interface SeatPanelProps {
   readonly backWidth: number;
   /** The viewer's bar above the hand (A-25b): the same parts, in two lines beside a turn pill. */
   readonly horizontal?: boolean;
+  /**
+   * In the auction's row of opponents (A-26): the name, the pills and the
+   * score, without the tricks line or the cards (13 each in the auction).
+   */
+  readonly inRow?: boolean;
   /** For the viewer's bar: what their turn in play asks of them. */
   readonly turn?: TurnHint | null;
   /** How long calls and the turn outline take to fade in (A-20); 0 shows them at once. */
@@ -62,6 +67,7 @@ export const SeatPanel = memo(function SeatPanel({
   backWidth,
   horizontal = false,
   turn = null,
+  inRow = false,
   fadeMs = 0,
   countMs = 0,
 }: SeatPanelProps) {
@@ -99,7 +105,7 @@ export const SeatPanel = memo(function SeatPanel({
           fadeMs={fadeMs}
         />
         <View style={[styles.barText, { gap: spacing.xs / 2 }]}>
-          <View style={[styles.barLine, { flexDirection: row, gap: spacing.xs }]}>
+          <View style={[styles.barLine, { flexDirection: row, gap: spacing.sm }]}>
             <TableText variant="button">{tableName(t, seat.side, seat.player, names)}</TableText>
             {pills.map((pill) => (
               <FadeInText key={pill.text} fadeMs={fadeMs}>
@@ -157,9 +163,9 @@ export const SeatPanel = memo(function SeatPanel({
         ))}
       </View>
       {/* Kept when empty, so the score and cards stay where they are. */}
-      <TableText muted>{tricks ?? " "}</TableText>
+      {!inRow && <TableText muted>{tricks ?? " "}</TableText>}
       <ScoreLine score={seat.score} countMs={countMs} />
-      {!seat.isViewer && (
+      {!seat.isViewer && !inRow && (
         <View
           style={[styles.backRow, { gap: spacing.xs }]}
           accessibilityLabel={t("gameScreen.cardsLeft", { count: seat.cardsLeft })}
@@ -174,7 +180,8 @@ export const SeatPanel = memo(function SeatPanel({
 
 /**
  * A pill in a seat's badge area. Every pill has the same size and type;
- * only the colour differs: gold for the contract or a bid.
+ * only the colour differs: gold for the contract or a bid, muted text for
+ * a player yet to call in the auction.
  */
 function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }) {
   const { colors, radius, spacing } = useTheme();
@@ -191,7 +198,11 @@ function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }
       <TableText
         variant="label"
         numberOfLines={1}
-        style={[styles.pillText, gold && { color: colors.onTableHighlight }]}
+        style={[
+          styles.pillText,
+          gold && { color: colors.onTableHighlight },
+          tone === "muted" && { color: colors.onTableMuted },
+        ]}
       >
         {text}
       </TableText>

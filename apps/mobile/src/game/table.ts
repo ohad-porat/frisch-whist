@@ -128,6 +128,8 @@ export function updateAuctionHistory(
 /** The line under a seat's name, by phase. */
 export type SeatStatus =
   | { readonly kind: "none" }
+  /** In the auction or the declaration, before the player's turn (A-26). */
+  | { readonly kind: "waiting" }
   | { readonly kind: "call"; readonly call: AuctionCall }
   | { readonly kind: "choosing" }
   | { readonly kind: "chosen" }
@@ -229,13 +231,13 @@ function seatStatus({ view, auctionLog }: TableInput, player: Player): SeatStatu
   switch (view.phase) {
     case "auction": {
       const call = auctionLog[player];
-      return call === null ? { kind: "none" } : { kind: "call", call };
+      return call === null ? { kind: "waiting" } : { kind: "call", call };
     }
     case "frisch":
       return { kind: view.chosen[player] ? "chosen" : "choosing" };
     case "declaration": {
       const tricks = view.declarations[player];
-      return tricks === null ? { kind: "none" } : { kind: "declared", tricks };
+      return tricks === null ? { kind: "waiting" } : { kind: "declared", tricks };
     }
     case "play":
       return {

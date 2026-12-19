@@ -96,6 +96,7 @@ export const he = {
     contractor: "חוזה",
     callBid: "הצעה {bid}",
     passed: "פאס",
+    notCalled: "ממתין",
     yourTurn: "תורך",
     yourTurnLead: "תורך · פתיחה",
     yourTurnFollow: "תורך · סדרת {suit}",
@@ -111,7 +112,9 @@ export const he = {
       noTrump: "ללא",
       pass: "פאס",
       bid: "הצעה: {bid}",
-      history: "{player} {call}",
+      toBeat: "צריך לעבור: {bid} של {player}",
+      tricks: "לקיחות",
+      trump: "חותך · מהנמוך לגבוה",
     },
     frischPanel: {
       title: "פריש {number}: בחר 3 קלפים להעביר {direction}",
@@ -153,7 +156,7 @@ export const he = {
     },
     declarationPanel: {
       title: "ההכרזה שלך · {trump}",
-      soFar: "{entries} · סה״כ {total}",
+      totalSoFar: "סה״כ עד כה: {total}",
       partial: {
         one: "סה״כ עד כה {total} · עוד שחקן אחד יכריז",
         two: "סה״כ עד כה {total} · עוד שני שחקנים יכריזו",
