@@ -6,7 +6,7 @@ import type { Translations } from "../registry";
 
 export const he = {
   app: {
-    title: "ויסט ישראלי",
+    title: "פריש וויסט",
   },
   screens: {
     home: "בית",

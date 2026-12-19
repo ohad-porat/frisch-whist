@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Israeli Whist",
+    "name": "Frisch Whist",
     "slug": "frisch-whist",
     "version": "0.0.0",
     "orientation": "portrait",
@@ -8,11 +8,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.frischwhist.app"
+      "bundleIdentifier": "com.frischwhist.app",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1F6B47",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -32,7 +35,38 @@
             "android": ["en", "he"]
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4ECDC",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#17120E"
+          }
+        }
       ]
-    ]
+    ],
+    "locales": {
+      "en": {
+        "ios": {
+          "CFBundleDisplayName": "Frisch Whist"
+        },
+        "android": {
+          "app_name": "Frisch Whist"
+        }
+      },
+      "he": {
+        "ios": {
+          "CFBundleDisplayName": "פריש וויסט"
+        },
+        "android": {
+          "app_name": "פריש וויסט"
+        }
+      }
+    }
   }
 }

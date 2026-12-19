@@ -11,7 +11,8 @@
     "web": "expo start --web",
     "export": "expo export --platform all --output-dir build",
     "test": "vitest run && jest",
-    "cards:generate": "node scripts/build-card-faces.mjs && prettier --write src/cards/cardFaces.generated.ts"
+    "cards:generate": "node scripts/build-card-faces.mjs && prettier --write src/cards/cardFaces.generated.ts",
+    "brand:generate": "node scripts/build-brand-assets.mjs"
   },
   "dependencies": {
     "@frisch-whist/engine": "workspace:*",
@@ -20,6 +21,7 @@
     "@react-navigation/native-stack": "^7.21.2",
     "expo": "~58.1.2",
     "expo-localization": "~58.0.5",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -34,6 +36,7 @@
   },
   "devDependencies": {
     "@jest/globals": "~30.5.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/react": "~19.3.0",
     "jest": "~30.5.2",

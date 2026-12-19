@@ -106,6 +106,20 @@ describe("app.json", () => {
     expect([...(locales?.ios ?? [])].sort()).toEqual([...LANGUAGE_CODES].sort());
     expect([...(locales?.android ?? [])].sort()).toEqual([...LANGUAGE_CODES].sort());
   });
+
+  // The name under the icon (R-04) is the translated app title.
+  it.each(LANGUAGE_CODES)("names the app in %s as its translation does", (code) => {
+    const locales: Readonly<Record<string, unknown>> = appJson.expo.locales;
+    const title = LANGUAGES[code].messages.app.title;
+    expect(locales[code]).toEqual({
+      ios: { CFBundleDisplayName: title },
+      android: { app_name: title },
+    });
+  });
+
+  it("names the app in English by default", () => {
+    expect(appJson.expo.name).toBe(LANGUAGES[FALLBACK_LANGUAGE].messages.app.title);
+  });
 });
 
 describe("interpolate", () => {
@@ -116,8 +130,8 @@ describe("interpolate", () => {
 
 describe("createTranslator", () => {
   it("translates plain messages", () => {
-    expect(createTranslator("en")("app.title")).toBe("Israeli Whist");
-    expect(createTranslator("he")("app.title")).toBe("ויסט ישראלי");
+    expect(createTranslator("en")("app.title")).toBe("Frisch Whist");
+    expect(createTranslator("he")("app.title")).toBe("פריש וויסט");
   });
 
   it("picks English plural forms", () => {
