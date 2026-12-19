@@ -118,6 +118,18 @@ describe("tableNames (A-25a)", () => {
 });
 
 describe("seatPills (A-25a)", () => {
+  it("shows a declaration, the contractor's in gold (A-26)", () => {
+    const declared = {
+      ...RIGHT,
+      isDealer: false,
+      status: { kind: "declared", tricks: 3 },
+    } as const;
+    expect(seatPills(en, declared)).toEqual([{ text: "Declared 3", tone: "plain" }]);
+    expect(seatPills(he, { ...declared, isContractor: true })).toEqual([
+      { text: "הכרזה: 3", tone: "gold" },
+    ]);
+  });
+
   it("marks an opponent yet to call in the auction as waiting (A-26)", () => {
     const waiting = { ...RIGHT, isDealer: false, status: { kind: "waiting" } } as const;
     expect(seatPills(en, waiting)).toEqual([{ text: "Waiting", tone: "muted" }]);

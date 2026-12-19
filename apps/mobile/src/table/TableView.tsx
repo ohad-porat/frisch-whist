@@ -47,7 +47,6 @@ import {
 import type { RoundHistory, RoundRecord } from "../game/roundHistory";
 import type { TableSnapshot } from "../game/tableFeed";
 import { tableSizes } from "../game/tableSizes";
-import { declarationsSoFar } from "../game/declarationPicker";
 import { type Translate, useI18n } from "../i18n";
 import { animationDurationFactor, useSettings } from "../settings";
 import { MaxFontScale, TABLE_MAX_FONT_SCALE, useTheme } from "../theme";
@@ -154,23 +153,6 @@ function toBeatText(t: Translate, centre: TableCentre, viewer: Player, names: Pl
   return t("gameScreen.bidPicker.toBeat", {
     bid: shortBidText(t, bid),
     player: tableName(t, sideOf(player, viewer), player, names),
-  });
-}
-
-/** The declarations so far, such as "Right 7 · Across 2 · total 9"; empty before any. */
-function declarationsText(t: Translate, view: PlayerView, names: PlayerNames): string {
-  const entries = declarationsSoFar(view);
-  if (entries.length === 0) {
-    return "";
-  }
-  return t("gameScreen.declarationPanel.soFar", {
-    entries: entries
-      .map(
-        ({ player, tricks }) =>
-          `${tableName(t, sideOf(player, view.player), player, names)} ${String(tricks)}`,
-      )
-      .join(" · "),
-    total: entries.reduce((sum, entry) => sum + entry.tricks, 0),
   });
 }
 
@@ -457,8 +439,9 @@ export function TableView({
     countMs: timings.scoreCountMs,
   };
   const centre = tableCentre(view);
-  // The auction's own layout, until its round is over (A-26).
-  const auction = view.phase === "auction" && !roundOver && roundEnd === null;
+  // The auction's and declaration's own layout, until the round is over (A-26).
+  const bidding =
+    (view.phase === "auction" || view.phase === "declaration") && !roundOver && roundEnd === null;
   const flying = animation?.event.type === "cardPlayed" ? animation.event.card : null;
   const collectTo =
     animation?.event.type === "trickWon" ? sideOf(animation.event.player, view.player) : null;
@@ -474,8 +457,8 @@ export function TableView({
             style={[styles.table, { backgroundColor: colors.table, padding, gap: spacing.sm }]}
           >
             <Felt />
-            {auction ? (
-              // The auction (A-26): the three opponents in a row, in their
+            {bidding ? (
+              // The auction and the declaration (A-26): the three opponents in a row, in their
               // places around the table from left to right, leaving the
               // middle for the bid sheet.
               <View style={[styles.opponentsRow, { gap: spacing.sm }]}>
@@ -523,25 +506,18 @@ export function TableView({
                   }}
                 />
               </MiddleRow>
-            ) : auction ? (
-              // The same row for the whole auction, so the table does not
-              // jump on the human's turn; the sheet below says what to beat.
-              <MiddleRow key="auction" timings={timings} style={styles.auctionMiddle}>
-                {!canBid && (
+            ) : bidding ? (
+              // The same row for the auction and the declaration, so the
+              // table does not jump on the human's turns; the sheet below
+              // says what to beat or the trump.
+              <MiddleRow key="bidding" timings={timings} style={styles.auctionMiddle}>
+                {canBid || canDeclare ? null : centre.kind === "trump" ? (
+                  <TrumpCentre centre={centre} />
+                ) : (
                   <TableText variant="label" testID="table-centre">
                     {centreText(t, centre, view.player, names)}
                   </TableText>
                 )}
-              </MiddleRow>
-            ) : canDeclare ? (
-              <MiddleRow key="declare" timings={timings}>
-                <DeclarationPanel
-                  view={view}
-                  legal={game.legalActions}
-                  trump={centreText(t, tableCentre(view), view.player, names)}
-                  soFar={declarationsText(t, view, names)}
-                  onDeclare={onDeclare}
-                />
               </MiddleRow>
             ) : canFrisch && frisch !== null ? (
               // Like the bid picker; the cards are chosen in the hand below.
@@ -602,7 +578,7 @@ export function TableView({
               </MiddleRow>
             )}
             {canBid ? (
-              // In place of the viewer's bar: the sheet says it is their turn.
+              // The sheets stand in for the viewer's bar: they say it is their turn.
               <BidPicker
                 // A fresh choice on every turn: the legal bids have changed.
                 key={auctionHistory.length}
@@ -611,6 +587,13 @@ export function TableView({
                 received={receivedText}
                 onBid={onBid}
                 onPass={onPass}
+              />
+            ) : canDeclare ? (
+              <DeclarationPanel
+                view={view}
+                legal={game.legalActions}
+                trump={centreText(t, centre, view.player, names)}
+                onDeclare={onDeclare}
               />
             ) : (
               bottom !== undefined && (

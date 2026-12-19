@@ -158,6 +158,24 @@ describe("TableView in the declarations", () => {
     await fireEvent.press(screen.getByTestId("declaration-submit"));
     expect(handlers.onDeclare).toHaveBeenCalledWith(tricks);
   });
+
+  it("keeps the opponents' row and shows the total so far (A-26)", async () => {
+    const table = tableSnapshot(
+      playUntil(
+        (state) =>
+          awaits("declaration")(state) &&
+          state.phase === "declaration" &&
+          state.declarations.some((tricks) => tricks !== null),
+      ),
+    );
+    await renderTable(table);
+    for (const side of ["left", "top", "right"]) {
+      expect(screen.getByTestId(`seat-${side}`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId("seat-bottom")).toBeNull();
+    expect(screen.getAllByText(/^Declared \d+$/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("declaration-so-far").props.children).toMatch(/^Total so far: \d+$/);
+  });
 });
 
 describe("TableView in play", () => {

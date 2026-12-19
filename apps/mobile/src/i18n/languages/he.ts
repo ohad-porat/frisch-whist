@@ -156,7 +156,7 @@ export const he = {
     },
     declarationPanel: {
       title: "ההכרזה שלך · {trump}",
-      soFar: "{entries} · סה״כ {total}",
+      totalSoFar: "סה״כ עד כה: {total}",
       partial: {
         one: "סה״כ עד כה {total} · עוד שחקן אחד יכריז",
         two: "סה״כ עד כה {total} · עוד שני שחקנים יכריזו",

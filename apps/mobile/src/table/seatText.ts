@@ -82,7 +82,9 @@ export interface SeatPill {
 
 /**
  * The pills in a seat's badge area (A-25a): dealer, then the contract once
- * the auction is won, or the player's call or frisch choice. At most two.
+ * the auction is won, or the player's call, frisch choice or declaration
+ * (the contractor's in gold, in place of the contract pill), or Waiting
+ * before their turn in the auction or the declaration (A-26). At most two.
  * The contract pill only says who holds it: its tricks are on the tricks
  * line, its trump in the middle of the table. A bid is short ("9♣"), to fit
  * the narrow panel.
@@ -92,7 +94,13 @@ export function seatPills(t: Translate, seat: SeatInfo): readonly SeatPill[] {
   if (seat.isDealer) {
     pills.push({ text: t("gameScreen.dealer"), tone: "plain" });
   }
-  if (seat.isContractor) {
+  if (seat.status.kind === "declared") {
+    // In the declaration (A-26): the contractor's own declaration in gold.
+    pills.push({
+      text: t("gameScreen.declared", { count: seat.status.tricks }),
+      tone: seat.isContractor ? "gold" : "plain",
+    });
+  } else if (seat.isContractor) {
     pills.push({ text: t("gameScreen.contractor"), tone: "gold" });
   } else if (seat.status.kind === "call") {
     const { call } = seat.status;

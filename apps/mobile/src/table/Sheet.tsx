@@ -1,0 +1,228 @@
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { AppText } from "../components/AppText";
+import { useFont } from "../fonts";
+import { useI18n } from "../i18n";
+import { useMaxFontScale, useTheme } from "../theme";
+
+const CHOICE_HEIGHT = 48;
+const ACTION_HEIGHT = 52;
+const DISABLED_OPACITY = 0.35;
+const PRESSED_OPACITY = 0.7;
+
+/**
+ * A raised sheet in the page's colours above the hand (A-26), for the
+ * human's bid and declaration: the felt around it stays the table, the sheet
+ * is where they choose.
+ */
+export function Sheet({
+  testID,
+  children,
+}: {
+  readonly testID: string;
+  readonly children: ReactNode;
+}) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.sheet,
+        {
+          backgroundColor: colors.background,
+          borderRadius: radius.panel,
+          padding: spacing.md,
+          gap: spacing.md,
+        },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** The sheet's title and the lines under it. */
+export function SheetHeader({ children }: { readonly children: ReactNode }) {
+  const { spacing } = useTheme();
+  return <View style={{ gap: spacing.xs }}>{children}</View>;
+}
+
+/** A spacer the size of one choice, so a short last row lines up with the row above. */
+export function ChoiceGap() {
+  return <View style={styles.gap} />;
+}
+
+export function SheetSection({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <AppText variant="tag" muted>
+        {title}
+      </AppText>
+      {children}
+    </View>
+  );
+}
+
+/** A row in the reading direction. */
+export function ChoiceRow({ children }: { readonly children: ReactNode }) {
+  const { direction } = useI18n();
+  const { spacing } = useTheme();
+  return (
+    <View
+      style={[
+        styles.row,
+        { flexDirection: direction === "rtl" ? "row-reverse" : "row", gap: spacing.sm },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+interface ChoiceProps {
+  readonly label: string;
+  readonly accessibilityLabel: string;
+  readonly labelColor?: string | undefined;
+  readonly selected: boolean;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+  readonly testID: string;
+}
+
+/** One number or strain: on the surface colour, the chosen one in the accent. */
+export function SheetChoice({
+  label,
+  accessibilityLabel,
+  labelColor,
+  selected,
+  disabled,
+  onPress,
+  testID,
+}: ChoiceProps) {
+  const { colors, radius, typography } = useTheme();
+  const maxFontScale = useMaxFontScale();
+  const font = useFont();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.choice,
+        {
+          borderRadius: radius.button,
+          backgroundColor: selected ? colors.accent : colors.surface,
+          borderColor: selected ? colors.accent : colors.border,
+          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
+        },
+      ]}
+    >
+      <Text
+        maxFontSizeMultiplier={maxFontScale}
+        style={[
+          typography.button,
+          styles.choiceLabel,
+          { color: selected ? colors.onAccent : (labelColor ?? colors.text) },
+          font(typography.button.fontWeight, label),
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+interface SheetButtonProps {
+  readonly title: string;
+  readonly accessibilityLabel: string;
+  readonly onPress: () => void;
+  readonly primary?: boolean;
+  readonly disabled?: boolean;
+  readonly testID: string;
+}
+
+/** Pass, outlined, or Bid in the accent colour and wider, as it names the bid. */
+export function SheetButton({
+  title,
+  accessibilityLabel,
+  onPress,
+  primary = false,
+  disabled = false,
+  testID,
+}: SheetButtonProps) {
+  const { colors, radius, typography } = useTheme();
+  const maxFontScale = useMaxFontScale();
+  const font = useFont();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.action,
+        {
+          flex: primary ? 1.5 : 1,
+          borderRadius: radius.button,
+          backgroundColor: primary ? colors.accent : "transparent",
+          borderColor: colors.textMuted,
+          borderWidth: primary ? 0 : 1.5,
+          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
+        },
+      ]}
+    >
+      <Text
+        maxFontSizeMultiplier={maxFontScale}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[
+          typography.button,
+          { color: primary ? colors.onAccent : colors.text },
+          font(typography.button.fontWeight, title),
+        ]}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: {
+    alignSelf: "stretch",
+    // Raised off the felt.
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    elevation: 12,
+  },
+  row: { alignSelf: "stretch" },
+  choice: {
+    flex: 1,
+    height: CHOICE_HEIGHT,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gap: { flex: 1 },
+  choiceLabel: { fontSize: 19 },
+  action: {
+    height: ACTION_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

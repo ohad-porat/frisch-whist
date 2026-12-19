@@ -169,7 +169,7 @@ export const en = {
     },
     declarationPanel: {
       title: "Your declaration · {trump}",
-      soFar: "{entries} · total {total}",
+      totalSoFar: "Total so far: {total}",
       partial: {
         one: "Total so far {total} · 1 more to declare",
         other: "Total so far {total} · {count} more to declare",
