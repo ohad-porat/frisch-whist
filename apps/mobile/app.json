@@ -48,7 +48,8 @@
             "backgroundColor": "#17120E"
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "locales": {
       "en": {

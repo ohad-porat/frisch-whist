@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 
+import { useFont } from "../fonts";
 import { MIN_TOUCH_SIZE, useMaxFontScale, useTheme } from "../theme";
 
 interface AppButtonProps {
@@ -26,6 +27,7 @@ export function AppButton({
 }: AppButtonProps) {
   const { colors, radius, spacing, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
+  const font = useFont();
   const primary = variant === "primary";
   return (
     <Pressable
@@ -47,7 +49,11 @@ export function AppButton({
     >
       <Text
         maxFontSizeMultiplier={maxFontScale}
-        style={[typography.button, { color: primary ? colors.onAccent : colors.text }]}
+        style={[
+          typography.button,
+          { color: primary ? colors.onAccent : colors.text },
+          font(typography.button.fontWeight, title),
+        ]}
       >
         {title}
       </Text>

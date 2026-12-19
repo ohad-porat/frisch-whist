@@ -183,6 +183,16 @@ Screens use three shared components instead of raw React Native ones: `ScreenCon
 
 `tokens.test.ts` checks every text color against the backgrounds it is used on for WCAG AA contrast (4.5:1), in both palettes, so a color change that makes text hard to read fails the tests. Colors used only for large text are checked at 3:1 (`LARGE_TEXT_PAIRS`). Translucent backdrops on the felt are not checked: they only darken it under light text.
 
+### Fonts (A-23)
+
+Inter draws English text and numbers and Heebo draws Hebrew, both bundled in `assets/fonts/` (static files, one per weight: 400, 600, 700, 800; licences and source in `CREDITS.md`).
+
+- **Loading:** `FontsProvider` (outermost in `App.tsx`) loads the files with `expo-font` and keeps the splash screen up until they are ready, so no text shows first in the system font. If loading fails the app still starts: the fonts' context says so, and text keeps the system font, since naming a font that is not loaded is an error on iOS. Component tests render without the provider, in the system font.
+- **No fallback list:** unlike CSS, React Native does not fall back from one font to another for missing letters: Hebrew in Inter would be drawn in the phone's own Hebrew font. So the font is chosen per text. Each language names its script in the registry (`script`); `useFont` returns the family for a text's script and weight, where any Hebrew letter means Heebo whatever the language (a Hebrew name in the English app). Text without Hebrew letters takes the language's font, so numbers in the Hebrew app are Heebo's.
+- **Weights are families:** each weight is a font file of its own, so the style sets the family for the weight and resets `fontWeight`. Every text style in `TYPOGRAPHY` names its weight; other weights draw in the nearest bundled one (`bundledWeight`).
+- **Where:** `AppText`, `TableText`, `AppButton`, the table's buttons and `TextField` (by its typed text) use `useFont`. Other text should go through them.
+- **A new language** in a script with no font (say Arabic) needs a font added here as well as its translation file.
+
 ## Settings (A-07)
 
 `apps/mobile/src/settings/` keeps the player's settings on the device.

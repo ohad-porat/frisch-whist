@@ -7,10 +7,15 @@ export type Translations = TranslationShape<typeof en>;
 
 export type TextDirection = "ltr" | "rtl";
 
+/** A writing system the app has a font for (see src/fonts). */
+export type Script = "latin" | "hebrew";
+
 export interface LanguageInfo {
   /** The language's name in itself, as shown in the language picker. */
   readonly nativeName: string;
   readonly direction: TextDirection;
+  /** Which font draws the language's text (A-23). */
+  readonly script: Script;
   readonly messages: Translations;
 }
 
@@ -20,8 +25,8 @@ export interface LanguageInfo {
  * one entry here; nothing else changes.
  */
 export const LANGUAGES = {
-  en: { nativeName: "English", direction: "ltr", messages: en },
-  he: { nativeName: "עברית", direction: "rtl", messages: he },
+  en: { nativeName: "English", direction: "ltr", script: "latin", messages: en },
+  he: { nativeName: "עברית", direction: "rtl", script: "hebrew", messages: he },
 } as const satisfies Readonly<Record<string, LanguageInfo>>;
 
 export type LanguageCode = keyof typeof LANGUAGES;

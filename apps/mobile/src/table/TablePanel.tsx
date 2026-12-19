@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { CARD_INK, CARD_WHITE } from "../cards";
+import { useFont } from "../fonts";
 import { MIN_TOUCH_SIZE, useMaxFontScale, useTheme } from "../theme";
 
 const DISABLED_OPACITY = 0.35;
@@ -58,6 +59,7 @@ export function TableButton({
 }: TableButtonProps) {
   const { colors, radius, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
+  const font = useFont();
   return (
     <Pressable
       testID={testID}
@@ -81,7 +83,11 @@ export function TableButton({
         maxFontSizeMultiplier={maxFontScale}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[typography.button, { color: primary ? colors.onTableHighlight : colors.onTable }]}
+        style={[
+          typography.button,
+          { color: primary ? colors.onTableHighlight : colors.onTable },
+          font(typography.button.fontWeight, title),
+        ]}
       >
         {title}
       </Text>
@@ -111,6 +117,7 @@ export function PickerButton({
 }: PickerButtonProps) {
   const { colors, radius, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
+  const font = useFont();
   return (
     <Pressable
       testID={testID}
@@ -130,7 +137,11 @@ export function PickerButton({
     >
       <Text
         maxFontSizeMultiplier={maxFontScale}
-        style={[typography.button, { color: labelColor ?? CARD_INK }]}
+        style={[
+          typography.button,
+          { color: labelColor ?? CARD_INK },
+          font(typography.button.fontWeight, label),
+        ]}
       >
         {label}
       </Text>

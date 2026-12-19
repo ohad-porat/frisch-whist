@@ -255,6 +255,8 @@ export const he = {
   about: {
     description: "ויסט ישראלי: מכרז על החותך, פריש וחוזים מדויקים. משחקים נגד שחקני מחשב.",
     cardCredit: "ציורי הקלפים: דמיטרי פומין, בנחלת הכלל (CC0).",
+    fontCredit:
+      "גופנים: Inter מאת רסמוס אנדרסון ו-Heebo מאת עודד עזר, ברישיון SIL Open Font License 1.1.",
     version: "גרסה {version}",
     cardGallery: "גלריית קלפים (למפתחים)",
     watchBots: "צפייה במשחק בוטים (למפתחים)",
