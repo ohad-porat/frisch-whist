@@ -164,9 +164,9 @@ describe("turnPillText (A-25b)", () => {
       `Your turn · follow ${SUIT_SYMBOLS[Suit.Spades]}`,
     );
     expect(turnPillText(he, { kind: "follow", suit: Suit.Hearts })).toBe(
-      `תורך · צבע ${SUIT_SYMBOLS[Suit.Hearts]}`,
+      `תורך · סדרת ${SUIT_SYMBOLS[Suit.Hearts]}`,
     );
-    expect(turnPillText(he, { kind: "lead" })).toBe("תורך · פותח");
+    expect(turnPillText(he, { kind: "lead" })).toBe("תורך · פתיחה");
   });
 
   it("says only whose turn it is with none of the suit led, or outside play", () => {
