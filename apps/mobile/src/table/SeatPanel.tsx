@@ -105,7 +105,7 @@ export const SeatPanel = memo(function SeatPanel({
           fadeMs={fadeMs}
         />
         <View style={[styles.barText, { gap: spacing.xs / 2 }]}>
-          <View style={[styles.barLine, { flexDirection: row, gap: spacing.xs }]}>
+          <View style={[styles.barLine, { flexDirection: row, gap: spacing.sm }]}>
             <TableText variant="button">{tableName(t, seat.side, seat.player, names)}</TableText>
             {pills.map((pill) => (
               <FadeInText key={pill.text} fadeMs={fadeMs}>
