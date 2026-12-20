@@ -184,17 +184,14 @@ export function Scoreboard({
           </View>
 
           <View style={styles.fill}>
-            <AppText variant="caption" muted style={{ marginBottom: spacing.sm }}>
-              {t("gameScreen.scoreboard.legend")}
-            </AppText>
             <View style={[row, styles.bottomLine, line]}>
-              <AppText variant="caption" muted style={styles.roundCell}>
+              <AppText variant="label" style={styles.roundCell}>
                 {t("gameScreen.scoreboard.round")}
               </AppText>
               {players.map((player) => (
                 <AppText
                   key={player}
-                  variant="caption"
+                  variant="label"
                   numberOfLines={1}
                   style={[styles.cell, styles.centre]}
                 >
@@ -257,7 +254,7 @@ export function Scoreboard({
               )}
             </ScrollView>
             <View style={[row, styles.topLine, line]} testID="scoreboard-totals">
-              <AppText variant="caption" muted style={styles.roundCell}>
+              <AppText variant="label" style={styles.roundCell}>
                 {t("gameScreen.scoreboard.total")}
               </AppText>
               {players.map((player) => (
