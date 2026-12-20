@@ -64,7 +64,7 @@ function placesToRight(player: Player, viewer: Player): number {
   return 0;
 }
 
-/** Where `player` sits as seen by `viewer`: "You", "Right player", … */
+/** Where `player` sits as seen by `viewer`: "You", "Player on the right", … */
 export function seatPlace(t: Translate, player: Player, viewer: Player): string {
   return t(SEAT_KEYS[placesToRight(player, viewer)] ?? "game.seats.you");
 }

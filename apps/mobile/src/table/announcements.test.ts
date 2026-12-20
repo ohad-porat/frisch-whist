@@ -37,7 +37,7 @@ describe("announcementSince", () => {
   it("reads only the events shown since the last count, joined", () => {
     const events = shown(YOU_PLAYED, RIGHT_PLAYED, RIGHT_WON);
     expect(announcementSince(en, events, 11, 0, NO_NAMES, false)).toEqual({
-      text: "Right player played the Queen of spades. Right player took trick 4",
+      text: "Player on the right played the Queen of spades. Player on the right took trick 4",
       count: 13,
     });
   });

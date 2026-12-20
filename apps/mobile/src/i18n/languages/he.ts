@@ -2,7 +2,12 @@ import type { Translations } from "../registry";
 
 // Hebrew. Must match the shape of en.ts exactly (checked by the compiler and
 // by i18n.test.ts). Hebrew plurals use the categories one, two and other.
-// Other players are referred to in the masculine (no names or genders yet).
+// No grammatical gender for the human or another player (players have
+// names, and a name does not say which form fits): the human is addressed
+// in forms that are the same for both in writing ("תורך", "קיבלת") or with
+// nouns and infinitives ("בחירת מספר", "להכריז"), never imperatives or
+// future tense; other players' states are nouns ("בחשיבה…"). Role and seat
+// nouns keep their usual form ("מחלק", "השחקן מימין", "שחקן 1").
 
 export const he = {
   app: {
@@ -87,7 +92,7 @@ export const he = {
     over: "אובר {by}",
     under: "אנדר {by}",
     seats: {
-      you: "אתה",
+      you: "אני",
       right: "ימין",
       across: "ממול",
       left: "שמאל",
@@ -100,10 +105,10 @@ export const he = {
     yourTurn: "תורך",
     yourTurnLead: "תורך · פתיחה",
     yourTurnFollow: "תורך · סדרת {suit}",
-    thinking: "חושב…",
-    waiting: "בוחר…",
+    thinking: "בחשיבה…",
+    waiting: "בבחירה…",
     pass: "פאס",
-    chosen: "בחר קלפים",
+    chosen: "הקלפים נבחרו",
     declared: "הכרזה: {count}",
     tricks: "לקיחות: {won}/{declared}",
     score: "{score} נק׳",
@@ -117,10 +122,10 @@ export const he = {
       trump: "חותך · מהנמוך לגבוה",
     },
     frischPanel: {
-      title: "פריש {number}: בחר 3 קלפים להעביר {direction}",
+      title: "פריש {number}: בוחרים 3 קלפים להעברה {direction}",
       hint: "לחיצה על קלף ביד בוחרת אותו, לחיצה נוספת מחזירה.",
       count: "נבחרו {count} מתוך {total}",
-      confirm: "העבר את הקלפים",
+      confirm: "להעביר את הקלפים",
       waiting: "מחכים שהשאר יבחרו",
     },
     receivedFrom: {
@@ -152,7 +157,7 @@ export const he = {
       cancelled: "בוטל",
       empty: "עוד לא הסתיים אף סיבוב.",
       legend: "בכל תא: הניקוד בסיבוב, ומתחתיו לקיחות מתוך הכרזה.",
-      close: "סגור",
+      close: "סגירה",
     },
     declarationPanel: {
       title: "ההכרזה שלך · {trump}",
@@ -165,15 +170,15 @@ export const he = {
       finalOver: "סה״כ {total} · אובר {by}",
       finalUnder: "סה״כ {total} · אנדר {by}",
       forbidden: "אסור {value}: הסכום יהיה בדיוק 13",
-      hint: "כמה לקיחות תיקח?",
-      choose: "בחר מספר",
-      declare: "הכרז {count}",
+      hint: "כמה לקיחות?",
+      choose: "בחירת מספר",
+      declare: "להכריז {count}",
     },
     trickLabel: "לקיחה: {cards}",
     trickCard: "{player} {card}",
     cardHint: {
-      play: "משחק את הקלף",
-      frisch: "בוחר את הקלף להעברה, או מחזיר אותו",
+      play: "לשחק את הקלף",
+      frisch: "לבחור את הקלף להעברה, או להחזיר אותו",
     },
     cardsLeft: {
       one: "קלף אחד",
@@ -283,7 +288,7 @@ export const he = {
   },
   game: {
     seats: {
-      you: "אתה",
+      you: "אני",
       right: "השחקן מימין",
       across: "השחקן ממול",
       left: "השחקן משמאל",
@@ -369,7 +374,7 @@ export const he = {
     },
     gameOver: {
       won: "המשחק נגמר. ניצחת!",
-      sharedWin: "המשחק נגמר. אתה חולק את הניצחון עם {players}",
+      sharedWin: "המשחק נגמר. ניצחת יחד עם {players}",
       lost: {
         one: "המשחק נגמר. ניצחון: {players}",
         two: "המשחק נגמר. ניצחון משותף: {players}",
