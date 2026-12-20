@@ -9,13 +9,21 @@
 # The back button is "Back" on iOS and "Navigate up" on Android.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- runFlow: dismiss-system-dialog.yaml
-- extendedWaitUntil:
-    visible:
-      id: home-settings
-    timeout: 60000
+# The smoke flow leaves the app running, and clearing its state removes its
+# task. If that removal times out, Android kills the app's new process by
+# package, leaving the splash screen up with nothing behind it (seen in CI).
+# Launch again when the home screen does not show; a real start-up failure
+# still fails all three tries.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - runFlow: dismiss-system-dialog.yaml
+      - extendedWaitUntil:
+          visible:
+            id: home-settings
+          timeout: 30000
 
 # English: left to right.
 - tapOn:
