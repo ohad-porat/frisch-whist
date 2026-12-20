@@ -11,7 +11,7 @@ jest.mock("expo-font", () => ({
 }));
 
 // `preventAutoHideAsync` runs once, when the provider's module loads, and
-// stays pending until the first test releases it; the tests run in order.
+// stays pending until the second test releases it; the tests run in order.
 // The state lives in the mock, since the module loads before this file's
 // own variables are set.
 interface SplashMock {
@@ -51,6 +51,22 @@ describe("FontsProvider and the splash screen", () => {
     jest.useRealTimers();
   });
 
+  // Runs first, while the hold is still pending.
+  it("hides the splash screen at the timeout even if holding it never finishes", async () => {
+    mockFontState = [false, null];
+    await render(
+      <FontsProvider>
+        <Text>ready</Text>
+      </FontsProvider>,
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(FONT_TIMEOUT_MS);
+      await Promise.resolve();
+    });
+    expect(screen.getByText("ready")).toBeTruthy();
+    expect(splash.calls).toEqual(["hidden"]);
+  });
+
   it("hides the splash screen only once it is held, however fast the fonts load", async () => {
     mockFontState = [true, null];
     await render(
@@ -65,7 +81,10 @@ describe("FontsProvider and the splash screen", () => {
       splash.releaseHold();
       await Promise.resolve();
     });
-    expect(splash.calls).toEqual(["held", "hidden"]);
+    // The first hide comes after the hold; the first test's pending hide
+    // may follow.
+    expect(splash.calls[0]).toBe("held");
+    expect(splash.calls).toContain("hidden");
   });
 
   it("shows the app in the system font when the fonts never load", async () => {
@@ -81,7 +100,7 @@ describe("FontsProvider and the splash screen", () => {
       await Promise.resolve();
     });
     expect(screen.getByText("ready")).toBeTruthy();
-    // The hold was released in the first test.
-    expect(splash.calls).toEqual(["hidden"]);
+    // The hold was released in the previous test.
+    expect(splash.calls).toContain("hidden");
   });
 });

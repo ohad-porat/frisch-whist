@@ -7,8 +7,8 @@ import { FontsContext } from "./fontsContext";
 
 /**
  * How long the splash screen waits for the fonts. Past it the app shows in
- * the system font, as when loading fails, rather than stay on the splash
- * screen; the fonts take over if they load later.
+ * the system font, as when loading fails, and the splash screen is hidden
+ * whatever state it is in; the fonts take over if they load later.
  */
 export const FONT_TIMEOUT_MS = 3000;
 
@@ -26,6 +26,9 @@ export function FontsProvider({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       setTimedOut(true);
+      // Also hide without waiting for preventAutoHideAsync, in case that
+      // call never finishes; by now a second hide does no harm.
+      void SplashScreen.hideAsync().catch(() => undefined);
     }, FONT_TIMEOUT_MS);
     return () => {
       clearTimeout(timer);
