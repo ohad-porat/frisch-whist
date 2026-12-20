@@ -273,6 +273,23 @@ describe("TableView at the end of a round", () => {
 });
 
 describe("TableView at game over", () => {
+  it("ranks the players on the scoreboard, highest first (A-27)", async () => {
+    const table = tableSnapshot(playUntil((state) => state.phase === "gameOver"));
+    await renderTable(table);
+    await fireEvent.press(screen.getByTestId("game-over-scoreboard"));
+    expect(screen.getByText("Round 2 of 2")).toBeTruthy();
+    const labels = [0, 1, 2, 3].map(
+      (index) =>
+        screen.getByTestId(`scoreboard-standing-${String(index)}`).props
+          .accessibilityLabel as string,
+    );
+    expect(labels[0]).toMatch(/^(1st place|Tied for 1st), /);
+    const shown = labels.map((label) =>
+      Number(/(-?\d+) pts$/.exec(label.replace(/[\u200e]/g, "").replace("\u2212", "-"))?.[1]),
+    );
+    expect(shown).toEqual([...shown].sort((a, b) => b - a));
+  });
+
   it("offers a new game, the scoreboard and home", async () => {
     const table = tableSnapshot(playUntil((state) => state.phase === "gameOver"));
     const handlers = await renderTable(table);

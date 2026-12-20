@@ -41,6 +41,7 @@ import {
   sideOf,
   tableCentre,
   tableSeats,
+  gameProgress,
   trickCards,
   turnHint,
 } from "../game/table";
@@ -55,6 +56,7 @@ import { BidPicker } from "./BidPicker";
 import { DeclarationPanel } from "./DeclarationPanel";
 import { GameOverPanel } from "./GameOverPanel";
 import { RoundSummaryPanel } from "./RoundSummaryPanel";
+import { progressText } from "./progressText";
 import { Scoreboard } from "./Scoreboard";
 import { SUIT_SYMBOLS, cardListText, shortBidText } from "./bidText";
 import { Felt } from "./Felt";
@@ -625,6 +627,7 @@ export function TableView({
               rounds={rounds.rounds}
               viewer={view.player}
               scores={view.scores}
+              progress={progressText(t, gameProgress(view, ending))}
               onClose={() => {
                 onScoreboardOpenChange(false);
               }}

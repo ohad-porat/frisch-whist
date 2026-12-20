@@ -31,3 +31,13 @@ export function standings(
     .map((player) => ({ player, score: scores[player], winner: winners.includes(player) }))
     .sort((a, b) => b.score - a.score);
 }
+
+/**
+ * Each standing's place, from 1 (A-27): players with equal scores share a
+ * place, and the next score down skips the places they took, as in 1, 1, 3.
+ */
+export function places(sorted: readonly Standing[]): readonly number[] {
+  return sorted.map(
+    (standing) => 1 + sorted.filter((other) => other.score > standing.score).length,
+  );
+}
