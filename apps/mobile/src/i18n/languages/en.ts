@@ -164,7 +164,6 @@ export const en = {
       total: "Total",
       cancelled: "canceled",
       empty: "No round has ended yet.",
-      legend: "Each cell: the round's score, then tricks taken out of tricks declared.",
       close: "Close",
     },
     declarationPanel: {

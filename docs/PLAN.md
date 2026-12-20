@@ -14,7 +14,7 @@ The project roadmap, broken into phases and tickets. This file is the single sou
 
 The app's version is `expo.version` in `apps/mobile/app.json` (shown on About and, later, in the stores), kept equal to `version` in `apps/mobile/package.json` by a test. Until the first store release it stays below 1.0.0:
 
-- The minor number goes up at each milestone a player can see: **0.5.0** once the mobile app (Phase 5) was complete, **0.6.0** at the end of the design refresh (A-27), **0.9.x** for the beta builds (R-07).
+- The minor number goes up at each milestone a player can see: **0.5.0** once the mobile app (Phase 5) was complete, **0.6.0** once the design refresh (A-27) was complete, **0.9.x** for the beta builds (R-07).
 - The patch number goes up for a fix to a build someone already has.
 - **1.0.0** is the first store release (R-10); after it, the usual semantic versioning.
 
@@ -229,8 +229,9 @@ A tighter "card room" look: warm page colours with brass, a felt table that is t
 - [x] **A-26 Bidding layout**
       During the auction the three opponents sit in one row at the top with Passed, Bid and Waiting pills, and the bid picker is a raised sheet in page colours: the bid to beat, a row of numbers, a row of strains (low to high, illegal ones dimmed), Pass and a Bid button that names the bid.
       Done: the row stays for the whole auction and the declaration, so the table changes once, when play starts, rather than on each of the human's turns; the sheets take the place of the viewer's bar, and the middle shows the highest bid or the trump while others choose. The numbers come in rows of five. The picker's history line is gone: the pills show every call. The declaration is a sheet too, with Declared pills (the contractor's in gold) and only the total so far under its title. A seat yet to call or declare has the new `waiting` status. Also: a wider gap between "You" and its pills in the viewer's bar.
-- [ ] **A-27 Scoreboard**
+- [x] **A-27 Scoreboard**
       A standings card (place, initial badge, name, total, the leader highlighted) above the table of rounds; each cell shows the round score in the positive or negative colour and tricks taken out of declared; initial badges head the columns.
+      Done: changed from the design: no initial badges (as on the table, A-25a). The standings share a place on equal scores (1, 1, 3). The scoreboard closes with a back arrow in its header, beside the round line, instead of a button at the bottom.
 
 ## Phase 6 — Polish and release
 

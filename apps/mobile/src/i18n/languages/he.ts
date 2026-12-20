@@ -156,7 +156,6 @@ export const he = {
       total: "סה״כ",
       cancelled: "בוטל",
       empty: "עוד לא הסתיים אף סיבוב.",
-      legend: "בכל תא: הניקוד בסיבוב, ומתחתיו לקיחות מתוך הכרזה.",
       close: "סגירה",
     },
     declarationPanel: {

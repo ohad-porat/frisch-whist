@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { seatOrder, standings } from "./scoreboard";
+import { places, seatOrder, standings } from "./scoreboard";
 
 describe("seatOrder", () => {
   it("starts with the viewer and goes to the right", () => {
@@ -23,5 +23,16 @@ describe("standings", () => {
     const result = standings([60, 30, 60, 10], [0, 2], 2);
     expect(result.map((standing) => standing.player)).toEqual([2, 0, 1, 3]);
     expect(result.filter((standing) => standing.winner)).toHaveLength(2);
+  });
+});
+
+describe("places (A-27)", () => {
+  it("numbers the standings from 1", () => {
+    expect(places(standings([84, 33, -46, -56], [0], 0))).toEqual([1, 2, 3, 4]);
+  });
+
+  it("shares a place between equal scores and skips the places they took", () => {
+    expect(places(standings([20, 20, 5, 5], [0, 1], 0))).toEqual([1, 1, 3, 3]);
+    expect(places(standings([0, 0, 0, 0], [0, 1, 2, 3], 0))).toEqual([1, 1, 1, 1]);
   });
 });
