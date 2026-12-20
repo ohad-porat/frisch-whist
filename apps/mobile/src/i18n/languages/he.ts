@@ -22,7 +22,6 @@ export const he = {
     about: "אודות",
   },
   home: {
-    subtitle: "מכרז על החותך, הכרזה מדויקת, ולקיחות בדיוק לפי ההכרזה",
     continue: "המשך משחק",
     summary: {
       line: "{round} · {place} · {score}",

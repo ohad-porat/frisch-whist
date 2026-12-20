@@ -31,7 +31,6 @@ export const en = {
     about: "About",
   },
   home: {
-    subtitle: "Bid for trump, call your tricks, take exactly that many",
     continue: "Continue game",
     summary: {
       line: "{round} · {place} · {score}",

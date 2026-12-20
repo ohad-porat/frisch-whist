@@ -28,9 +28,6 @@ export function HomeScreen({ navigation }: ScreenProps<"Home">) {
         <AppText variant="title" style={styles.centerText}>
           {t("app.title")}
         </AppText>
-        <AppText muted style={styles.centerText}>
-          {t("home.subtitle")}
-        </AppText>
       </View>
       <View style={{ gap: spacing.sm }}>
         {savedGame == null ? null : (
