@@ -63,7 +63,7 @@ describe("seatLabel", () => {
 
   it("reads a named seat with its place, since a name alone does not say where it is", () => {
     expect(seatLabel(en, RIGHT, NAMES)).toBe(
-      "Sarge, Right player, Dealer, Tricks 2/6, Thinking…, -10 pts, 7 cards",
+      "Sarge, Player on the right, Dealer, Tricks 2/6, Thinking…, -10 pts, 7 cards",
     );
     expect(seatLabel(he, RIGHT, NAMES)).toContain("Sarge, השחקן מימין");
   });

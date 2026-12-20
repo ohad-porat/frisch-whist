@@ -146,7 +146,7 @@ export const en = {
       tricks: "Tricks",
       change: "Round",
       total: "Total",
-      cancelled: "Nobody made their contract: the round is cancelled",
+      cancelled: "Nobody made their contract: the round is canceled",
       notCounted: "It does not count; the same dealer deals again",
       counted: "It counts as a round, with no score for anyone",
       continue: "Continue",
@@ -162,7 +162,7 @@ export const en = {
       openLabel: "Open the scoreboard",
       round: "Round",
       total: "Total",
-      cancelled: "cancelled",
+      cancelled: "canceled",
       empty: "No round has ended yet.",
       legend: "Each cell: the round's score, then tricks taken out of tricks declared.",
       close: "Close",
@@ -212,9 +212,9 @@ export const en = {
       blue: "Blue",
     },
     deckColors: {
-      title: "Suit colours",
-      two: "Two colours",
-      four: "Four colours",
+      title: "Suit colors",
+      two: "Two colors",
+      four: "Four colors",
     },
     houseRules: {
       title: "House rules",
@@ -274,8 +274,8 @@ export const en = {
       body: "A made contract of 1 to 13 scores the number of tricks squared plus 10 (4 tricks: 26). A missed contract costs 10 per trick of difference. A made zero scores 50 in an under round and 25 in an over round. A failed zero scores −50, plus 10 for each trick after the first.",
     },
     cancelled: {
-      title: "Cancelled round",
-      body: "If nobody makes their contract, the round is cancelled: nobody scores, and the same dealer deals again.",
+      title: "Canceled round",
+      body: "If nobody makes their contract, the round is canceled: nobody scores, and the same dealer deals again.",
     },
     end: {
       title: "End of game",
@@ -295,9 +295,9 @@ export const en = {
   game: {
     seats: {
       you: "You",
-      right: "Right player",
+      right: "Player on the right",
       across: "Player across",
-      left: "Left player",
+      left: "Player on the left",
       numbered: "Player {number}",
     },
     suits: {
@@ -371,8 +371,8 @@ export const en = {
     },
     roundScored: "Round over. Your score changed by {change} and is now {score}",
     roundCancelled: {
-      counted: "Nobody made their contract. The round is cancelled but counts as played",
-      notCounted: "Nobody made their contract. The round is cancelled and does not count",
+      counted: "Nobody made their contract. The round is canceled but counts as played",
+      notCounted: "Nobody made their contract. The round is canceled and does not count",
     },
     gameOver: {
       won: "Game over. You won!",

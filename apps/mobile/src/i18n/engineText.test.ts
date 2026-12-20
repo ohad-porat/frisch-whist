@@ -142,9 +142,9 @@ describe("describeEvent in English", () => {
 
   it("names players relative to the viewer, with the next player on the right", () => {
     const event: GameEvent = { type: "passed", player: 2 };
-    expect(describeEvent(t, event, 1)).toBe("Right player passed");
+    expect(describeEvent(t, event, 1)).toBe("Player on the right passed");
     expect(describeEvent(t, event, 0)).toBe("Player across passed");
-    expect(describeEvent(t, event, 3)).toBe("Left player passed");
+    expect(describeEvent(t, event, 3)).toBe("Player on the left passed");
     expect(describeEvent(t, event, 2)).toBe("You passed");
   });
 
@@ -153,7 +153,7 @@ describe("describeEvent in English", () => {
       describeEvent(t, { type: "bid", player: 0, bid: { tricks: 7, strain: NO_TRUMP } }, 0),
     ).toBe("You bid 7 no trump");
     expect(describeEvent(t, { type: "cardPlayed", player: 1, card: 51 }, 0)).toBe(
-      "Right player played the Ace of spades",
+      "Player on the right played the Ace of spades",
     );
     expect(describeEvent(t, present(EVENT_FIXTURES.roundScored[0], "fixture"), 0)).toBe(
       "Round over. Your score changed by +30 and is now 30",
@@ -165,7 +165,7 @@ describe("describeEvent in English", () => {
     expect(describeEvent(t, won, 0)).toBe("Game over. You won!");
     expect(describeEvent(t, shared, 0)).toBe("Game over. You share the win with Player across");
     expect(describeEvent(t, lost, 0)).toBe(
-      "Game over. The winners: Right player, Player across, Left player",
+      "Game over. The winners: Player on the right, Player across, Player on the left",
     );
   });
 });
@@ -179,6 +179,12 @@ describe("describeEvent in Hebrew", () => {
     expect(describeEvent(t, declared(1), 1)).toBe("הכרזת על לקיחה אחת");
     expect(describeEvent(t, declared(2), 1)).toBe("הכרזת על שתי לקיחות");
     expect(describeEvent(t, declared(5), 0)).toBe("השחקן מימין: הכרזה על 5 לקיחות");
+  });
+
+  it("speaks to the viewer without grammatical gender", () => {
+    const [, shared] = EVENT_FIXTURES.gameOver as [GameEvent, GameEvent, GameEvent];
+    expect(describeEvent(t, shared, 0)).toBe("המשחק נגמר. ניצחת יחד עם השחקן ממול");
+    expect(seatName(t, 0, 0)).toBe("אני");
   });
 });
 
