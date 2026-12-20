@@ -235,11 +235,10 @@ A tighter "card room" look: warm page colours with brass, a felt table that is t
 
 ## Phase 6 — Polish and release
 
-First store release with Easy and Medium bots. Hard and Expert bots follow in an update (Phase 7).
-Start R-01 during Phase 5: store accounts take time, and a new personal Google Play account may need a closed test (currently 12 testers for 14 days, to be verified) before production.
+First store release with Easy and Medium bots, on Google Play only; an iOS release may follow later. Hard and Expert bots follow in an update (Phase 7).
 
-- [ ] **R-01 Store accounts and app identity**
-      App name, bundle ID / package name, Apple Developer and Google Play accounts (owner action), current store requirements checked and noted here.
+- [x] **R-01 Store accounts and app identity**
+      App name, bundle ID / package name, Google Play account (owner action), current store requirements checked.
 - [ ] **R-02 EAS setup**
       `eas.json` profiles (development, preview, production), version and build numbers, secrets, documented build commands.
 - [ ] **R-03 Crash reporting**
@@ -251,15 +250,15 @@ Start R-01 during Phase 5: store accounts take time, and a new personal Google P
 - [ ] **R-05 Polish**
       Sounds and haptics (with off switches), animation speed, a short first-game walkthrough or rules screen.
 - [ ] **R-06 Privacy policy and store compliance**
-      Privacy policy at a public URL (covering crash reports only), App Store privacy labels, Google Play data safety form, age ratings.
+      Privacy policy at a public URL (covering crash reports only), Google Play data safety form, age ratings.
 - [ ] **R-07 Beta testing**
-      TestFlight and Google Play closed testing; fix what testers find.
+      Google Play closed testing; fix what testers find.
 - [ ] **R-08 Store listings**
       Hebrew and English descriptions, screenshots for the required device sizes, Google Play feature graphic.
 - [ ] **R-09 Architecture docs**
       Full README and `docs/ARCHITECTURE.md`: engine design, information hiding, bots, app layers, with diagrams.
 - [ ] **R-10 Release**
-      Release checklist in `docs/RELEASE.md`, changelog, version tag, submission to both stores.
+      Release checklist in `docs/RELEASE.md`, changelog, version tag, submission to Google Play.
 
 ## Phase 7 — Hard and Expert bots
 
