@@ -1,21 +1,40 @@
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { FONT_FILES } from "./fontFiles";
 import { FontsContext } from "./fontsContext";
 
-// Keeps the splash screen up until the fonts are ready, so no text shows
-// first in the system font. Called once, when the app starts.
-void SplashScreen.preventAutoHideAsync();
+/**
+ * How long the splash screen waits for the fonts. Past it the app shows in
+ * the system font, as when loading fails, rather than stay on the splash
+ * screen; the fonts take over if they load later.
+ */
+export const FONT_TIMEOUT_MS = 3000;
 
-/** Loads the bundled fonts (A-23). Renders nothing until they load or fail. */
+// Keeps the splash screen up until the fonts are ready, so no text shows
+// first in the system font. Called once, when the app starts. Hiding waits
+// for this call to finish: the bundled fonts can load before it does, and a
+// hide that lands first leaves the splash screen up for good (seen as a rare
+// end-to-end failure on Android).
+const splashHeld = SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Loads the bundled fonts (A-23). Renders nothing until they load, fail or time out. */
 export function FontsProvider({ children }: { readonly children: ReactNode }) {
   const [loaded, error] = useFonts(FONT_FILES);
-  const settled = loaded || error !== null;
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTimedOut(true);
+    }, FONT_TIMEOUT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  const settled = loaded || error !== null || timedOut;
   useEffect(() => {
     if (settled) {
-      void SplashScreen.hideAsync();
+      void splashHeld.then(() => SplashScreen.hideAsync()).catch(() => undefined);
     }
   }, [settled]);
   if (!settled) {
