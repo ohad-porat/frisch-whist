@@ -266,6 +266,7 @@ function EndValueChoice({
             <View key={choice} style={{ flex: 1 }}>
               <AppButton
                 testID={`new-game-length-${choice}`}
+                inRow
                 title={choice === CUSTOM ? t("newGame.length.custom") : choice}
                 variant={selected ? "primary" : "secondary"}
                 selected={selected}

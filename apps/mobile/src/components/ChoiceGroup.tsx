@@ -55,6 +55,7 @@ export function ChoiceGroup<Value extends string>({
             <AppButton
               testID={testID === undefined ? undefined : `${testID}-${value}`}
               title={label}
+              inRow={row}
               variant={value === selected ? "primary" : "secondary"}
               selected={value === selected}
               onPress={() => {

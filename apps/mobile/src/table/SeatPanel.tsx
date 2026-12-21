@@ -24,11 +24,15 @@ import {
   turnPillText,
 } from "./seatText";
 import { useCountUp } from "./useCountUp";
+import { useSuitText } from "./useSuitText";
 import { TableText } from "./TableText";
 
 const ACTIVE_BORDER_WIDTH = 2;
-/** The badge area keeps this height, so a pill coming or going never moves the lines below. */
-const PILL_AREA_HEIGHT = 48;
+/**
+ * The badge area has room for two pills, so one coming or going never moves
+ * the lines below. Only a larger device text size makes it grow.
+ */
+const PILL_AREA_MIN_HEIGHT = 56;
 
 interface SeatPanelProps {
   readonly seat: SeatInfo;
@@ -54,7 +58,7 @@ interface SeatPanelProps {
 /**
  * One player's place at the table (A-10, restyled in A-25a). An opponent's
  * panel has a fixed layout, from the top: the name, an area
- * of fixed height for pills (dealer, contract or call), the tricks line,
+ * for two pills (dealer, contract or call), the tricks line,
  * the score and the cards left. The viewer's panel lays the same parts out
  * in a row. A brass border turns gold for the player the game waits for,
  * fading from one player to the next (A-20); a bot's "Thinking…" is left to
@@ -155,7 +159,7 @@ export const SeatPanel = memo(function SeatPanel({
       <TableText variant="label" numberOfLines={1} ellipsizeMode="tail">
         {tableName(t, seat.side, seat.player, names)}
       </TableText>
-      <View style={[styles.pills, { gap: spacing.xs, height: PILL_AREA_HEIGHT }]}>
+      <View style={[styles.pills, { gap: spacing.xs, minHeight: PILL_AREA_MIN_HEIGHT }]}>
         {pills.map((pill) => (
           <FadeInText key={pill.text} fadeMs={fadeMs}>
             <Pill text={pill.text} tone={pill.tone} />
@@ -186,6 +190,7 @@ export const SeatPanel = memo(function SeatPanel({
 function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }) {
   const { colors, radius, spacing } = useTheme();
   const gold = tone === "gold";
+  const suitText = useSuitText("gold");
   return (
     <View
       style={{
@@ -204,7 +209,7 @@ function Pill({ text, tone }: { readonly text: string; readonly tone: PillTone }
           tone === "muted" && { color: colors.onTableMuted },
         ]}
       >
-        {text}
+        {gold ? suitText(text) : text}
       </TableText>
     </View>
   );

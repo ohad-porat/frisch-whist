@@ -25,6 +25,46 @@ const FOUR_COLORS: Readonly<Record<Suit, string>> = {
   [Suit.Clubs]: "#1b8a3c",
 };
 
+/** The suit's colour on white, as on the cards. */
 export function suitColor(suit: Suit, deckColors: DeckColors): string {
   return (deckColors === "four" ? FOUR_COLORS : TWO_COLORS)[suit];
+}
+
+/**
+ * What a suit symbol is drawn on, off the cards: the page's surface in light
+ * or dark mode, or gold (a selected choice, the bid button, a gold pill).
+ */
+export type SuitSurface = "light" | "dark" | "gold";
+
+interface SuitInks {
+  readonly black: string;
+  readonly red: string;
+  /** Diamonds and clubs in the four-colour deck. */
+  readonly blue: string;
+  readonly green: string;
+}
+
+/** The cards' colours are lost on dark and on gold, so each has its own shades. */
+const INKS: Readonly<Record<Exclude<SuitSurface, "light">, SuitInks>> = {
+  dark: { black: "#F2E8D5", red: "#EF6B61", blue: "#7FB0F5", green: "#6CC788" },
+  gold: { black: CARD_INK, red: "#8F0E0E", blue: "#143F85", green: "#0B4F20" },
+};
+
+/** The suit's colour on `surface`; a test checks the contrast of each. */
+export function suitColorOn(surface: SuitSurface, suit: Suit, deckColors: DeckColors): string {
+  if (surface === "light") {
+    return suitColor(suit, deckColors);
+  }
+  const inks = INKS[surface];
+  const four = deckColors === "four";
+  switch (suit) {
+    case Suit.Clubs:
+      return four ? inks.green : inks.black;
+    case Suit.Diamonds:
+      return four ? inks.blue : inks.red;
+    case Suit.Hearts:
+      return inks.red;
+    case Suit.Spades:
+      return inks.black;
+  }
 }

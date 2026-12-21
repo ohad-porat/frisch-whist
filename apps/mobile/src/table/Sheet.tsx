@@ -6,6 +6,8 @@ import { useFont } from "../fonts";
 import { useI18n } from "../i18n";
 import { useMaxFontScale, useTheme } from "../theme";
 
+import { useSuitText } from "./useSuitText";
+
 const CHOICE_HEIGHT = 48;
 const ACTION_HEIGHT = 52;
 const DISABLED_OPACITY = 0.35;
@@ -90,6 +92,7 @@ export function ChoiceRow({ children }: { readonly children: ReactNode }) {
 interface ChoiceProps {
   readonly label: string;
   readonly accessibilityLabel: string;
+  /** Must show on the button as it is now, selected or not. */
   readonly labelColor?: string | undefined;
   readonly selected: boolean;
   readonly disabled: boolean;
@@ -133,7 +136,7 @@ export function SheetChoice({
         style={[
           typography.button,
           styles.choiceLabel,
-          { color: selected ? colors.onAccent : (labelColor ?? colors.text) },
+          { color: labelColor ?? (selected ? colors.onAccent : colors.text) },
           font(typography.button.fontWeight, label),
         ]}
       >
@@ -164,6 +167,7 @@ export function SheetButton({
   const { colors, radius, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
   const font = useFont();
+  const suitText = useSuitText("gold");
   return (
     <Pressable
       testID={testID}
@@ -194,7 +198,7 @@ export function SheetButton({
           font(typography.button.fontWeight, title),
         ]}
       >
-        {title}
+        {primary ? suitText(title) : title}
       </Text>
     </Pressable>
   );
