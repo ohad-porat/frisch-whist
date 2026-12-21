@@ -239,8 +239,8 @@ First store release with Easy and Medium bots, on Google Play only; an iOS relea
 
 - [x] **R-01 Store accounts and app identity**
       App name, bundle ID / package name, Google Play account (owner action), current store requirements checked.
-- [ ] **R-02 EAS setup**
-      `eas.json` profiles (development, preview, production), version and build numbers, secrets, documented build commands.
+- [x] **R-02 EAS setup**
+      `eas.json` profiles (preview, production), version and build numbers, documented build commands.
 - [ ] **R-03 Crash reporting**
       Crash and error reporting in release builds, no analytics and no personal data. Source maps uploaded so stack traces are readable.
 - [x] **R-04 Branding**

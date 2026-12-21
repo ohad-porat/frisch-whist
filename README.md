@@ -95,6 +95,23 @@ The web build is a development aid only, for quick checks in a browser. iOS and 
 
 All text comes from translation files (English and Hebrew so far), and the layout direction follows the language. Expo Go ignores a runtime change of layout direction, so switching between Hebrew and English there changes the text but not the direction; see `docs/ARCHITECTURE.md`.
 
+### Store builds
+
+Store builds are made by [EAS Build](https://docs.expo.dev/build/introduction/) on Expo's servers, from the profiles in `apps/mobile/eas.json`. Only Android is released for now. Sign in once with `pnpm --filter @frisch-whist/mobile exec eas login`, then, from `apps/mobile`:
+
+```bash
+pnpm exec eas build --platform android --profile preview
+```
+
+```bash
+pnpm exec eas build --platform android --profile production
+```
+
+- **preview:** a signed APK to install by hand on a phone, from the link EAS prints.
+- **production:** an Android App Bundle (AAB) to upload to Google Play.
+
+The version players see is `expo.version` in `app.json`. The build number (`versionCode`) is kept by EAS (`appVersionSource: remote`) and goes up by one on every production build. EAS made the upload key on the first build and keeps it; `pnpm exec eas credentials` shows it and downloads a backup. Google Play App Signing holds the key that signs the app on the store.
+
 ## Engine principles
 
 - **Pure, functional core:** `applyAction(state, action) -> state` and `getLegalActions(state, player)`, with no hidden mutation.
