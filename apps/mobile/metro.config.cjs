@@ -1,8 +1,10 @@
 // @ts-check
-const { getDefaultConfig } = require("expo/metro-config");
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
+// Expo's default config plus a debug ID in every bundle, which ties a release
+// build to the source maps uploaded for it so crash stack traces are readable.
 /** @type {import("expo/metro-config").MetroConfig} */
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 
 // Workspace packages (engine) are TypeScript source with ESM-style relative
 // imports such as "./cards.js" that point at "cards.ts". tsc understands this

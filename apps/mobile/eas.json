@@ -6,7 +6,10 @@
   "build": {
     "base": {
       "node": "22.12.0",
-      "pnpm": "10.20.0"
+      "pnpm": "10.20.0",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://e79e06ae80ee9b63177532b53d96b63f@o4512641116798976.ingest.de.sentry.io/4512641123024976"
+      }
     },
     "preview": {
       "extends": "base",
