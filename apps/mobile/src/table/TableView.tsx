@@ -315,7 +315,12 @@ export function TableView({
 
   const canDeclare =
     view.phase === "declaration" && animation === null && game.legalActions.length > 0;
-  const canBid = view.phase === "auction" && animation === null && game.legalActions.length > 0;
+  // The view is already in the next auction while the summary of the last round shows.
+  const canBid =
+    view.phase === "auction" &&
+    animation === null &&
+    roundEnd === null &&
+    game.legalActions.length > 0;
   const canPlay = view.phase === "play" && animation === null && game.legalActions.length > 0;
   const playable = useMemo(
     () => (canPlay ? playableCards(game.legalActions) : NO_CARDS),
