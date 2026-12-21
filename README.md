@@ -112,6 +112,10 @@ pnpm exec eas build --platform android --profile production
 
 The version players see is `expo.version` in `app.json`. The build number (`versionCode`) is kept by EAS (`appVersionSource: remote`) and goes up by one on every production build. EAS made the upload key on the first build and keeps it; `pnpm exec eas credentials` shows it and downloads a backup. Google Play App Signing holds the key that signs the app on the store.
 
+### Crash reporting
+
+Release builds from EAS report crashes and errors to [Sentry](https://sentry.io) (`src/crashReporting`): nothing else is sent, no analytics, sessions, tracing or screenshots, and no personal data. Sentry is off in development, in tests and in the CI builds, which have no DSN. The DSN is `EXPO_PUBLIC_SENTRY_DSN` in the EAS profiles. The Sentry plugin uploads source maps during each EAS build so stack traces point at the original code; it needs a Sentry auth token, kept as the EAS secret `SENTRY_AUTH_TOKEN` and never in the repo.
+
 ## Engine principles
 
 - **Pure, functional core:** `applyAction(state, action) -> state` and `getLegalActions(state, player)`, with no hidden mutation.

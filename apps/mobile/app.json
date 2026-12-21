@@ -49,7 +49,14 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "@sentry/react-native",
+        {
+          "organization": "ohadyssey",
+          "project": "frisch-whist"
+        }
+      ]
     ],
     "locales": {
       "en": {
