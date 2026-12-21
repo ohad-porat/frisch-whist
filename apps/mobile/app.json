@@ -68,6 +68,12 @@
           "app_name": "פריש וויסט"
         }
       }
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4a6c379f-f501-4f6a-b699-b852f8027126"
+      }
+    },
+    "owner": "ohadp23"
   }
 }
