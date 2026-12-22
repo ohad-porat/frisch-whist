@@ -1,6 +1,6 @@
 import type { GameEvent, Player } from "@frisch-whist/engine";
 
-import type { ShownEvents } from "../game/tableFeed";
+import { type ShownEvents, eventsSince } from "../game/tableFeed";
 import { describeEvent } from "../i18n/engineText";
 import type { Translate } from "../i18n/translate";
 import type { PlayerNames } from "../names/names";
@@ -48,9 +48,7 @@ export function announcementSince(
   names: PlayerNames,
   turnStarted: boolean,
 ): Announcement {
-  const fresh = Math.min(Math.max(shown.count - lastCount, 0), shown.recent.length);
-  const sentences = shown.recent
-    .slice(shown.recent.length - fresh)
+  const sentences = eventsSince(shown, lastCount)
     .filter((event) => isAnnounced(event, viewer))
     .map((event) => describeEvent(t, event, viewer, names));
   if (turnStarted) {

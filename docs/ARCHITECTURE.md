@@ -197,12 +197,12 @@ Inter draws English text and numbers and Heebo draws Hebrew, both bundled in `as
 
 `apps/mobile/src/settings/` keeps the player's settings on the device.
 
-- **One versioned record.** Appearance, animation speed, card back colour, house rules, sound and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
+- **One versioned record.** Appearance, animation speed, card back colour, house rules, sounds, vibration and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
 - **Validated on every load.** `parseSettings` never throws: missing or broken data gives the defaults, and each invalid field falls back to its own default without discarding the others. The last game setup is checked by the engine's `createGameConfig` and `BOT_LEVELS`, so a setup saved before a rules change is dropped instead of starting an invalid game.
 - **The language stays apart** in its own key (`i18n/languageStore.ts`): it is needed before the first render and across the reload a direction change triggers, which the settings provider does not handle.
 - **Storage behind an interface.** `settingsStore.ts` takes a two-method key-value interface: AsyncStorage in the app, a map in the tests, so the tests load no native module.
 - **`SettingsProvider`** loads the settings before rendering anything (no flash of the wrong theme), applies `update` at once and saves in an effect. A failed write is logged in development and otherwise ignored: the change still holds until the app closes.
-- **Sound** is stored but not shown until there are sounds (Phase 6): a switch that does nothing would confuse players.
+- **Sounds and vibration** are two separate on/off settings, both on by default (see [Sounds and haptics](#sounds-and-haptics-r-05)).
 - **Animation speed** maps to a duration factor for the animations (A-11) and to the session's `botDelayMs`.
 
 ## Game setup (A-08)
@@ -287,6 +287,16 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **Frisch:** the feed holds `frischCompleted` like the other animated events, so bots wait while the cards change hands. The human's passed cards leave the hand towards their receiver (a Reanimated `exiting` keyframe, set while they are raised in a frisch), the received ones come in from their giver (`entering`). The other players' cards cross the table face down, from seat to seat, in place of the trick (`FrischPassArea`).
 - **Panels and seats:** the middle row's content is keyed by what it shows, so a change fades the old panel out and the new one in. Calls fade in, keyed by their text; the turn outline is a separate layer that fades between players; the received-card frame fades in and out.
 - **End of a round:** the engine scores a round and deals the next in the move of its last card, so the view moves on while the table still shows that card and its trick. The table treats the round as over as soon as its end is among the pending events (`pendingRoundEnd`): hands empty, seats paused, the round line and centre still name the ended round, and the scores stay at their old totals (`shownScores`) until the summary shows. Then the summary rows come in one by one and each seat's score counts to its new total (`useCountUp`).
+
+## Sounds and haptics (R-05)
+
+- **From the events:** `effects/gameEffects.ts` (pure) maps each engine event to a sound and a haptic. Every card and trick is heard, but only the human's own cards, tricks and results are felt, plus the start of their turn. Whether a round went well is whether the contract was made, not the sign of the score: a failed zero can score positive.
+- **In step with the table:** `useGameEffects` plays the events as the feed shows them, as the announcements do, so a resumed game starts silent; a new game's first deal, shown before the table mounts, is played as it mounts. A won trick is heard when it is collected, after its pause.
+- **The files** in `assets/sounds/` are made by code (`pnpm --filter @frisch-whist/mobile sounds:generate`, the same output on every run) and committed, so they carry no licence. To replace one with a recording, put a file with the same name in its place and drop it from the script.
+- **Ready before the first deal:** `SoundProvider`, at the root of the app, loads the sounds and runs each once muted, because on Android the first sound an app plays can be lost while the audio output starts.
+- **Vibration strength:** Android uses React Native's `Vibration`, at the phone's default strength; `expo-haptics` is too weak there and is used on iOS only. Known limit: on one tested phone the short tap is still not felt, only the longer result patterns.
+- **Good manners:** sounds mix with the music the player is listening to and obey the phone's silent mode. A sound or haptic that fails never stops the game.
+- **Permissions:** `expo-audio` asks for the microphone and for background playback by default; its plugin options in `app.json` turn both off.
 
 ## Save and resume (A-16)
 

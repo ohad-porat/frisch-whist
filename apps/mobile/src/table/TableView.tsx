@@ -23,6 +23,7 @@ import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import Animated, { FadeInDown, FadeOut, useReducedMotion } from "react-native-reanimated";
 
 import { type Selection, keepSelection, playableCards, tapCard } from "../game/cardSelection";
+import { useGameEffects } from "../effects";
 import {
   type FrischChoice,
   NO_FRISCH_CHOICE,
@@ -385,12 +386,9 @@ export function TableView({
     : canPlay
       ? t("gameScreen.cardHint.play")
       : null;
-  useAnnouncements(
-    table.shown,
-    view.player,
-    names,
-    game.legalActions.length > 0 && animation === null && roundEnd === null,
-  );
+  const yourTurn = game.legalActions.length > 0 && animation === null && roundEnd === null;
+  useAnnouncements(table.shown, view.player, names, yourTurn);
+  useGameEffects(table, yourTurn, timings.trickPauseMs);
 
   const gestures = useHandGestures({
     cards: hand,

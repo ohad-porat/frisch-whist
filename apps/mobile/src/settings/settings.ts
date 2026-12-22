@@ -65,8 +65,10 @@ export interface Settings {
   readonly deckColors: DeckColors;
   /** How this player's group plays; every new game uses them. */
   readonly houseRules: RulesConfig;
-  /** Stored now; nothing plays sounds until Phase 6, so the screen hides it. */
+  /** Sound effects on the table (R-05). */
   readonly sound: boolean;
+  /** Vibration on the table (R-05). */
+  readonly haptics: boolean;
   readonly lastGameSetup: GameSetup | null;
 }
 
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   deckColors: "two",
   houseRules: DEFAULT_RULES,
   sound: true,
+  haptics: true,
   lastGameSetup: null,
 });
 
@@ -143,6 +146,7 @@ export function parseSettings(stored: string | null): Settings {
     deckColors: oneOf(DECK_COLORS, raw.deckColors) ?? DEFAULT_SETTINGS.deckColors,
     houseRules: parseHouseRules(raw.houseRules) ?? DEFAULT_SETTINGS.houseRules,
     sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
+    haptics: typeof raw.haptics === "boolean" ? raw.haptics : DEFAULT_SETTINGS.haptics,
     lastGameSetup: parseGameSetup(raw.lastGameSetup),
   };
 }
