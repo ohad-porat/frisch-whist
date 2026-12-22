@@ -26,11 +26,12 @@ appId: ${APP_ID}
 - tapOn:
     id: new-game-start
 # A saved game from an earlier run is replaced: the dialog asking first
-# shows a moment after the tap, and has no test ids.
+# shows a moment after the tap, and has no test ids. In a first game a tip
+# (R-05) can open over the table at once, and then hides it from Maestro.
 - repeat:
     while:
       notVisible:
-        id: table
+        id: "table|tip-.*"
     times: 20
     commands:
       - runFlow:
@@ -39,4 +40,4 @@ appId: ${APP_ID}
           commands:
             - tapOn: "Start over|התחלה מחדש"
 - assertVisible:
-    id: table
+    id: "table|tip-.*"
