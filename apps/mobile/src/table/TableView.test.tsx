@@ -288,6 +288,33 @@ describe("TableView at the end of a round", () => {
   });
 });
 
+describe("TableView first-game tips (R-05)", () => {
+  it.each([
+    ["auction", "auction"],
+    ["declaration", "declaration"],
+    ["play", "play"],
+  ] as const)("explains the %s when the human is to act", async (phase, tip) => {
+    await renderTable(tableSnapshot(playUntil(awaits(phase))));
+    expect(screen.getByTestId(`tip-${tip}`)).toBeTruthy();
+  });
+
+  it("explains a frisch", async () => {
+    await renderTable(tableSnapshot(playUntil(awaits("frisch"), { choose: passFirst })));
+    expect(screen.getByTestId("tip-frisch")).toBeTruthy();
+  });
+
+  it("explains the scores at the round summary", async () => {
+    const fixture = playUntil((state) => state.roundsPlayed === 1);
+    await renderTable(withRoundEnd(tableSnapshot(fixture), fixture.events));
+    expect(screen.getByTestId("tip-summary")).toBeTruthy();
+  });
+
+  it("shows nothing while another player acts", async () => {
+    await renderTable(tableSnapshot(playUntil(awaits("auction", 1))));
+    expect(screen.queryByTestId("tip-close")).toBeNull();
+  });
+});
+
 describe("TableView at game over", () => {
   it("ranks the players on the scoreboard, highest first (A-27)", async () => {
     const table = tableSnapshot(playUntil((state) => state.phase === "gameOver"));

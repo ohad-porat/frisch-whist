@@ -51,6 +51,7 @@ import type { TableSnapshot } from "../game/tableFeed";
 import { tableSizes } from "../game/tableSizes";
 import { type Translate, useI18n } from "../i18n";
 import { animationDurationFactor, useSettings } from "../settings";
+import { FirstGameTip, type TipId } from "../tips";
 import { MaxFontScale, TABLE_MAX_FONT_SCALE, useTheme } from "../theme";
 
 import { BidPicker } from "./BidPicker";
@@ -444,6 +445,18 @@ export function TableView({
     countMs: timings.scoreCountMs,
   };
   const centre = tableCentre(view);
+  // The stage a first-game tip explains (R-05): what the human is to do now.
+  const tip: TipId | null = canBid
+    ? "auction"
+    : canFrisch
+      ? "frisch"
+      : canDeclare
+        ? "declaration"
+        : canPlay
+          ? "play"
+          : roundEnd !== null && view.phase !== "gameOver" && !autoContinue
+            ? "summary"
+            : null;
   // The auction's and declaration's own layout, until the round is over (A-26).
   const bidding =
     (view.phase === "auction" || view.phase === "declaration") && !roundOver && roundEnd === null;
@@ -625,6 +638,8 @@ export function TableView({
                 timings={timings}
               />
             </View>
+            {/* One modal at a time: a tip waits while the scoreboard is open. */}
+            <FirstGameTip tip={scoreboardOpen ? null : tip} />
             <Scoreboard
               visible={scoreboardOpen}
               rounds={rounds.rounds}

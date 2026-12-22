@@ -20,6 +20,23 @@ appId: ${APP_ID}
       id: home-new-game
     timeout: 60000
 - runFlow: start-game.yaml
+# The first game's tips (R-05) cover the table: skip them all at the first one.
+# Expo Go keeps its state between runs, so there they may be gone already.
+- runFlow:
+    when:
+      true: ${APP_ID != "host.exp.Exponent"}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: tip-skip
+          timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: tip-skip
+    commands:
+      - tapOn:
+          id: tip-skip
 - runFlow: play-to-game-over.yaml
 - assertVisible:
     id: game-over

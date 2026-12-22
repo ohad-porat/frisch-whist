@@ -247,7 +247,7 @@ First store release with Easy and Medium bots, on Google Play only; an iOS relea
       App icon, Android adaptive icon, splash screen, localized app name.
       Decided: the icon comes from the design canvas (see Design refresh in Phase 5); its SVG is kept in the repo as the source, and a script makes every PNG from it. The app is named Frisch Whist in English and פריש וויסט in Hebrew; the game itself is still called Israeli Whist in the docs.
       Done: `assets/brand/icon.svg` and `mascot.svg` are the sources, and `brand:generate` makes the iOS icon (no alpha channel), the Android adaptive layers (the character inside the safe zone, a monochrome layer for themed icons), the splash image and the favicon. The splash uses `expo-splash-screen` on the light or dark page colour. The name under the icon follows the device language through `locales` in `app.json`, checked against `app.title` by a test.
-- [ ] **R-05 Polish**
+- [x] **R-05 Polish**
       Sounds and haptics (with off switches), animation speed, a short first-game walkthrough or rules screen.
 - [ ] **R-06 Privacy policy and store compliance**
       Privacy policy at a public URL (covering crash reports only), Google Play data safety form, age ratings.

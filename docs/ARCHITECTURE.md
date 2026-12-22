@@ -197,7 +197,7 @@ Inter draws English text and numbers and Heebo draws Hebrew, both bundled in `as
 
 `apps/mobile/src/settings/` keeps the player's settings on the device.
 
-- **One versioned record.** Appearance, animation speed, card back colour, house rules, sounds, vibration and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
+- **One versioned record.** Appearance, animation speed, card back colour, house rules, sounds, vibration, the tips already seen and the last game setup are stored as JSON under one AsyncStorage key, with a `version` field. Data with another version is ignored rather than migrated; there is nothing to migrate yet.
 - **Validated on every load.** `parseSettings` never throws: missing or broken data gives the defaults, and each invalid field falls back to its own default without discarding the others. The last game setup is checked by the engine's `createGameConfig` and `BOT_LEVELS`, so a setup saved before a rules change is dropped instead of starting an invalid game.
 - **The language stays apart** in its own key (`i18n/languageStore.ts`): it is needed before the first render and across the reload a direction change triggers, which the settings provider does not handle.
 - **Storage behind an interface.** `settingsStore.ts` takes a two-method key-value interface: AsyncStorage in the app, a map in the tests, so the tests load no native module.
@@ -297,6 +297,13 @@ The human plays cards, and the table animates deals, played cards and won tricks
 - **Vibration strength:** Android uses React Native's `Vibration`, at the phone's default strength; `expo-haptics` is too weak there and is used on iOS only. Known limit: on one tested phone the short tap is still not felt, only the longer result patterns.
 - **Good manners:** sounds mix with the music the player is listening to and obey the phone's silent mode. A sound or haptic that fails never stops the game.
 - **Permissions:** `expo-audio` asks for the microphone and for background playback by default; its plugin options in `app.json` turn both off.
+
+## First-game tips (R-05)
+
+- **One tip per stage:** the auction, a frisch, the declaration, card play and the round summary each have a short tip (`tips/tips.ts`), shown the first time the human has to act there. `TableView` names the stage; `FirstGameTip` shows its tip if it is not in `settings.seenTips`.
+- **Nothing to pause:** at every one of these stages the game already waits for the human, so the tips add nothing to the game logic. They sit at the top of the screen, leaving the hand and the controls in view.
+- **Skipping:** the first tip can skip them all, for players who know the game, and the settings screen can bring them back. Both only change `seenTips`.
+- **Texts** are `tips.*` in the translation files. They leave out anything a house rule can change.
 
 ## Save and resume (A-16)
 
