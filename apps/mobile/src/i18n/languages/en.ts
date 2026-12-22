@@ -204,6 +204,10 @@ export const en = {
       normal: "Normal",
       fast: "Fast",
     },
+    sound: "Sounds",
+    haptics: "Vibration",
+    on: "On",
+    off: "Off",
     cardBack: {
       title: "Card back",
       red: "Red",

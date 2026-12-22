@@ -9,7 +9,6 @@ import { useTheme } from "../theme";
 import { CardBackPicker } from "./CardBackPicker";
 import { HouseRulesPicker } from "./HouseRulesPicker";
 
-// The sound setting is saved but not shown until there are sounds (Phase 6).
 export function SettingsScreen() {
   const { t, language, setLanguage } = useI18n();
   const { settings, update } = useSettings();
@@ -51,6 +50,22 @@ export function SettingsScreen() {
             update({ animationSpeed });
           }}
         />
+        {(["sound", "haptics"] as const).map((setting) => (
+          <ChoiceGroup
+            key={setting}
+            testID={`settings-${setting}`}
+            title={t(`settings.${setting}`)}
+            layout="row"
+            choices={[
+              { value: "on", label: t("settings.on") },
+              { value: "off", label: t("settings.off") },
+            ]}
+            selected={settings[setting] ? "on" : "off"}
+            onSelect={(value) => {
+              update({ [setting]: value === "on" });
+            }}
+          />
+        ))}
         <CardBackPicker
           t={t}
           selected={settings.cardBack}

@@ -56,6 +56,14 @@
           "organization": "ohadyssey",
           "project": "frisch-whist"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "locales": {

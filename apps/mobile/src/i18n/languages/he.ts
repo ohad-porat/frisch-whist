@@ -198,6 +198,10 @@ export const he = {
       normal: "רגילה",
       fast: "מהירה",
     },
+    sound: "צלילים",
+    haptics: "רטט",
+    on: "פועל",
+    off: "כבוי",
     cardBack: {
       title: "גב הקלפים",
       red: "אדום",

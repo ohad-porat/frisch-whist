@@ -35,6 +35,7 @@ const CUSTOM: Settings = {
   deckColors: "four",
   houseRules: { ...DEFAULT_RULES, frischDirection: "left", cancelledRound: "count" },
   sound: false,
+  haptics: false,
   lastGameSetup: SETUP,
 };
 
@@ -98,6 +99,8 @@ describe("parseSettings", () => {
     ["deckColors", 4],
     ["sound", "yes"],
     ["sound", 0],
+    ["haptics", "on"],
+    ["haptics", null],
   ] as const)("resets only an invalid %s (%j) to its default", (field, value) => {
     expect(parseSettings(stored({ [field]: value }))).toEqual({
       ...CUSTOM,

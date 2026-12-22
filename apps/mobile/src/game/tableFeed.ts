@@ -79,6 +79,12 @@ export interface ShownEvents {
   readonly recent: readonly GameEvent[];
 }
 
+/** The events shown after the first `count`, oldest first. */
+export function eventsSince(shown: ShownEvents, count: number): readonly GameEvent[] {
+  const fresh = Math.min(Math.max(shown.count - count, 0), shown.recent.length);
+  return shown.recent.slice(shown.recent.length - fresh);
+}
+
 /** How many shown events the feed keeps; more than any one step shows. */
 const RECENT_EVENTS = 32;
 

@@ -15,6 +15,8 @@ module.exports = {
     // Native storage has no implementation under Jest: use the package's mock.
     "^@react-native-async-storage/async-storage$":
       "@react-native-async-storage/async-storage/jest/async-storage-mock",
+    // Audio players are native.
+    "^expo-audio$": "<rootDir>/src/test/audioMock.ts",
     // Animations finish at once (see the mock); the worklet runtime is native.
     "^react-native-reanimated$": "<rootDir>/src/test/reanimatedMock.tsx",
     "^react-native-worklets$": "react-native-worklets/src/mock",
