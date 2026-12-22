@@ -57,6 +57,7 @@ export function HomeScreen({ navigation }: ScreenProps<"Home">) {
             <AppButton
               testID="home-rules"
               size="medium"
+              inRow
               title={t("screens.rules")}
               onPress={() => {
                 navigation.navigate("Rules");
@@ -67,6 +68,7 @@ export function HomeScreen({ navigation }: ScreenProps<"Home">) {
             <AppButton
               testID="home-settings"
               size="medium"
+              inRow
               title={t("screens.settings")}
               onPress={() => {
                 navigation.navigate("Settings");
@@ -77,6 +79,7 @@ export function HomeScreen({ navigation }: ScreenProps<"Home">) {
             <AppButton
               testID="home-about"
               size="medium"
+              inRow
               title={t("screens.about")}
               onPress={() => {
                 navigation.navigate("About");

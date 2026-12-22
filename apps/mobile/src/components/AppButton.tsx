@@ -16,6 +16,8 @@ interface AppButtonProps {
   readonly subtitle?: string | undefined;
   /** `regular` everywhere but the home screen's menu (A-24). */
   readonly size?: ButtonSize;
+  /** The button shares a row with others: its title stays on one line. */
+  readonly inRow?: boolean;
 }
 
 export type ButtonSize = "regular" | "medium" | "large";
@@ -27,7 +29,7 @@ const BUTTON_HEIGHTS: Readonly<Record<ButtonSize, number>> = {
   large: 56,
 };
 /**
- * Medium buttons share a row (the home screen's menu), so they are narrow:
+ * Buttons that share a row are narrow:
  * less side padding, and a title kept on one line, shrunk to fit rather
  * than broken inside a word ("Setting/s").
  */
@@ -47,13 +49,13 @@ export function AppButton({
   testID,
   subtitle,
   size = "regular",
+  inRow = false,
 }: AppButtonProps) {
   const { colors, radius, spacing, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
   const font = useFont();
   const primary = variant === "primary";
   const color = primary ? colors.onAccent : colors.text;
-  const inRow = size === "medium";
   return (
     <Pressable
       testID={testID}
@@ -81,7 +83,12 @@ export function AppButton({
           adjustsFontSizeToFit: true,
           minimumFontScale: ROW_BUTTON_MIN_SCALE,
         })}
-        style={[typography.button, { color }, font(typography.button.fontWeight, title)]}
+        style={[
+          typography.button,
+          styles.centred,
+          { color },
+          font(typography.button.fontWeight, title),
+        ]}
       >
         {title}
       </Text>
@@ -90,7 +97,7 @@ export function AppButton({
           maxFontSizeMultiplier={maxFontScale}
           style={[
             typography.caption,
-            styles.subtitle,
+            styles.centred,
             { color },
             font(typography.caption.fontWeight, subtitle),
           ]}
@@ -108,5 +115,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: StyleSheet.hairlineWidth,
   },
-  subtitle: { textAlign: "center" },
+  centred: { textAlign: "center" },
 });

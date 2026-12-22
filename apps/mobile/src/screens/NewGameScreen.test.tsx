@@ -38,6 +38,16 @@ describe("NewGameScreen", () => {
     );
   });
 
+  it("keeps the game length choices on one line", async () => {
+    await renderNewGame();
+    for (const label of ["Target score", "Other"]) {
+      expect(screen.getByText(label).props).toMatchObject({
+        numberOfLines: 1,
+        adjustsFontSizeToFit: true,
+      });
+    }
+  });
+
   it("asks before replacing a saved game", async () => {
     savedGames.save(SAVED_GAME);
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);

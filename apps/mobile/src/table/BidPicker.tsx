@@ -2,10 +2,11 @@ import { type Action, type Bid, NO_TRUMP, STRAINS } from "@frisch-whist/engine";
 import { useMemo, useState } from "react";
 
 import { bidGrid, chooseNumber, chooseStrain, initialBid, legalBids } from "../game/bidPicker";
-import { suitColor } from "../cards";
+import { suitColorOn } from "../cards";
 import { AppText } from "../components/AppText";
 import { bidName, strainName, useI18n } from "../i18n";
 import { useSettings } from "../settings";
+import { useTheme } from "../theme";
 
 import { shortBidText, strainSymbol } from "./bidText";
 import {
@@ -45,6 +46,7 @@ interface BidPickerProps {
 export function BidPicker({ legal, toBeat, received, onBid, onPass }: BidPickerProps) {
   const { t } = useI18n();
   const { settings } = useSettings();
+  const { scheme } = useTheme();
   const bids = useMemo(() => legalBids(legal), [legal]);
   const grid = useMemo(() => bidGrid(bids), [bids]);
   const [choice, setChoice] = useState<Bid | null>(() => initialBid(bids));
@@ -93,8 +95,16 @@ export function BidPicker({ legal, toBeat, received, onBid, onPass }: BidPickerP
               key={strain}
               testID={`bid-strain-${String(strain)}`}
               label={strainSymbol(t, strain)}
-              // Suits in their colour on the cards, two or four (A-18).
-              labelColor={strain === NO_TRUMP ? undefined : suitColor(strain, settings.deckColors)}
+              // Suits in their colours, two or four (A-18), in shades that show on the button.
+              labelColor={
+                strain === NO_TRUMP
+                  ? undefined
+                  : suitColorOn(
+                      choice?.strain === strain ? "gold" : scheme,
+                      strain,
+                      settings.deckColors,
+                    )
+              }
               accessibilityLabel={strainName(t, strain)}
               selected={choice?.strain === strain}
               disabled={choice === null || !grid.isLegal({ tricks: choice.tricks, strain })}
