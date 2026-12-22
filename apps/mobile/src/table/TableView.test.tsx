@@ -270,6 +270,22 @@ describe("TableView at the end of a round", () => {
     await fireEvent.press(screen.getByTestId("round-summary-continue"));
     expect(handlers.onAnimationDone).toHaveBeenCalledWith(7);
   });
+
+  it("keeps the bid sheet closed until the summary is read, when the human opens the next auction", async () => {
+    const fixture = playUntil(
+      (state) =>
+        state.roundsPlayed > 0 &&
+        state.phase === "auction" &&
+        state.toAct === 0 &&
+        state.highestBid === null,
+      { rounds: 8 },
+    );
+    const table = tableSnapshot(fixture);
+    expect(table.game.legalActions.length).toBeGreaterThan(0);
+    await renderTable(withRoundEnd(table, fixture.events));
+    expect(screen.getByTestId("round-summary-continue")).toBeTruthy();
+    expect(screen.queryByTestId("bid-picker")).toBeNull();
+  });
 });
 
 describe("TableView at game over", () => {
