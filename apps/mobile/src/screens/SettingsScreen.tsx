@@ -1,7 +1,7 @@
 import { DEFAULT_RULES } from "@frisch-whist/engine";
 import { View } from "react-native";
 
-import { ChoiceGroup, ScreenContainer, Section } from "../components";
+import { AppButton, ChoiceGroup, ScreenContainer, Section } from "../components";
 import { LANGUAGES, LANGUAGE_CODES, useI18n } from "../i18n";
 import { ANIMATION_SPEEDS, APPEARANCES, DECK_COLORS, useSettings } from "../settings";
 import { useTheme } from "../theme";
@@ -66,6 +66,17 @@ export function SettingsScreen() {
             }}
           />
         ))}
+        <Section testID="settings-tips" title={t("settings.tips.title")}>
+          <AppButton
+            testID="settings-tips-again"
+            title={t("settings.tips.showAgain")}
+            // Nothing seen yet: they will all show anyway.
+            disabled={settings.seenTips.length === 0}
+            onPress={() => {
+              update({ seenTips: [] });
+            }}
+          />
+        </Section>
         <CardBackPicker
           t={t}
           selected={settings.cardBack}

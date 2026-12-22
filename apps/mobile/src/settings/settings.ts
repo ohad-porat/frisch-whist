@@ -13,6 +13,7 @@ import {
 } from "@frisch-whist/engine";
 
 import { type PlayerNames, parsePlayerNames } from "../names/names";
+import { NO_TIPS_SEEN, type TipId, parseSeenTips } from "../tips/tips";
 
 /**
  * The player's saved settings (A-07): their types, defaults and the parser
@@ -69,6 +70,8 @@ export interface Settings {
   readonly sound: boolean;
   /** Vibration on the table (R-05). */
   readonly haptics: boolean;
+  /** The first-game tips not to show again (R-05). */
+  readonly seenTips: readonly TipId[];
   readonly lastGameSetup: GameSetup | null;
 }
 
@@ -83,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   houseRules: DEFAULT_RULES,
   sound: true,
   haptics: true,
+  seenTips: NO_TIPS_SEEN,
   lastGameSetup: null,
 });
 
@@ -147,6 +151,7 @@ export function parseSettings(stored: string | null): Settings {
     houseRules: parseHouseRules(raw.houseRules) ?? DEFAULT_SETTINGS.houseRules,
     sound: typeof raw.sound === "boolean" ? raw.sound : DEFAULT_SETTINGS.sound,
     haptics: typeof raw.haptics === "boolean" ? raw.haptics : DEFAULT_SETTINGS.haptics,
+    seenTips: parseSeenTips(raw.seenTips),
     lastGameSetup: parseGameSetup(raw.lastGameSetup),
   };
 }

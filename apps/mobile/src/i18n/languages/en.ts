@@ -208,6 +208,10 @@ export const en = {
     haptics: "Vibration",
     on: "On",
     off: "Off",
+    tips: {
+      title: "Tutorial",
+      showAgain: "Show again",
+    },
     cardBack: {
       title: "Card back",
       red: "Red",
@@ -247,6 +251,32 @@ export const en = {
         count: "Counted",
         hint: "Nobody scores either way. Replayed: the same dealer deals again and the round doesn't count toward the game length.",
       },
+    },
+  },
+  // Shown one at a time in the first game (R-05). House rules can change the
+  // numbers in the rules, so the tips leave those out.
+  tips: {
+    close: "Got it",
+    skip: "Skip tutorial",
+    auction: {
+      title: "Trump auction",
+      body: "The highest bid chooses the trump suit. A bid is a number of tricks and a suit, and whoever wins the auction must take exactly that many. Weak hand? You can pass, but then you are out of this auction.",
+    },
+    frisch: {
+      title: "Frisch",
+      body: "Everyone passed, so each player swaps 3 cards before a new auction. It is a chance to improve your hand, for example by getting rid of a short suit.",
+    },
+    declaration: {
+      title: "Declaration",
+      body: "How many tricks will you take, exactly? One too many is a miss, just like one too few. The declarations of all four players may not add up to 13.",
+    },
+    play: {
+      title: "Playing cards",
+      body: "Tap a card to raise it, and tap it again to play it. Follow the suit led if you can; if not, play any card, trump included. The aim is to take exactly what you declared.",
+    },
+    summary: {
+      title: "Scoring",
+      body: "An exact hit scores the number of tricks squared, plus 10. A miss costs 10 points per trick of difference. Declaring zero has its own scoring. The full rules are on the home screen.",
     },
   },
   rules: {
