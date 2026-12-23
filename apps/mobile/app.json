@@ -77,10 +77,10 @@
       },
       "he": {
         "ios": {
-          "CFBundleDisplayName": "פריש וויסט"
+          "CFBundleDisplayName": "וויסט ישראלי"
         },
         "android": {
-          "app_name": "פריש וויסט"
+          "app_name": "וויסט ישראלי"
         }
       }
     },

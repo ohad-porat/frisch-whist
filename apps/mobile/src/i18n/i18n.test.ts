@@ -131,7 +131,7 @@ describe("interpolate", () => {
 describe("createTranslator", () => {
   it("translates plain messages", () => {
     expect(createTranslator("en")("app.title")).toBe("Frisch Whist");
-    expect(createTranslator("he")("app.title")).toBe("פריש וויסט");
+    expect(createTranslator("he")("app.title")).toBe("וויסט ישראלי");
   });
 
   it("picks English plural forms", () => {

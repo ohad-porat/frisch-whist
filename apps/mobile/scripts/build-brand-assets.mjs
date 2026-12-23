@@ -1,6 +1,7 @@
 // Makes the app icon, Android adaptive icon layers, splash image and favicon
-// in assets/ from the SVG sources in assets/brand/ (R-04). The PNGs are
-// committed; run this after changing a source:
+// in assets/, and the Google Play icon and feature graphics in store/ (R-08),
+// from the SVG sources in assets/brand/ (R-04). The PNGs are committed; run
+// this after changing a source:
 // `pnpm --filter @frisch-whist/mobile brand:generate`.
 //
 // - icon.svg: the iOS icon as drawn, and the source of the Android layers
@@ -11,7 +12,7 @@
 
 import { Buffer } from "node:buffer";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 
@@ -91,7 +92,13 @@ if (!mascot.includes(`viewBox="296 226 ${MASCOT_WIDTH} ${MASCOT_HEIGHT}"`)) {
 }
 
 function render(svg, width) {
-  return new Resvg(svg, { fitTo: { mode: "width", value: width } }).render();
+  return new Resvg(svg, {
+    fitTo: { mode: "width", value: width },
+    font: {
+      loadSystemFonts: false,
+      fontFiles: ["Inter", "Heebo"].map((font) => join(assets, "fonts", `${font}-ExtraBold.ttf`)),
+    },
+  }).render();
 }
 
 /**
@@ -104,7 +111,7 @@ function opaquePng({ width, height, pixels }) {
     const row = y * (width * 3 + 1);
     for (let x = 0; x < width; x++) {
       const from = (y * width + x) * 4;
-      if (pixels[from + 3] !== 255) throw new Error("the iOS icon must be opaque");
+      if (pixels[from + 3] !== 255) throw new Error("the image must be opaque");
       pixels.copy(rows, row + 1 + x * 3, from, from + 3);
     }
   }
@@ -129,6 +136,58 @@ function opaquePng({ width, height, pixels }) {
   ]);
 }
 
+// The Google Play feature graphics, 1024 x 500 with no alpha channel: the name
+// beside the character, in front of a fan of cards. Hebrew is mirrored.
+const FEATURE_WIDTH = 1024;
+const FEATURE_HEIGHT = 500;
+const FAN = ["QD", "KS", "JC", "AH"];
+const CARD_WIDTH = 180;
+const CARD_HEIGHT = CARD_WIDTH * 1.5;
+
+/** The faces' pale red, blue and yellow, stronger for a small picture. */
+const VIVID = [
+  [/#(f55|ff5556)\b/g, "#E5121D"],
+  [/#55a\b/g, "#1238D6"],
+  [/#(ff5|ffff58)\b/g, "#FFC400"],
+];
+
+function fanCard(name, index) {
+  const face = VIVID.reduce(
+    (svg, [pale, vivid]) => svg.replace(pale, vivid),
+    readFileSync(join(assets, "cards", `${name}.svg`), "utf8"),
+  ).replace(
+    "<svg ",
+    `<svg x="${-CARD_WIDTH / 2}" y="${-CARD_HEIGHT}" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" `,
+  );
+  const angle = (index - (FAN.length - 1) / 2) * 24;
+  return `<g transform="translate(0 470) rotate(${angle}) translate(0 -120)">${face}</g>`;
+}
+
+/** `centre`: the character's middle; `text`: attributes of the name's lines. */
+function featureGraphic({ centre, text, lines }) {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${FEATURE_WIDTH}" height="${FEATURE_HEIGHT}" viewBox="0 0 ${FEATURE_WIDTH} ${FEATURE_HEIGHT}">` +
+    `<rect width="${FEATURE_WIDTH}" height="${FEATURE_HEIGHT}" fill="#1F6B47"/>` +
+    `<g transform="translate(${centre} 0)"><circle cx="0" cy="300" r="290" fill="#2A7D55"/>` +
+    FAN.map(fanCard).join("") +
+    `<g transform="translate(0 126) scale(0.72) translate(-512 -226)">${mascotInner}</g></g>` +
+    `<g font-weight="800" fill="#F4ECDC" font-size="104" ${text}>` +
+    lines.map((line, index) => `<text y="${238 + index * 104}">${line}</text>`).join("") +
+    `</g></svg>`
+  );
+}
+
+const featureEnglish = featureGraphic({
+  centre: 724,
+  text: `font-family="Inter" letter-spacing="-3" transform="translate(72 0)"`,
+  lines: ["Frisch", "Whist"],
+});
+const featureHebrew = featureGraphic({
+  centre: 300,
+  text: `font-family="Heebo" text-anchor="end" transform="translate(952 0)"`,
+  lines: ["וויסט", "ישראלי"],
+});
+
 const outputs = {
   "icon.png": opaquePng(render(icon, SIZE)),
   "android-icon-background.png": render(
@@ -142,11 +201,14 @@ const outputs = {
   "android-icon-monochrome.png": render(square(monochrome(character)), SIZE).asPng(),
   "splash-icon.png": render(square(splash), SIZE).asPng(),
   "favicon.png": render(icon, 48).asPng(),
+  "../store/icon.png": render(icon, 512).asPng(),
+  "../store/en-US/feature-graphic.png": opaquePng(render(featureEnglish, FEATURE_WIDTH)),
+  "../store/he/feature-graphic.png": opaquePng(render(featureHebrew, FEATURE_WIDTH)),
 };
 
 for (const [name, png] of Object.entries(outputs)) {
   writeFileSync(join(assets, name), png);
-  console.log(`assets/${name}`);
+  console.log(relative(root, join(assets, name)));
 }
 
 // The home screen draws the mascot with react-native-svg: its markup without
