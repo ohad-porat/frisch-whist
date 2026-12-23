@@ -31,18 +31,33 @@ export function buildSentryOptions(
     enableCaptureFailedRequests: false,
     attachScreenshot: false,
     attachViewHierarchy: false,
-    beforeBreadcrumb: dropConsoleBreadcrumb,
-    beforeSend: stripUser,
+    beforeBreadcrumb: dropTextBreadcrumb,
+    beforeSend: stripIds,
   };
 }
 
-/** Console output can quote what the player typed (e.g. names): keep it out. */
-export function dropConsoleBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
-  return breadcrumb.category === "console" ? null : breadcrumb;
+/**
+ * Breadcrumbs that can quote what the player typed, such as names: console
+ * output, and touches, which carry the accessibility label of what was touched.
+ */
+const TEXT_CATEGORIES: ReadonlySet<string | undefined> = new Set([
+  "console",
+  "touch",
+  "ui.multiClick",
+]);
+
+export function dropTextBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
+  return TEXT_CATEGORIES.has(breadcrumb.category) ? null : breadcrumb;
 }
 
-/** Reports never identify the player, not even by an anonymous ID or IP. */
-export function stripUser(event: ErrorEvent): ErrorEvent {
+/**
+ * Removes the user and Sentry's random installation ID from errors reported
+ * by JavaScript. Native crashes and freezes do not pass through here and keep
+ * that ID, so the privacy policy (`site/privacy`) and the Play data safety
+ * form declare it.
+ */
+export function stripIds(event: ErrorEvent): ErrorEvent {
   delete event.user;
+  delete event.contexts?.device?.id;
   return event;
 }
