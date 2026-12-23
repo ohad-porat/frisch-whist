@@ -351,6 +351,13 @@ describe("TableView at game over", () => {
 });
 
 describe("TableView languages", () => {
+  it("keeps the scoreboard and the tips out of the table's left-to-right layout", async () => {
+    await renderTable(tableSnapshot(playUntil((state) => state.phase === "gameOver")), "he");
+    await fireEvent.press(screen.getByTestId("game-over-scoreboard"));
+    expect(within(screen.getByTestId("table")).queryByTestId("scoreboard")).toBeNull();
+    expect(screen.getByTestId("scoreboard")).toBeTruthy();
+  });
+
   it.each(["en", "he"] as const)("shows the auction in %s", async (language) => {
     const table = tableSnapshot(playUntil(awaits("auction")));
     await renderTable(table, language);

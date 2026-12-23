@@ -671,20 +671,21 @@ export function TableView({
                   timings={timings}
                 />
               </View>
-              {/* One modal at a time: a tip waits while the scoreboard is open. */}
-              <FirstGameTip tip={scoreboardOpen ? null : tip} />
-              <Scoreboard
-                visible={scoreboardOpen}
-                rounds={rounds.rounds}
-                viewer={view.player}
-                scores={view.scores}
-                progress={progressText(t, gameProgress(view, ending))}
-                onClose={() => {
-                  onScoreboardOpenChange(false);
-                }}
-              />
             </View>
           </GestureDetector>
+          {/* Outside the table, whose fixed left-to-right layout a modal would inherit. */}
+          {/* One modal at a time: a tip waits while the scoreboard is open. */}
+          <FirstGameTip tip={scoreboardOpen ? null : tip} />
+          <Scoreboard
+            visible={scoreboardOpen}
+            rounds={rounds.rounds}
+            viewer={view.player}
+            scores={view.scores}
+            progress={progressText(t, gameProgress(view, ending))}
+            onClose={() => {
+              onScoreboardOpenChange(false);
+            }}
+          />
         </PlayerNamesProvider>
       </CompactTable>
     </MaxFontScale>
