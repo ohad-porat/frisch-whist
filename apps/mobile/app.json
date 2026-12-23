@@ -2,7 +2,7 @@
   "expo": {
     "name": "Frisch Whist",
     "slug": "frisch-whist",
-    "version": "0.6.0",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
