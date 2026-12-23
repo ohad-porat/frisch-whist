@@ -320,6 +320,7 @@ export const en = {
     fontCredit:
       "Fonts: Inter by Rasmus Andersson and Heebo by Oded Ezer, under the SIL Open Font License 1.1.",
     version: "Version {version}",
+    privacy: "Privacy policy",
     cardGallery: "Card gallery (developers)",
     watchBots: "Bots-only game (developers)",
     botBench: "Bot runner bench (developers)",

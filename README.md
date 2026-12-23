@@ -114,7 +114,7 @@ The version players see is `expo.version` in `app.json`. The build number (`vers
 
 ### Crash reporting
 
-Release builds from EAS report crashes and errors to [Sentry](https://sentry.io) (`src/crashReporting`): nothing else is sent, no analytics, sessions, tracing or screenshots, and no personal data. Sentry is off in development, in tests and in the CI builds, which have no DSN. The DSN is `EXPO_PUBLIC_SENTRY_DSN` in the EAS profiles. The Sentry plugin uploads source maps during each EAS build so stack traces point at the original code; it needs a Sentry auth token, kept as the EAS secret `SENTRY_AUTH_TOKEN` and never in the repo.
+Release builds from EAS report crashes and errors to [Sentry](https://sentry.io) (`src/crashReporting`): nothing else is sent, no analytics, sessions, tracing or screenshots, and no names or other personal details. Native crash reports carry a random installation ID that the SDK adds. The [privacy policy](https://ohad-porat.github.io/frisch-whist/privacy/) says what a report holds; it is `site/privacy/index.html`, published to GitHub Pages by `.github/workflows/pages.yml` on every change on `main`. Keep it and the Play data safety form up to date when what is sent changes. Sentry is off in development, in tests and in the CI builds, which have no DSN. The DSN is `EXPO_PUBLIC_SENTRY_DSN` in the EAS profiles. The Sentry plugin uploads source maps during each EAS build so stack traces point at the original code; it needs a Sentry auth token, kept as the EAS secret `SENTRY_AUTH_TOKEN` and never in the repo.
 
 ## Engine principles
 
