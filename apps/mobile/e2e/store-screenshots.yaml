@@ -1,0 +1,69 @@
+# Pictures for the Google Play listing (R-08): plays a three-round game and
+# keeps a screenshot of every auction, declaration, turn and round summary,
+# plus the home screen, the rules and the final scoreboard. Deals are random,
+# so the best ones are picked by hand and committed to store/.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- runFlow: dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-new-game
+    timeout: 60000
+- takeScreenshot: home
+- tapOn:
+    id: home-rules
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rules
+- back
+- runFlow:
+    file: start-game.yaml
+    env:
+      ROUNDS: "3"
+- extendedWaitUntil:
+    visible:
+      id: tip-skip
+    timeout: 60000
+- tapOn:
+    id: tip-skip
+- evalScript: ${output.shot = 100}
+- repeat:
+    while:
+      notVisible:
+        id: game-over
+    commands:
+      - evalScript: ${output.shot = output.shot + 1}
+      - runFlow:
+          when:
+            visible:
+              id: bid-pass
+          commands:
+            - takeScreenshot: ${output.shot + "-auction"}
+      - runFlow:
+          when:
+            visible:
+              id: declaration-submit
+          commands:
+            - takeScreenshot: ${output.shot + "-declaration"}
+      - runFlow:
+          when:
+            visible:
+              id: "hand-tap-.*"
+              enabled: true
+          commands:
+            - takeScreenshot: ${output.shot + "-turn"}
+      - runFlow:
+          when:
+            visible:
+              id: round-summary
+          commands:
+            - takeScreenshot: ${output.shot + "-summary"}
+      - runFlow: decide.yaml
+- takeScreenshot: game-over
+- tapOn:
+    id: game-over-scoreboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: scoreboard

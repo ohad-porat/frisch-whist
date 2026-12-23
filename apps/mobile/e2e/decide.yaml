@@ -1,0 +1,64 @@
+# Makes the human's next decision, if one is open: passes in the auction,
+# passes its first three cards in a frisch, declares the first number open to
+# it, plays its first legal card, or leaves the round summary.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible:
+        id: bid-pass
+    commands:
+      - tapOn:
+          id: bid-pass
+- runFlow:
+    when:
+      visible:
+        id: frisch-confirm
+    commands:
+      - tapOn:
+          id: "hand-tap-.*"
+          enabled: true
+          index: 0
+      - tapOn:
+          id: "hand-tap-.*"
+          enabled: true
+          index: 1
+      - tapOn:
+          id: "hand-tap-.*"
+          enabled: true
+          index: 2
+      - tapOn:
+          id: frisch-confirm
+- runFlow:
+    when:
+      visible:
+        id: declaration-submit
+    commands:
+      - tapOn:
+          id: "declare-.*"
+          enabled: true
+          index: 0
+      - tapOn:
+          id: declaration-submit
+- runFlow:
+    when:
+      visible:
+        id: "hand-tap-.*"
+        enabled: true
+    commands:
+      # The first tap raises the card, the second plays it.
+      - tapOn:
+          id: "hand-tap-.*"
+          enabled: true
+          index: 0
+      - tapOn:
+          id: "hand-tap-.*"
+          enabled: true
+          index: 0
+- runFlow:
+    when:
+      visible:
+        id: round-summary-continue
+    commands:
+      - tapOn:
+          id: round-summary-continue

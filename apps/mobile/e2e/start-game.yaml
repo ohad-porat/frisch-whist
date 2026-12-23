@@ -1,4 +1,4 @@
-# From the home screen: a new one-round game.
+# From the home screen: a new game of ROUNDS rounds (one if not given).
 appId: ${APP_ID}
 ---
 - tapOn:
@@ -12,7 +12,7 @@ appId: ${APP_ID}
 # The field selects its number on focus; typing then replaces it.
 - waitForAnimationToEnd:
     timeout: 2000
-- inputText: "1"
+- inputText: ${ROUNDS || "1"}
 # On Android the keyboard covers the start button; the iOS number pad has no
 # key to close it, and there the button takes the tap with it open.
 - runFlow:
