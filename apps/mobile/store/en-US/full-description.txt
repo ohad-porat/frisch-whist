@@ -1,0 +1,23 @@
+Frisch Whist is Israeli Whist for one player, against three computer opponents.
+
+Every round starts with 13 cards each and one question: how many tricks will you take? Not at least, not about. Exactly.
+
+How a round goes
+• Auction: bid a number of tricks and a trump suit. The highest bid sets trump.
+• Frisch: if everyone passes, each player passes three cards to the right and the auction starts again.
+• Declarations: everyone else commits to a number of tricks. The total can never be exactly 13, so someone is always going to miss.
+• Play: 13 tricks to reach your number, and to push the others off theirs.
+• Scoring: a contract you make is worth its tricks squared plus 10. Declaring zero is a challenge of its own.
+
+In the game
+• Two levels of opponents, easy and medium, set for each player
+• Play a fixed number of rounds or up to a target score
+• House rules: who opens the auction, which way the frisch cards go, and more
+• A short tutorial in your first game, and the full rules in the app
+• Your game is saved, so you can stop and continue later
+• Light and dark appearance, and a four-color deck
+• English and Hebrew, with a full right-to-left layout
+
+No account is needed, and you can play without an internet connection.
+
+Questions or ideas? Write to ohadysseystudio@gmail.com
