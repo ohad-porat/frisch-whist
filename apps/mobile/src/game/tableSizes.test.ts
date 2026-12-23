@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FULL_HAND, handWidth, tableSizes } from "./tableSizes";
+import { FULL_HAND, handWidth, isCompactTable, tableSizes } from "./tableSizes";
 
 /** Table widths inside 16 pt of padding on each side. */
 const SCREENS = {
@@ -42,5 +42,24 @@ describe("tableSizes", () => {
     const sizes = tableSizes(SCREENS.iPhoneSE);
     expect(handWidth(sizes, 0)).toBe(0);
     expect(handWidth(sizes, 1)).toBe(sizes.handCardWidth);
+  });
+});
+
+describe("isCompactTable", () => {
+  /** Table heights: the screen without the status bar, header and navigation bar. */
+  it.each([
+    ["a 16:9 Android phone, three-button navigation", 603],
+    ["a 360 x 800 Android phone, three-button navigation", 672],
+    ["an iPhone SE", 667 - 20 - 44],
+  ])("is compact on %s", (_name, height) => {
+    expect(isCompactTable(height)).toBe(true);
+  });
+
+  it.each([
+    ["a 412 x 923 Android phone, gesture navigation", 809],
+    ["a 412 x 923 Android phone, three-button navigation", 785],
+    ["an iPhone 18 Pro", 874 - 59 - 44 - 34],
+  ])("keeps the full layout on %s", (_name, height) => {
+    expect(isCompactTable(height)).toBe(false);
   });
 });

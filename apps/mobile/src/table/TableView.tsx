@@ -48,7 +48,7 @@ import {
 } from "../game/table";
 import type { RoundHistory, RoundRecord } from "../game/roundHistory";
 import type { TableSnapshot } from "../game/tableFeed";
-import { tableSizes } from "../game/tableSizes";
+import { isCompactTable, tableSizes } from "../game/tableSizes";
 import { type Translate, useI18n } from "../i18n";
 import { animationDurationFactor, useSettings } from "../settings";
 import { FirstGameTip, type TipId } from "../tips";
@@ -61,6 +61,7 @@ import { RoundSummaryPanel } from "./RoundSummaryPanel";
 import { progressText } from "./progressText";
 import { Scoreboard } from "./Scoreboard";
 import { SUIT_SYMBOLS, cardListText, shortBidText } from "./bidText";
+import { CompactTable } from "./density";
 import { Felt } from "./Felt";
 import { FrischPanel } from "./FrischPanel";
 import { HandRow, useHandGestures } from "./HandRow";
@@ -229,6 +230,12 @@ interface TableViewProps {
   readonly onScoreboardOpenChange: (open: boolean) => void;
 }
 
+/**
+ * About how much of the window the header and the system bars take: decides
+ * the first frame's layout, before the table has been measured.
+ */
+const CHROME_HEIGHT = 130;
+
 /** How long a round summary stays when it goes on by itself, at normal speed. */
 const AUTO_CONTINUE_MS = 2500;
 
@@ -242,6 +249,10 @@ const AUTO_CONTINUE_MS = 2500;
  * The table is laid out left to right in every language: "right" is the
  * player on the viewer's right, as at a real table, so the sides must not
  * flip in a right-to-left language. Text inside is centred.
+ *
+ * On a short screen (`isCompactTable`) everything is closer together, the
+ * player across gets a low bar, and a round's summary and the end of the
+ * game have the table to themselves.
  *
  * It also shows each event the feed holds (`table.animation`) and reports
  * when that is done, after the event's `animationDuration`. The human may
@@ -265,7 +276,9 @@ export function TableView({
   const { t } = useI18n();
   const { settings } = useSettings();
   const { colors, spacing } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
+  const compact = isCompactTable(measuredHeight ?? screenHeight - CHROME_HEIGHT);
   const reduceMotion = useReducedMotion();
   const padding = spacing.md;
   const sizes = tableSizes(screenWidth - 2 * padding);
@@ -445,6 +458,8 @@ export function TableView({
     countMs: timings.scoreCountMs,
   };
   const centre = tableCentre(view);
+  // The summaries hold every score, so the seats can make room for them.
+  const seatsHidden = compact && (view.phase === "gameOver" || roundEnd !== null);
   // The stage a first-game tip explains (R-05): what the human is to do now.
   const tip: TipId | null = canBid
     ? "auction"
@@ -468,191 +483,210 @@ export function TableView({
     // The table's space is fixed: text grows with the device's text size,
     // up to a cap (A-18).
     <MaxFontScale max={TABLE_MAX_FONT_SCALE}>
-      <PlayerNamesProvider names={names}>
-        <GestureDetector gesture={clearTap}>
-          <View
-            testID="table"
-            style={[styles.table, { backgroundColor: colors.table, padding, gap: spacing.sm }]}
-          >
-            <Felt />
-            {bidding ? (
-              // The auction and the declaration (A-26): the three opponents in a row, in their
-              // places around the table from left to right, leaving the
-              // middle for the bid sheet.
-              <View style={[styles.opponentsRow, { gap: spacing.sm }]}>
-                {[left, top, right].map(
-                  (seat) =>
-                    seat !== undefined && (
-                      <View key={seat.side} style={styles.rowSeat}>
-                        <SeatPanel seat={seat} inRow {...back} />
-                      </View>
-                    ),
-                )}
-              </View>
-            ) : (
-              <View style={styles.centred}>
-                {top !== undefined && (
-                  <SeatPanel seat={top} width={sizes.sidePanelWidth} {...back} />
-                )}
-              </View>
-            )}
-            {view.phase === "gameOver" ? (
-              <MiddleRow key="gameOver" timings={timings}>
-                <GameOverPanel
-                  viewer={view.player}
-                  scores={view.scores}
-                  winners={view.winners}
-                  onScoreboard={() => {
-                    onScoreboardOpenChange(true);
-                  }}
-                  onNewGame={onNewGame}
-                  onHome={onHome}
-                />
-              </MiddleRow>
-            ) : roundEnd !== null && lastRound !== undefined ? (
-              // The game waits here until the human goes on.
-              <MiddleRow key="roundSummary" timings={timings}>
-                <RoundSummaryPanel
-                  record={lastRound}
-                  viewer={view.player}
-                  scores={view.scores}
-                  title={roundTitle(t, lastRound)}
-                  fadeMs={timings.fadeMs}
-                  rowStaggerMs={timings.rowStaggerMs}
-                  onContinue={() => {
-                    onAnimationDone(roundEnd.id);
-                  }}
-                />
-              </MiddleRow>
-            ) : bidding ? (
-              // The same row for the auction and the declaration, so the
-              // table does not jump on the human's turns; the sheet below
-              // says what to beat or the trump.
-              <MiddleRow key="bidding" timings={timings} style={styles.auctionMiddle}>
-                {canBid || canDeclare ? null : centre.kind === "trump" ? (
-                  <TrumpCentre centre={centre} />
-                ) : (
-                  <TableText variant="label" testID="table-centre">
-                    {centreText(t, centre, view.player, names)}
-                  </TableText>
-                )}
-              </MiddleRow>
-            ) : canFrisch && frisch !== null ? (
-              // Like the bid picker; the cards are chosen in the hand below.
-              <MiddleRow key="frisch" timings={timings}>
-                <FrischPanel
-                  frisch={frisch}
-                  chosen={frischChoice.length}
-                  onConfirm={() => {
-                    if (frischChoice.length === FRISCH_CARD_COUNT) {
-                      onFrisch(frischChoice);
-                      setFrischPicked(NO_FRISCH_CHOICE);
-                    }
-                  }}
-                />
-              </MiddleRow>
-            ) : (
-              <MiddleRow key="table" timings={timings} style={styles.middle}>
-                {left !== undefined && (
-                  <SeatPanel seat={left} width={sizes.sidePanelWidth} {...back} />
-                )}
-                <View
-                  style={[
-                    styles.centre,
-                    { gap: spacing.sm, minWidth: sizes.trickCardWidth * TRICK_AREA_WIDTH },
-                  ]}
-                >
-                  {!roundOver && passedCards === null && centre.kind === "trump" ? (
-                    <TrumpCentre centre={centre} />
-                  ) : (
-                    <TableText variant="label" testID="table-centre">
-                      {roundOver
-                        ? currentRoundText(t, rounds.current)
-                        : passedCards === null
-                          ? centreText(t, centre, view.player, names)
-                          : t("gameScreen.frischPanel.waiting")}
-                    </TableText>
+      <CompactTable compact={compact}>
+        <PlayerNamesProvider names={names}>
+          <GestureDetector gesture={clearTap}>
+            <View
+              testID="table"
+              onLayout={(event) => {
+                setMeasuredHeight(event.nativeEvent.layout.height);
+              }}
+              style={[
+                styles.table,
+                {
+                  backgroundColor: colors.table,
+                  paddingHorizontal: padding,
+                  paddingVertical: compact ? spacing.sm + spacing.xs : padding,
+                  gap: spacing.sm,
+                },
+              ]}
+            >
+              <Felt />
+              {seatsHidden ? null : bidding ? (
+                // The auction and the declaration (A-26): the three opponents in a row, in their
+                // places around the table from left to right, leaving the
+                // middle for the bid sheet.
+                <View style={[styles.opponentsRow, { gap: spacing.sm }]}>
+                  {[left, top, right].map(
+                    (seat) =>
+                      seat !== undefined && (
+                        <View key={seat.side} style={styles.rowSeat}>
+                          <SeatPanel seat={seat} inRow {...back} />
+                        </View>
+                      ),
                   )}
-                  {passing ? (
-                    <FrischPassArea
-                      passes={frischPasses(view)}
-                      cardWidth={sizes.trickCardWidth}
-                      backColor={settings.cardBack}
-                      timings={timings}
-                    />
-                  ) : (
-                    <TrickArea
-                      cards={trickCards(trick, view.player)}
-                      cardWidth={sizes.trickCardWidth}
-                      flying={flying}
-                      collectTo={collectTo}
-                      timings={timings}
+                </View>
+              ) : (
+                <View style={styles.centred}>
+                  {top !== undefined && (
+                    <SeatPanel
+                      seat={top}
+                      width={sizes.sidePanelWidth}
+                      horizontal={compact}
+                      {...back}
                     />
                   )}
                 </View>
-                {right !== undefined && (
-                  <SeatPanel seat={right} width={sizes.sidePanelWidth} {...back} />
-                )}
-              </MiddleRow>
-            )}
-            {canBid ? (
-              // The sheets stand in for the viewer's bar: they say it is their turn.
-              <BidPicker
-                // A fresh choice on every turn: the legal bids have changed.
-                key={auctionHistory.length}
-                legal={game.legalActions}
-                toBeat={toBeatText(t, centre, view.player, names)}
-                received={receivedText}
-                onBid={onBid}
-                onPass={onPass}
-              />
-            ) : canDeclare ? (
-              <DeclarationPanel
-                view={view}
-                legal={game.legalActions}
-                trump={centreText(t, centre, view.player, names)}
-                onDeclare={onDeclare}
-              />
-            ) : (
-              bottom !== undefined && (
-                <SeatPanel seat={bottom} horizontal turn={turnHint(view)} {...back} />
-              )
-            )}
-            <View style={styles.centred}>
-              <HandRow
-                // Every card of an ended round is played. The next deal's cards
-                // are already in the view; they come in with its animation, once
-                // the human leaves the summary.
-                cards={roundOver ? NO_HAND : hand}
-                sizes={sizes}
-                gestures={gestures}
-                disabled={disabled}
-                tappable={tappable}
-                onActivate={activateCard}
-                activateHint={activateHint}
-                raised={raised}
-                received={receivedSet}
-                deal={deal}
-                passTo={passTo}
-                receiveFrom={receiveFrom}
-                timings={timings}
+              )}
+              {view.phase === "gameOver" ? (
+                <MiddleRow key="gameOver" timings={timings}>
+                  <GameOverPanel
+                    viewer={view.player}
+                    scores={view.scores}
+                    winners={view.winners}
+                    onScoreboard={() => {
+                      onScoreboardOpenChange(true);
+                    }}
+                    onNewGame={onNewGame}
+                    onHome={onHome}
+                  />
+                </MiddleRow>
+              ) : roundEnd !== null && lastRound !== undefined ? (
+                // The game waits here until the human goes on.
+                <MiddleRow key="roundSummary" timings={timings}>
+                  <RoundSummaryPanel
+                    record={lastRound}
+                    viewer={view.player}
+                    scores={view.scores}
+                    title={roundTitle(t, lastRound)}
+                    fadeMs={timings.fadeMs}
+                    rowStaggerMs={timings.rowStaggerMs}
+                    onContinue={() => {
+                      onAnimationDone(roundEnd.id);
+                    }}
+                  />
+                </MiddleRow>
+              ) : bidding ? (
+                // The same row for the auction and the declaration, so the
+                // table does not jump on the human's turns; the sheet below
+                // says what to beat or the trump.
+                <MiddleRow key="bidding" timings={timings} style={styles.auctionMiddle}>
+                  {canBid || canDeclare ? null : centre.kind === "trump" ? (
+                    <TrumpCentre centre={centre} />
+                  ) : (
+                    <TableText variant="label" testID="table-centre">
+                      {centreText(t, centre, view.player, names)}
+                    </TableText>
+                  )}
+                </MiddleRow>
+              ) : canFrisch && frisch !== null ? (
+                // Like the bid picker; the cards are chosen in the hand below.
+                <MiddleRow key="frisch" timings={timings}>
+                  <FrischPanel
+                    frisch={frisch}
+                    chosen={frischChoice.length}
+                    onConfirm={() => {
+                      if (frischChoice.length === FRISCH_CARD_COUNT) {
+                        onFrisch(frischChoice);
+                        setFrischPicked(NO_FRISCH_CHOICE);
+                      }
+                    }}
+                  />
+                </MiddleRow>
+              ) : (
+                <MiddleRow key="table" timings={timings} style={styles.middle}>
+                  {left !== undefined && (
+                    <SeatPanel seat={left} width={sizes.sidePanelWidth} {...back} />
+                  )}
+                  <View
+                    style={[
+                      styles.centre,
+                      { gap: spacing.sm, minWidth: sizes.trickCardWidth * TRICK_AREA_WIDTH },
+                    ]}
+                  >
+                    {!roundOver && passedCards === null && centre.kind === "trump" ? (
+                      <TrumpCentre centre={centre} />
+                    ) : (
+                      <TableText variant="label" testID="table-centre">
+                        {roundOver
+                          ? currentRoundText(t, rounds.current)
+                          : passedCards === null
+                            ? centreText(t, centre, view.player, names)
+                            : t("gameScreen.frischPanel.waiting")}
+                      </TableText>
+                    )}
+                    {passing ? (
+                      <FrischPassArea
+                        passes={frischPasses(view)}
+                        cardWidth={sizes.trickCardWidth}
+                        backColor={settings.cardBack}
+                        timings={timings}
+                      />
+                    ) : (
+                      <TrickArea
+                        cards={trickCards(trick, view.player)}
+                        cardWidth={sizes.trickCardWidth}
+                        flying={flying}
+                        collectTo={collectTo}
+                        timings={timings}
+                      />
+                    )}
+                  </View>
+                  {right !== undefined && (
+                    <SeatPanel seat={right} width={sizes.sidePanelWidth} {...back} />
+                  )}
+                </MiddleRow>
+              )}
+              {canBid ? (
+                // The sheets stand in for the viewer's bar: they say it is their turn.
+                <BidPicker
+                  // A fresh choice on every turn: the legal bids have changed.
+                  key={auctionHistory.length}
+                  legal={game.legalActions}
+                  toBeat={toBeatText(t, centre, view.player, names)}
+                  received={receivedText}
+                  onBid={onBid}
+                  onPass={onPass}
+                />
+              ) : canDeclare ? (
+                <DeclarationPanel
+                  view={view}
+                  legal={game.legalActions}
+                  trump={centreText(t, centre, view.player, names)}
+                  onDeclare={onDeclare}
+                />
+              ) : (
+                bottom !== undefined &&
+                !seatsHidden && (
+                  <SeatPanel seat={bottom} horizontal turn={turnHint(view)} {...back} />
+                )
+              )}
+              <View style={styles.centred}>
+                <HandRow
+                  // Every card of an ended round is played. The next deal's cards
+                  // are already in the view; they come in with its animation, once
+                  // the human leaves the summary.
+                  cards={roundOver ? NO_HAND : hand}
+                  sizes={sizes}
+                  gestures={gestures}
+                  disabled={disabled}
+                  tappable={tappable}
+                  onActivate={activateCard}
+                  activateHint={activateHint}
+                  raised={raised}
+                  received={receivedSet}
+                  deal={deal}
+                  passTo={passTo}
+                  receiveFrom={receiveFrom}
+                  timings={timings}
+                />
+              </View>
+              {/* One modal at a time: a tip waits while the scoreboard is open. */}
+              <FirstGameTip tip={scoreboardOpen ? null : tip} />
+              <Scoreboard
+                visible={scoreboardOpen}
+                rounds={rounds.rounds}
+                viewer={view.player}
+                scores={view.scores}
+                progress={progressText(t, gameProgress(view, ending))}
+                onClose={() => {
+                  onScoreboardOpenChange(false);
+                }}
               />
             </View>
-            {/* One modal at a time: a tip waits while the scoreboard is open. */}
-            <FirstGameTip tip={scoreboardOpen ? null : tip} />
-            <Scoreboard
-              visible={scoreboardOpen}
-              rounds={rounds.rounds}
-              viewer={view.player}
-              scores={view.scores}
-              progress={progressText(t, gameProgress(view, ending))}
-              onClose={() => {
-                onScoreboardOpenChange(false);
-              }}
-            />
-          </View>
-        </GestureDetector>
-      </PlayerNamesProvider>
+          </GestureDetector>
+        </PlayerNamesProvider>
+      </CompactTable>
     </MaxFontScale>
   );
 }

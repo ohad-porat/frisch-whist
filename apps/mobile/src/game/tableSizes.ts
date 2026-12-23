@@ -21,6 +21,21 @@ const SIDE_PANEL_SHARE = 0.28;
 const MIN_SIDE_PANEL = 100;
 const MAX_SIDE_PANEL = 150;
 
+/**
+ * The full layout needs about 700 points at its tallest, the bid sheet with
+ * a line of received cards. Shorter tables use the compact one.
+ */
+const FULL_LAYOUT_HEIGHT = 705;
+
+/**
+ * Whether a table of this height, between the header and the system's
+ * navigation bar, is too short for the full layout: 16:9 phones, and some
+ * longer ones with a three-button navigation bar.
+ */
+export function isCompactTable(height: number): boolean {
+  return height < FULL_LAYOUT_HEIGHT;
+}
+
 export interface TableSizes {
   /** Width of each card in the viewer's hand. */
   readonly handCardWidth: number;
