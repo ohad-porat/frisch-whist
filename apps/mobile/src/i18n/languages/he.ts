@@ -11,7 +11,7 @@ import type { Translations } from "../registry";
 
 export const he = {
   app: {
-    title: "פריש וויסט",
+    title: "וויסט ישראלי",
   },
   screens: {
     home: "בית",
