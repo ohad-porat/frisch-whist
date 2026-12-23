@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildSentryOptions, dropConsoleBreadcrumb, stripUser } from "./sentryOptions";
+import { buildSentryOptions, dropTextBreadcrumb, stripIds } from "./sentryOptions";
 
 const DSN = "https://key@o0.ingest.sentry.io/0";
 
@@ -29,22 +29,27 @@ describe("buildSentryOptions", () => {
   });
 });
 
-describe("dropConsoleBreadcrumb", () => {
-  it("drops console breadcrumbs and keeps the rest", () => {
-    expect(dropConsoleBreadcrumb({ category: "console", message: "Dana" })).toBeNull();
-    const touch = { category: "touch", message: "Play" };
-    expect(dropConsoleBreadcrumb(touch)).toBe(touch);
+describe("dropTextBreadcrumb", () => {
+  it.each(["console", "touch", "ui.multiClick"])("drops %s, which can quote names", (category) => {
+    expect(dropTextBreadcrumb({ category, message: "Dana" })).toBeNull();
+  });
+
+  it("keeps the rest", () => {
+    const navigation = { category: "navigation", message: "Game" };
+    expect(dropTextBreadcrumb(navigation)).toBe(navigation);
   });
 });
 
-describe("stripUser", () => {
-  it("removes the user from an event", () => {
-    const event = stripUser({
+describe("stripIds", () => {
+  it("removes the user and the installation ID from an event", () => {
+    const event = stripIds({
       type: undefined,
       message: "boom",
       user: { id: "device-id", ip_address: "{{auto}}" },
+      contexts: { device: { id: "device-id", model: "Pixel" } },
     });
     expect(event.user).toBeUndefined();
+    expect(event.contexts?.device).toEqual({ model: "Pixel" });
     expect(event.message).toBe("boom");
   });
 });

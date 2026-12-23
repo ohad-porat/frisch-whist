@@ -249,7 +249,7 @@ First store release with Easy and Medium bots, on Google Play only; an iOS relea
       Done: `assets/brand/icon.svg` and `mascot.svg` are the sources, and `brand:generate` makes the iOS icon (no alpha channel), the Android adaptive layers (the character inside the safe zone, a monochrome layer for themed icons), the splash image and the favicon. The splash uses `expo-splash-screen` on the light or dark page colour. The name under the icon follows the device language through `locales` in `app.json`, checked against `app.title` by a test.
 - [x] **R-05 Polish**
       Sounds and haptics (with off switches), animation speed, a short first-game walkthrough or rules screen.
-- [ ] **R-06 Privacy policy and store compliance**
+- [x] **R-06 Privacy policy and store compliance**
       Privacy policy at a public URL (covering crash reports only), Google Play data safety form, age ratings.
 - [ ] **R-07 Beta testing**
       Google Play closed testing; fix what testers find.

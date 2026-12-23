@@ -312,6 +312,7 @@ export const he = {
     fontCredit:
       "גופנים: Inter מאת רסמוס אנדרסון ו-Heebo מאת עודד עזר, ברישיון SIL Open Font License 1.1.",
     version: "גרסה {version}",
+    privacy: "מדיניות פרטיות",
     cardGallery: "גלריית קלפים (למפתחים)",
     watchBots: "צפייה במשחק בוטים (למפתחים)",
     botBench: "השוואת הרצת בוטים (למפתחים)",
