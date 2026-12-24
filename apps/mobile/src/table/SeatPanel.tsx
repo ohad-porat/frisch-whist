@@ -24,7 +24,6 @@ import {
   turnPillText,
 } from "./seatText";
 import { useCompactTable } from "./density";
-import { useCountUp } from "./useCountUp";
 import { useSuitText } from "./useSuitText";
 import { TableText } from "./TableText";
 
@@ -58,8 +57,6 @@ interface SeatPanelProps {
   readonly turn?: TurnHint | null;
   /** How long calls and the turn outline take to fade in (A-20); 0 shows them at once. */
   readonly fadeMs?: number;
-  /** How long a new score takes to count to its total (A-20); 0 shows it at once. */
-  readonly countMs?: number;
 }
 
 /**
@@ -80,7 +77,6 @@ export const SeatPanel = memo(function SeatPanel({
   turn = null,
   inRow = false,
   fadeMs = 0,
-  countMs = 0,
 }: SeatPanelProps) {
   const { t, direction } = useI18n();
   const names = usePlayerNames();
@@ -136,7 +132,7 @@ export const SeatPanel = memo(function SeatPanel({
           </View>
           <View style={[styles.barLine, { flexDirection: row, gap: spacing.xs }]}>
             {tricks !== null && <TableText muted>{`${tricks} ·`}</TableText>}
-            <ScoreLine score={seat.score} countMs={countMs} />
+            <ScoreLine score={seat.score} />
           </View>
         </View>
         {cardsLeft}
@@ -194,7 +190,7 @@ export const SeatPanel = memo(function SeatPanel({
       </View>
       {/* Kept when empty, so the score and cards stay where they are. */}
       {!inRow && <TableText muted>{tricks ?? " "}</TableText>}
-      <ScoreLine score={seat.score} countMs={countMs} />
+      <ScoreLine score={seat.score} />
       {cardsLeft}
     </View>
   );
@@ -243,12 +239,9 @@ const SCORE_SLOT = "\u0000";
  * whole line left to right, so the unit comes first. The translation still
  * decides where the number goes; the row follows the language's direction.
  */
-function ScoreLine({ score, countMs }: { readonly score: number; readonly countMs: number }) {
+function ScoreLine({ score }: { readonly score: number }) {
   const { t, direction } = useI18n();
   const { spacing } = useTheme();
-  // Counts to a new total at the end of a round, highlighted while it rises.
-  const shown = useCountUp(score, countMs);
-  const rising = shown < score;
   const [before = "", after = ""] = t("gameScreen.score", { score: SCORE_SLOT }).split(SCORE_SLOT);
   return (
     <View
@@ -260,7 +253,7 @@ function ScoreLine({ score, countMs }: { readonly score: number; readonly countM
       ]}
     >
       {before.trim() !== "" && <TableText>{before.trim()}</TableText>}
-      <TableText highlight={rising}>{scoreText(shown)}</TableText>
+      <TableText>{scoreText(score)}</TableText>
       {after.trim() !== "" && <TableText>{after.trim()}</TableText>}
     </View>
   );
@@ -320,7 +313,7 @@ const styles = StyleSheet.create({
   barText: { flexShrink: 1 },
   barLine: { alignItems: "center", flexWrap: "wrap" },
   pills: { alignItems: "center", justifyContent: "center" },
-  // Smaller than a label, so "Cards chosen" fits the narrow panel.
+  // Smaller than a label, so "Declared 10" fits the narrow panel.
   pillText: { fontSize: 13 },
   backRow: { flexDirection: "row", alignItems: "center" },
 });

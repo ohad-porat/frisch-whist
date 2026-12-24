@@ -116,6 +116,7 @@ export const en = {
     waiting: "Choosing…",
     pass: "Pass",
     chosen: "Cards chosen",
+    chosenCount: "{count} chosen",
     declared: "Declared {count}",
     tricks: "Tricks {won}/{declared}",
     score: "{score} pts",

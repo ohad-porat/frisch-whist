@@ -250,9 +250,8 @@ const AUTO_CONTINUE_MS = 2500;
  * player on the viewer's right, as at a real table, so the sides must not
  * flip in a right-to-left language. Text inside is centred.
  *
- * On a short screen (`isCompactTable`) everything is closer together, the
- * player across gets a low bar, and a round's summary and the end of the
- * game have the table to themselves.
+ * On a short screen (`isCompactTable`) everything is closer together, and
+ * the player across gets a low bar.
  *
  * It also shows each event the feed holds (`table.animation`) and reports
  * when that is done, after the event's `animationDuration`. The human may
@@ -455,11 +454,10 @@ export function TableView({
     backColor: settings.cardBack,
     backWidth: sizes.seatBackWidth,
     fadeMs: timings.fadeMs,
-    countMs: timings.scoreCountMs,
   };
   const centre = tableCentre(view);
-  // The summaries hold every score, so the seats can make room for them.
-  const seatsHidden = compact && (view.phase === "gameOver" || roundEnd !== null);
+  // The summaries name every player with their score, so they have the table to themselves.
+  const seatsHidden = view.phase === "gameOver" || roundEnd !== null;
   // The stage a first-game tip explains (R-05): what the human is to do now.
   const tip: TipId | null = canBid
     ? "auction"
@@ -472,9 +470,14 @@ export function TableView({
           : roundEnd !== null && view.phase !== "gameOver" && !autoContinue
             ? "summary"
             : null;
-  // The auction's and declaration's own layout, until the round is over (A-26).
-  const bidding =
-    (view.phase === "auction" || view.phase === "declaration") && !roundOver && roundEnd === null;
+  // Before play the opponents sit in a row at the top (A-26). While a
+  // frisch's cards change hands they are back around the table, so it shows
+  // who passes to whom; the view is already in the next auction by then.
+  const opponentsInRow =
+    (view.phase === "auction" || view.phase === "frisch" || view.phase === "declaration") &&
+    !passing &&
+    !roundOver &&
+    roundEnd === null;
   const flying = animation?.event.type === "cardPlayed" ? animation.event.card : null;
   const collectTo =
     animation?.event.type === "trickWon" ? sideOf(animation.event.player, view.player) : null;
@@ -502,10 +505,9 @@ export function TableView({
               ]}
             >
               <Felt />
-              {seatsHidden ? null : bidding ? (
-                // The auction and the declaration (A-26): the three opponents in a row, in their
-                // places around the table from left to right, leaving the
-                // middle for the bid sheet.
+              {seatsHidden ? null : opponentsInRow ? (
+                // The three opponents in their places around the table from
+                // left to right, leaving the middle for the picker or sheet.
                 <View style={[styles.opponentsRow, { gap: spacing.sm }]}>
                   {[left, top, right].map(
                     (seat) =>
@@ -556,19 +558,6 @@ export function TableView({
                     }}
                   />
                 </MiddleRow>
-              ) : bidding ? (
-                // The same row for the auction and the declaration, so the
-                // table does not jump on the human's turns; the sheet below
-                // says what to beat or the trump.
-                <MiddleRow key="bidding" timings={timings} style={styles.auctionMiddle}>
-                  {canBid || canDeclare ? null : centre.kind === "trump" ? (
-                    <TrumpCentre centre={centre} />
-                  ) : (
-                    <TableText variant="label" testID="table-centre">
-                      {centreText(t, centre, view.player, names)}
-                    </TableText>
-                  )}
-                </MiddleRow>
               ) : canFrisch && frisch !== null ? (
                 // Like the bid picker; the cards are chosen in the hand below.
                 <MiddleRow key="frisch" timings={timings}>
@@ -582,6 +571,19 @@ export function TableView({
                       }
                     }}
                   />
+                </MiddleRow>
+              ) : opponentsInRow ? (
+                // The same row whoever acts, so the table does not jump on
+                // the human's turns; the sheet below says what to beat or the
+                // trump.
+                <MiddleRow key="bidding" timings={timings} style={styles.auctionMiddle}>
+                  {canBid || canDeclare ? null : centre.kind === "trump" ? (
+                    <TrumpCentre centre={centre} />
+                  ) : (
+                    <TableText variant="label" testID="table-centre">
+                      {centreText(t, centre, view.player, names)}
+                    </TableText>
+                  )}
                 </MiddleRow>
               ) : (
                 <MiddleRow key="table" timings={timings} style={styles.middle}>

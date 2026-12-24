@@ -1,4 +1,10 @@
-import { type Card, type GameEvent, getLegalActions, getPlayerView } from "@frisch-whist/engine";
+import {
+  type Card,
+  type GameEvent,
+  getActivePlayers,
+  getLegalActions,
+  getPlayerView,
+} from "@frisch-whist/engine";
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { type ComponentProps, useState } from "react";
@@ -264,7 +270,65 @@ describe("TableView with a screen reader (A-18)", () => {
   });
 });
 
+describe("TableView seats in a frisch", () => {
+  const SIDES = /^seat-(left|top|right)$/;
+  const seatOrder = () => screen.getAllByTestId(SIDES).map((seat) => seat.props.testID as string);
+
+  it.each(["auction", "frisch", "declaration"] as const)(
+    "seats the opponents in a row as around the table in the %s",
+    async (phase) => {
+      const names = ["", "Next", "Across", "Last"] as const;
+      const options = phase === "frisch" ? { choose: passFirst } : {};
+      await renderTable(tableSnapshot(playUntil(awaits(phase), options)), "en", names);
+      expect(seatOrder()).toEqual(["seat-left", "seat-top", "seat-right"]);
+      // Play moves to the right: the next player sits on the right.
+      expect(within(screen.getByTestId("seat-right")).getByText("Next")).toBeTruthy();
+      expect(within(screen.getByTestId("seat-top")).getByText("Across")).toBeTruthy();
+      expect(within(screen.getByTestId("seat-left")).getByText("Last")).toBeTruthy();
+    },
+  );
+
+  it("keeps the row while the others still choose", async () => {
+    const table = tableSnapshot(
+      playUntil((state) => state.phase === "frisch" && !getActivePlayers(state).includes(0), {
+        choose: passFirst,
+      }),
+    );
+    await renderTable(table);
+    expect(screen.queryByTestId("frisch-panel")).toBeNull();
+    expect(seatOrder()).toEqual(["seat-left", "seat-top", "seat-right"]);
+  });
+
+  it("shows the cards crossing the table, though the next auction has begun", async () => {
+    const fixture = playUntil(
+      (state) => state.phase === "auction" && state.frischCount === 1 && state.highestBid === null,
+      { choose: passFirst },
+    );
+    const event = fixture.events.find((each) => each.type === "frischCompleted");
+    if (event === undefined) {
+      throw new Error("no frisch in the fixture");
+    }
+    await renderTable({ ...tableSnapshot(fixture), animation: { id: 5, event } });
+    expect(screen.getByTestId("frisch-pass")).toBeTruthy();
+    // Around the table: the player across comes first, then the sides.
+    expect(seatOrder()).toEqual(["seat-top", "seat-left", "seat-right"]);
+  });
+});
+
 describe("TableView at the end of a round", () => {
+  it("leaves the table to the summary, each name on one line", async () => {
+    const fixture = playUntil((state) => state.roundsPlayed === 1);
+    const names = ["", "Quartermaster", "Sergeant Spades", "Clubs Commander"] as const;
+    await renderTable(withRoundEnd(tableSnapshot(fixture), fixture.events), "en", names);
+    expect(screen.queryByTestId(/^seat-/)).toBeNull();
+    for (const name of names.slice(1)) {
+      expect(screen.getByText(name).props).toMatchObject({
+        numberOfLines: 1,
+        ellipsizeMode: "tail",
+      });
+    }
+  });
+
   it("shows the summary and goes on when asked", async () => {
     const fixture = playUntil((state) => state.roundsPlayed === 1);
     const table = withRoundEnd(tableSnapshot(fixture), fixture.events);
@@ -337,6 +401,12 @@ describe("TableView at game over", () => {
       Number(/(-?\d+) pts$/.exec(label.replace(/[\u200e]/g, "").replace("\u2212", "-"))?.[1]),
     );
     expect(shown).toEqual([...shown].sort((a, b) => b - a));
+  });
+
+  it("leaves the table to the result", async () => {
+    await renderTable(tableSnapshot(playUntil((state) => state.phase === "gameOver")));
+    expect(screen.getByTestId("game-over")).toBeTruthy();
+    expect(screen.queryByTestId(/^seat-/)).toBeNull();
   });
 
   it("offers a new game, the scoreboard and home", async () => {
@@ -529,18 +599,5 @@ describe("TableView on a short screen", () => {
     expect(top()?.flexDirection).toBe("row");
     expect(within(screen.getByTestId("seat-top")).getByText("Player 2")).toBeTruthy();
     expect(within(screen.getByTestId("seat-top")).getByText(/^\d+$/)).toBeTruthy();
-  });
-
-  it("leaves the table to the end of the game, and only there", async () => {
-    await renderTable(tableSnapshot(playUntil((state) => state.phase === "gameOver")));
-    expect(screen.getByTestId("seat-top")).toBeTruthy();
-    await layOut(SHORT);
-    expect(screen.getByTestId("game-over")).toBeTruthy();
-    expect(screen.queryByTestId("seat-top")).toBeNull();
-    expect(screen.queryByTestId("seat-bottom")).toBeNull();
-    // A tall screen shows them.
-    await layOut(809);
-    expect(screen.getByTestId("seat-top")).toBeTruthy();
-    expect(screen.getByTestId("seat-bottom")).toBeTruthy();
   });
 });

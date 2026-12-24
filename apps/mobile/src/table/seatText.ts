@@ -1,4 +1,4 @@
-import type { Player } from "@frisch-whist/engine";
+import { FRISCH_CARD_COUNT, type Player } from "@frisch-whist/engine";
 
 import {
   type SeatInfo,
@@ -112,7 +112,7 @@ export function seatPills(t: Translate, seat: SeatInfo): readonly SeatPill[] {
   } else if (seat.status.kind === "waiting") {
     pills.push({ text: t("gameScreen.notCalled"), tone: "muted" });
   } else if (seat.status.kind === "chosen") {
-    pills.push({ text: t("gameScreen.chosen"), tone: "plain" });
+    pills.push({ text: t("gameScreen.chosenCount", { count: FRISCH_CARD_COUNT }), tone: "plain" });
   }
   return pills;
 }
