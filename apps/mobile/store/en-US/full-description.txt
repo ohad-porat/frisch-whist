@@ -1,4 +1,4 @@
-Frisch Whist is Israeli Whist for one player, against three computer opponents.
+Frisch Whist is a trick-taking card game for one player, against three computer opponents.
 
 Every round starts with 13 cards each and one question: how many tricks will you take? Not at least, not about. Exactly.
 

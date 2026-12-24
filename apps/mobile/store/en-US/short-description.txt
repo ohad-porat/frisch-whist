@@ -1,1 +1,1 @@
-Israeli Whist against three computer players: bid, declare and hit it exactly
+A trick-taking card game for one: bid, declare and hit your number exactly
