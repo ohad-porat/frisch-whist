@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 
 import { bidGrid, chooseNumber, chooseStrain, initialBid, legalBids } from "../game/bidPicker";
 import { suitColorOn } from "../cards";
-import { AppText } from "../components/AppText";
 import { bidName, strainName, useI18n } from "../i18n";
 import { useSettings } from "../settings";
 import { useTheme } from "../theme";
@@ -17,6 +16,7 @@ import {
   SheetChoice,
   SheetHeader,
   SheetSection,
+  SheetText,
 } from "./Sheet";
 
 /** Numbers and strains alike: at most this many choices in a row. */
@@ -54,16 +54,16 @@ export function BidPicker({ legal, toBeat, received, onBid, onPass }: BidPickerP
   return (
     <Sheet testID="bid-picker">
       <SheetHeader>
-        <AppText variant="heading">{t("gameScreen.bidPicker.title")}</AppText>
+        <SheetText variant="heading">{t("gameScreen.bidPicker.title")}</SheetText>
         {toBeat !== "" && (
-          <AppText testID="bid-to-beat" variant="caption" muted>
+          <SheetText testID="bid-to-beat" variant="caption" muted>
             {toBeat}
-          </AppText>
+          </SheetText>
         )}
         {received !== "" && (
-          <AppText testID="bid-received" variant="caption">
+          <SheetText testID="bid-received" variant="caption">
             {received}
-          </AppText>
+          </SheetText>
         )}
       </SheetHeader>
       <SheetSection title={t("gameScreen.bidPicker.tricks")}>

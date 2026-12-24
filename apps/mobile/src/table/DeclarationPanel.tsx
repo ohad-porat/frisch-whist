@@ -9,10 +9,17 @@ import {
   forbiddenValue,
   legalDeclarations,
 } from "../game/declarationPicker";
-import { AppText } from "../components/AppText";
 import { type Translate, useI18n } from "../i18n";
 
-import { ChoiceRow, ChoiceRows, Sheet, SheetButton, SheetChoice, SheetHeader } from "./Sheet";
+import {
+  ChoiceRow,
+  ChoiceRows,
+  Sheet,
+  SheetButton,
+  SheetChoice,
+  SheetHeader,
+  SheetText,
+} from "./Sheet";
 
 /** 0–6 on the first row and 7–13 on the second, so 14 buttons fit a small phone. */
 const ROW_LENGTH = 7;
@@ -66,11 +73,11 @@ export function DeclarationPanel({ view, legal, trump, onDeclare }: DeclarationP
   return (
     <Sheet testID="declaration-panel">
       <SheetHeader>
-        <AppText variant="heading">{t("gameScreen.declarationPanel.title", { trump })}</AppText>
+        <SheetText variant="heading">{t("gameScreen.declarationPanel.title", { trump })}</SheetText>
         {declared.length > 0 && (
-          <AppText testID="declaration-so-far" variant="caption" muted>
+          <SheetText testID="declaration-so-far" variant="caption" muted>
             {t("gameScreen.declarationPanel.totalSoFar", { total })}
-          </AppText>
+          </SheetText>
         )}
       </SheetHeader>
       <ChoiceRows>
@@ -93,13 +100,13 @@ export function DeclarationPanel({ view, legal, trump, onDeclare }: DeclarationP
         ))}
       </ChoiceRows>
       {/* One line, so the sheet keeps its height when a number is chosen. */}
-      <AppText testID="declaration-status" variant="caption" muted={outcome === null}>
+      <SheetText testID="declaration-status" variant="caption" muted={outcome === null}>
         {outcome !== null
           ? outcomeText(t, outcome)
           : forbidden !== null
             ? t("gameScreen.declarationPanel.forbidden", { value: forbidden })
             : t("gameScreen.declarationPanel.hint")}
-      </AppText>
+      </SheetText>
       <ChoiceRow>
         <SheetButton
           testID="declaration-submit"
