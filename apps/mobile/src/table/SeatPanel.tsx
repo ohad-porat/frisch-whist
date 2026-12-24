@@ -23,6 +23,7 @@ import {
   tableName,
   turnPillText,
 } from "./seatText";
+import { useCompactTable } from "./density";
 import { useCountUp } from "./useCountUp";
 import { useSuitText } from "./useSuitText";
 import { TableText } from "./TableText";
@@ -33,6 +34,8 @@ const ACTIVE_BORDER_WIDTH = 2;
  * the lines below. Only a larger device text size makes it grow.
  */
 const PILL_AREA_MIN_HEIGHT = 56;
+/** The same on a short screen (`useCompactTable`): two pills, closer together. */
+const COMPACT_PILL_AREA_MIN_HEIGHT = 46;
 
 interface SeatPanelProps {
   readonly seat: SeatInfo;
@@ -40,7 +43,11 @@ interface SeatPanelProps {
   /** Opponents show their card count on a card back; the viewer sees their own hand. */
   readonly backColor: CardBackColor;
   readonly backWidth: number;
-  /** The viewer's bar above the hand (A-25b): the same parts, in two lines beside a turn pill. */
+  /**
+   * The viewer's bar above the hand (A-25b): the same parts, in two lines
+   * beside a turn pill. On a short screen the player across has one too,
+   * with their cards left in place of the pill.
+   */
   readonly horizontal?: boolean;
   /**
    * In the auction's row of opponents (A-26): the name, the pills and the
@@ -78,9 +85,19 @@ export const SeatPanel = memo(function SeatPanel({
   const { t, direction } = useI18n();
   const names = usePlayerNames();
   const { colors, radius, spacing } = useTheme();
+  const compact = useCompactTable();
   const pills = seatPills(t, seat);
   const tricks = seatTricksText(t, seat.status);
   const row = direction === "rtl" ? "row-reverse" : "row";
+  const cardsLeft = !seat.isViewer && !inRow && (
+    <View
+      style={[styles.backRow, { gap: spacing.xs }]}
+      accessibilityLabel={t("gameScreen.cardsLeft", { count: seat.cardsLeft })}
+    >
+      {seat.cardsLeft > 0 && <CardBack color={backColor} width={backWidth} />}
+      <TableText variant="label">{String(seat.cardsLeft)}</TableText>
+    </View>
+  );
   if (horizontal) {
     return (
       <View
@@ -93,9 +110,9 @@ export const SeatPanel = memo(function SeatPanel({
           {
             // The table is laid out left to right; the bar follows the language.
             flexDirection: row,
-            paddingVertical: spacing.sm,
+            paddingVertical: compact ? spacing.xs : spacing.sm,
             paddingHorizontal: spacing.md,
-            gap: spacing.sm,
+            gap: seat.isViewer ? spacing.sm : spacing.md,
             borderRadius: radius.panel,
             borderColor: colors.brass,
             backgroundColor: colors.seatBackdrop,
@@ -122,6 +139,7 @@ export const SeatPanel = memo(function SeatPanel({
             <ScoreLine score={seat.score} countMs={countMs} />
           </View>
         </View>
+        {cardsLeft}
         {seat.isYourTurn && (
           <FadeInText key={turnPillText(t, turn)} fadeMs={fadeMs}>
             <Pill text={turnPillText(t, turn)} tone="gold" />
@@ -141,8 +159,8 @@ export const SeatPanel = memo(function SeatPanel({
         styles.panel,
         {
           width,
-          padding: spacing.sm,
-          gap: spacing.xs / 2,
+          padding: compact ? spacing.xs : spacing.sm,
+          gap: compact ? 0 : spacing.xs / 2,
           borderRadius: radius.panel,
           borderColor: colors.brass,
           // Dims the felt behind the seat so its text stands out.
@@ -159,7 +177,15 @@ export const SeatPanel = memo(function SeatPanel({
       <TableText variant="label" numberOfLines={1} ellipsizeMode="tail">
         {tableName(t, seat.side, seat.player, names)}
       </TableText>
-      <View style={[styles.pills, { gap: spacing.xs, minHeight: PILL_AREA_MIN_HEIGHT }]}>
+      <View
+        style={[
+          styles.pills,
+          {
+            gap: compact ? spacing.xs / 2 : spacing.xs,
+            minHeight: compact ? COMPACT_PILL_AREA_MIN_HEIGHT : PILL_AREA_MIN_HEIGHT,
+          },
+        ]}
+      >
         {pills.map((pill) => (
           <FadeInText key={pill.text} fadeMs={fadeMs}>
             <Pill text={pill.text} tone={pill.tone} />
@@ -169,15 +195,7 @@ export const SeatPanel = memo(function SeatPanel({
       {/* Kept when empty, so the score and cards stay where they are. */}
       {!inRow && <TableText muted>{tricks ?? " "}</TableText>}
       <ScoreLine score={seat.score} countMs={countMs} />
-      {!seat.isViewer && !inRow && (
-        <View
-          style={[styles.backRow, { gap: spacing.xs }]}
-          accessibilityLabel={t("gameScreen.cardsLeft", { count: seat.cardsLeft })}
-        >
-          {seat.cardsLeft > 0 && <CardBack color={backColor} width={backWidth} />}
-          <TableText variant="label">{String(seat.cardsLeft)}</TableText>
-        </View>
-      )}
+      {cardsLeft}
     </View>
   );
 });

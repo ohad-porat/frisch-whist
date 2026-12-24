@@ -1,5 +1,5 @@
 import type { PerPlayer, Player } from "@frisch-whist/engine";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -60,17 +60,29 @@ export function Scoreboard({
   const { t, direction } = useI18n();
   const nameOf = useTableName();
   const { rowDirection } = useTextLayout();
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, scheme, spacing } = useTheme();
   const players = seatOrder(viewer);
   const sorted = standings(scores, [], viewer);
   const placeOf = places(sorted);
-  const row = [styles.row, { flexDirection: rowDirection, paddingVertical: spacing.sm }] as const;
+  const row = [
+    styles.row,
+    { flexDirection: rowDirection, paddingVertical: spacing.sm, gap: spacing.xs },
+  ] as const;
   const line = { borderColor: colors.divider };
   const signColor = (value: number) =>
     value > 0 ? colors.positive : value < 0 ? colors.negative : colors.text;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      onRequestClose={onClose}
+      onShow={() => {
+        // On Android the modal's window can open with the status bar's icons
+        // in the wrong colour; this sets them on every open window.
+        StatusBar.setBarStyle(scheme === "dark" ? "light-content" : "dark-content");
+      }}
+    >
       {/* A modal is a separate native view: it needs its own safe-area insets. */}
       <SafeAreaProvider>
         <SafeAreaView
@@ -185,7 +197,12 @@ export function Scoreboard({
 
           <View style={styles.fill}>
             <View style={[row, styles.bottomLine, line]}>
-              <AppText variant="label" style={styles.roundCell}>
+              <AppText
+                variant="label"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.roundCell}
+              >
                 {t("gameScreen.scoreboard.round")}
               </AppText>
               {players.map((player) => (
@@ -293,7 +310,7 @@ const styles = StyleSheet.create({
   standing: { height: STANDING_HEIGHT, alignItems: "center" },
   place: { width: 18, fontSize: 20, textAlign: "center" },
   standingScore: { fontSize: 20 },
-  roundCell: { width: 44 },
+  roundCell: { width: 50 },
   cell: { flex: 1 },
   centre: { textAlign: "center" },
   roundScore: { fontSize: 16 },
