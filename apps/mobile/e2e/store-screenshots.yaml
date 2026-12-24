@@ -1,7 +1,8 @@
-# Pictures for the Google Play listing (R-08): plays a three-round game and
+# Pictures for the Google Play listing (R-08): plays a five-round game and
 # keeps a screenshot of every auction, frisch, declaration, turn and round
 # summary, plus the home screen, the rules and the final scoreboard. Deals are
 # random, so the best ones are picked by hand and committed to store/.
+# Five rounds make a frisch likely, though not certain.
 appId: ${APP_ID}
 ---
 # On a slow emulator the first launch sometimes stays on the splash screen.
@@ -25,7 +26,7 @@ appId: ${APP_ID}
 - runFlow:
     file: start-game.yaml
     env:
-      ROUNDS: "3"
+      ROUNDS: "5"
 - extendedWaitUntil:
     visible:
       id: tip-skip
