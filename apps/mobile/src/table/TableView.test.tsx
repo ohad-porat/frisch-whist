@@ -2,7 +2,13 @@ import { type Card, type GameEvent, getLegalActions, getPlayerView } from "@fris
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { type ComponentProps, useState } from "react";
-import { Dimensions, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import {
+  Dimensions,
+  type StyleProp,
+  StyleSheet,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
@@ -364,6 +370,40 @@ describe("TableView languages", () => {
     expect(screen.getByText(language === "en" ? "Your bid" : "ההצעה שלך")).toBeTruthy();
     expect(screen.getByTestId("bid-picker")).toBeTruthy();
   });
+});
+
+describe("TableView sheets in each language", () => {
+  const alignOf = (testID: string, text: string | RegExp) =>
+    within(screen.getByTestId(testID))
+      .getAllByText(text)
+      .map((node) => StyleSheet.flatten(node.props.style as StyleProp<TextStyle>)?.textAlign);
+
+  // The table is left to right in every language, so the side is set outright.
+  it.each([
+    ["en", "left"],
+    ["he", "right"],
+  ] as const)(
+    "starts the bid sheet's headings on the reading side in %s",
+    async (language, side) => {
+      const t = createTranslator(language);
+      await renderTable(tableSnapshot(playUntil(awaits("auction"))), language);
+      for (const key of ["title", "tricks", "trump"] as const) {
+        expect(alignOf("bid-picker", t(`gameScreen.bidPicker.${key}`))).toEqual([side]);
+      }
+    },
+  );
+
+  it.each([
+    ["en", "left"],
+    ["he", "right"],
+  ] as const)(
+    "starts the declaration's lines on the reading side in %s",
+    async (language, side) => {
+      await renderTable(tableSnapshot(playUntil(awaits("declaration"))), language);
+      const status = screen.getByTestId("declaration-status");
+      expect(StyleSheet.flatten(status.props.style as StyleProp<TextStyle>)?.textAlign).toBe(side);
+    },
+  );
 });
 
 describe("TableView text size (A-18)", () => {

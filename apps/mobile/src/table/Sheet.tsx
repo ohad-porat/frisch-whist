@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AppText } from "../components/AppText";
@@ -70,6 +70,15 @@ export function SheetHeader({ children }: { readonly children: ReactNode }) {
   );
 }
 
+/**
+ * Text on the sheet, from the language's side. The table around the sheet is
+ * left to right in every language, so text left to itself starts on the left.
+ */
+export function SheetText({ style, ...props }: ComponentProps<typeof AppText>) {
+  const { direction } = useI18n();
+  return <AppText {...props} style={[direction === "rtl" ? styles.rtl : styles.ltr, style]} />;
+}
+
 /** Rows of choices that belong together, such as a declaration's numbers. */
 export function ChoiceRows({ children }: { readonly children: ReactNode }) {
   const { spacing } = useTheme();
@@ -92,9 +101,9 @@ export function SheetSection({
   const compact = useCompactTable();
   return (
     <View style={{ gap: compact ? spacing.xs : spacing.sm }}>
-      <AppText variant="tag" muted>
+      <SheetText variant="tag" muted>
         {title}
-      </AppText>
+      </SheetText>
       {children}
     </View>
   );
@@ -245,6 +254,8 @@ const styles = StyleSheet.create({
     shadowRadius: 15,
     elevation: 12,
   },
+  ltr: { textAlign: "left" },
+  rtl: { textAlign: "right" },
   row: { alignSelf: "stretch" },
   compactHeader: { flexWrap: "wrap", alignItems: "baseline" },
   choice: {
