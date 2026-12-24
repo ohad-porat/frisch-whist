@@ -161,7 +161,7 @@ describe("seatPills (A-25a)", () => {
       }),
     ).toEqual([{ text: `Bid 6${SUIT_SYMBOLS[Suit.Spades]}`, tone: "gold" }]);
     expect(seatPills(en, { ...none, status: { kind: "chosen" } })).toEqual([
-      { text: "Cards chosen", tone: "plain" },
+      { text: "3 chosen", tone: "plain" },
     ]);
     expect(seatPills(en, none)).toEqual([]);
   });
