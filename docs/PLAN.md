@@ -253,7 +253,7 @@ First store release with Easy and Medium bots, on Google Play only; an iOS relea
       Privacy policy at a public URL (covering crash reports only), Google Play data safety form, age ratings.
 - [ ] **R-07 Beta testing**
       Google Play closed testing; fix what testers find.
-- [ ] **R-08 Store listings**
+- [x] **R-08 Store listings**
       Hebrew and English descriptions, screenshots for the required device sizes, Google Play feature graphic.
 - [ ] **R-09 Architecture docs**
       Full README and `docs/ARCHITECTURE.md`: engine design, information hiding, bots, app layers, with diagrams.
