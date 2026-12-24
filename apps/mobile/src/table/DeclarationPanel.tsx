@@ -12,7 +12,7 @@ import {
 import { AppText } from "../components/AppText";
 import { type Translate, useI18n } from "../i18n";
 
-import { ChoiceRow, Sheet, SheetButton, SheetChoice, SheetHeader } from "./Sheet";
+import { ChoiceRow, ChoiceRows, Sheet, SheetButton, SheetChoice, SheetHeader } from "./Sheet";
 
 /** 0–6 on the first row and 7–13 on the second, so 14 buttons fit a small phone. */
 const ROW_LENGTH = 7;
@@ -73,7 +73,7 @@ export function DeclarationPanel({ view, legal, trump, onDeclare }: DeclarationP
           </AppText>
         )}
       </SheetHeader>
-      <SheetHeader>
+      <ChoiceRows>
         {rows.map((values) => (
           <ChoiceRow key={values[0]}>
             {values.map((tricks) => (
@@ -91,7 +91,7 @@ export function DeclarationPanel({ view, legal, trump, onDeclare }: DeclarationP
             ))}
           </ChoiceRow>
         ))}
-      </SheetHeader>
+      </ChoiceRows>
       {/* One line, so the sheet keeps its height when a number is chosen. */}
       <AppText testID="declaration-status" variant="caption" muted={outcome === null}>
         {outcome !== null

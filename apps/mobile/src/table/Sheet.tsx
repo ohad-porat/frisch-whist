@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { useFont } from "../fonts";
 import { useI18n } from "../i18n";
-import { useMaxFontScale, useTheme } from "../theme";
+import { MIN_TOUCH_SIZE, useMaxFontScale, useTheme } from "../theme";
 
+import { useCompactTable } from "./density";
 import { useSuitText } from "./useSuitText";
 
 const CHOICE_HEIGHT = 48;
@@ -26,6 +27,7 @@ export function Sheet({
   readonly children: ReactNode;
 }) {
   const { colors, radius, spacing } = useTheme();
+  const compact = useCompactTable();
   return (
     <View
       testID={testID}
@@ -34,8 +36,8 @@ export function Sheet({
         {
           backgroundColor: colors.background,
           borderRadius: radius.panel,
-          padding: spacing.md,
-          gap: spacing.md,
+          padding: compact ? spacing.sm : spacing.md,
+          gap: compact ? spacing.sm : spacing.md,
         },
       ]}
     >
@@ -44,8 +46,32 @@ export function Sheet({
   );
 }
 
-/** The sheet's title and the lines under it. */
+/** The sheet's title and the lines under it, beside the title on a short screen. */
 export function SheetHeader({ children }: { readonly children: ReactNode }) {
+  const { direction } = useI18n();
+  const { spacing } = useTheme();
+  const compact = useCompactTable();
+  return (
+    <View
+      style={
+        compact
+          ? [
+              styles.compactHeader,
+              {
+                flexDirection: direction === "rtl" ? "row-reverse" : "row",
+                columnGap: spacing.sm,
+              },
+            ]
+          : { gap: spacing.xs }
+      }
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Rows of choices that belong together, such as a declaration's numbers. */
+export function ChoiceRows({ children }: { readonly children: ReactNode }) {
   const { spacing } = useTheme();
   return <View style={{ gap: spacing.xs }}>{children}</View>;
 }
@@ -63,8 +89,9 @@ export function SheetSection({
   readonly children: ReactNode;
 }) {
   const { spacing } = useTheme();
+  const compact = useCompactTable();
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: compact ? spacing.xs : spacing.sm }}>
       <AppText variant="tag" muted>
         {title}
       </AppText>
@@ -113,6 +140,7 @@ export function SheetChoice({
   const { colors, radius, typography } = useTheme();
   const maxFontScale = useMaxFontScale();
   const font = useFont();
+  const compact = useCompactTable();
   return (
     <Pressable
       testID={testID}
@@ -124,6 +152,7 @@ export function SheetChoice({
       style={({ pressed }) => [
         styles.choice,
         {
+          height: compact ? MIN_TOUCH_SIZE : CHOICE_HEIGHT,
           borderRadius: radius.button,
           backgroundColor: selected ? colors.accent : colors.surface,
           borderColor: selected ? colors.accent : colors.border,
@@ -168,6 +197,7 @@ export function SheetButton({
   const maxFontScale = useMaxFontScale();
   const font = useFont();
   const suitText = useSuitText("gold");
+  const compact = useCompactTable();
   return (
     <Pressable
       testID={testID}
@@ -179,6 +209,7 @@ export function SheetButton({
       style={({ pressed }) => [
         styles.action,
         {
+          height: compact ? MIN_TOUCH_SIZE : ACTION_HEIGHT,
           flex: primary ? 1.5 : 1,
           borderRadius: radius.button,
           backgroundColor: primary ? colors.accent : "transparent",
@@ -215,9 +246,9 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   row: { alignSelf: "stretch" },
+  compactHeader: { flexWrap: "wrap", alignItems: "baseline" },
   choice: {
     flex: 1,
-    height: CHOICE_HEIGHT,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -225,7 +256,6 @@ const styles = StyleSheet.create({
   gap: { flex: 1 },
   choiceLabel: { fontSize: 19 },
   action: {
-    height: ACTION_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
   },

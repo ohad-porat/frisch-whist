@@ -1,8 +1,8 @@
 import { type Card, type GameEvent, getLegalActions, getPlayerView } from "@frisch-whist/engine";
 import { describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { type ComponentProps, useState } from "react";
-import { Dimensions } from "react-native";
+import { Dimensions, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
@@ -16,7 +16,7 @@ import type { PlayerNames } from "../names/names";
 import { renderInApp } from "../test/render";
 import { awaits, passFirst, playUntil, tableSnapshot } from "../test/tableFixture";
 import { TABLE_MAX_FONT_SCALE } from "../theme/FontScale";
-import { SPACING } from "../theme/tokens";
+import { MIN_TOUCH_SIZE, SPACING } from "../theme/tokens";
 
 import { TableView } from "./TableView";
 
@@ -351,6 +351,13 @@ describe("TableView at game over", () => {
 });
 
 describe("TableView languages", () => {
+  it("keeps the scoreboard and the tips out of the table's left-to-right layout", async () => {
+    await renderTable(tableSnapshot(playUntil((state) => state.phase === "gameOver")), "he");
+    await fireEvent.press(screen.getByTestId("game-over-scoreboard"));
+    expect(within(screen.getByTestId("table")).queryByTestId("scoreboard")).toBeNull();
+    expect(screen.getByTestId("scoreboard")).toBeTruthy();
+  });
+
   it.each(["en", "he"] as const)("shows the auction in %s", async (language) => {
     const table = tableSnapshot(playUntil(awaits("auction")));
     await renderTable(table, language);
@@ -450,5 +457,50 @@ describe("TableView seat panels (A-25a)", () => {
     expect(screen.getByText(/^(Over|Under) by \d+$/)).toBeTruthy();
     // The viewer plays now: their bar says what the turn asks.
     expect(screen.getByText(/^Your turn( · (lead|follow .+))?$/)).toBeTruthy();
+  });
+});
+
+describe("TableView on a short screen", () => {
+  /** The table of a 16:9 Android phone with a three-button navigation bar. */
+  async function layOut(height: number) {
+    await fireEvent(screen.getByTestId("table"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 411, height } },
+    });
+  }
+  const SHORT = 603;
+  const heightOf = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID).props.style as StyleProp<ViewStyle>)?.height;
+
+  it("makes the bid sheet lower, its buttons still a full touch target", async () => {
+    await renderTable(tableSnapshot(playUntil(awaits("auction"))));
+    expect(heightOf("bid-number-13")).toBe(48);
+    expect(heightOf("bid-pass")).toBe(52);
+    await layOut(SHORT);
+    expect(heightOf("bid-number-13")).toBe(MIN_TOUCH_SIZE);
+    expect(heightOf("bid-pass")).toBe(MIN_TOUCH_SIZE);
+  });
+
+  it("gives the player across a low bar, with their name, tricks and cards left", async () => {
+    await renderTable(tableSnapshot(playUntil(awaits("play"))));
+    const top = () =>
+      StyleSheet.flatten(screen.getByTestId("seat-top").props.style as StyleProp<ViewStyle>);
+    expect(top()?.flexDirection).toBeUndefined();
+    await layOut(SHORT);
+    expect(top()?.flexDirection).toBe("row");
+    expect(within(screen.getByTestId("seat-top")).getByText("Player 2")).toBeTruthy();
+    expect(within(screen.getByTestId("seat-top")).getByText(/^\d+$/)).toBeTruthy();
+  });
+
+  it("leaves the table to the end of the game, and only there", async () => {
+    await renderTable(tableSnapshot(playUntil((state) => state.phase === "gameOver")));
+    expect(screen.getByTestId("seat-top")).toBeTruthy();
+    await layOut(SHORT);
+    expect(screen.getByTestId("game-over")).toBeTruthy();
+    expect(screen.queryByTestId("seat-top")).toBeNull();
+    expect(screen.queryByTestId("seat-bottom")).toBeNull();
+    // A tall screen shows them.
+    await layOut(809);
+    expect(screen.getByTestId("seat-top")).toBeTruthy();
+    expect(screen.getByTestId("seat-bottom")).toBeTruthy();
   });
 });
