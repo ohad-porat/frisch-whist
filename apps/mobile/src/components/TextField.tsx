@@ -69,7 +69,9 @@ export function TextField({
           field.current?.focus();
         }}
       >
-        <View pointerEvents={touchesPass ? "none" : "auto"}>
+        {/* Kept as a native view: were it dropped when editing starts, the field
+            would move to a new parent and lose its focus to another field. */}
+        <View collapsable={false} pointerEvents={touchesPass ? "none" : "auto"}>
           <TextInput
             ref={field}
             onFocus={() => {
