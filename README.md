@@ -1,8 +1,8 @@
-# Israeli Whist
+# Frisch Whist
 
 [![CI](https://github.com/ohad-porat/frisch-whist/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ohad-porat/frisch-whist/actions/workflows/ci.yml)
 
-A mobile card game for iOS and Android implementing **Israeli Whist**.
+A mobile trick-taking card game for iOS and Android.
 
 ## About
 
