@@ -133,8 +133,8 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command enter
             adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000
             adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-            adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
-            adb shell am broadcast -a com.android.systemui.demo -e command network -e mobile show -e level 4 -e datatype none
+            adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true
+            adb shell am broadcast -a com.android.systemui.demo -e command network -e mobile show -e level 4 -e datatype none -e fully true
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             maestro test --env APP_ID="$APP_ID" --test-output-dir store-screenshots apps/mobile/e2e/store-screenshots.yaml

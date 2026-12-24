@@ -1,16 +1,20 @@
 # Pictures for the Google Play listing (R-08): plays a three-round game and
-# keeps a screenshot of every auction, declaration, turn and round summary,
-# plus the home screen, the rules and the final scoreboard. Deals are random,
-# so the best ones are picked by hand and committed to store/.
+# keeps a screenshot of every auction, frisch, declaration, turn and round
+# summary, plus the home screen, the rules and the final scoreboard. Deals are
+# random, so the best ones are picked by hand and committed to store/.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- runFlow: dismiss-system-dialog.yaml
-- extendedWaitUntil:
-    visible:
-      id: home-new-game
-    timeout: 60000
+# On a slow emulator the first launch sometimes stays on the splash screen.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - runFlow: dismiss-system-dialog.yaml
+      - extendedWaitUntil:
+          visible:
+            id: home-new-game
+          timeout: 30000
 - takeScreenshot: home
 - tapOn:
     id: home-rules
@@ -44,6 +48,12 @@ appId: ${APP_ID}
       - runFlow:
           when:
             visible:
+              id: frisch-confirm
+          commands:
+            - takeScreenshot: ${output.shot + "-frisch"}
+      - runFlow:
+          when:
+            visible:
               id: declaration-submit
           commands:
             - takeScreenshot: ${output.shot + "-declaration"}
@@ -60,7 +70,11 @@ appId: ${APP_ID}
               id: round-summary
           commands:
             - takeScreenshot: ${output.shot + "-summary"}
-      - runFlow: decide.yaml
+      # A declaration above zero, for a livelier score.
+      - runFlow:
+          file: decide.yaml
+          env:
+            DECLARE: "2"
 - takeScreenshot: game-over
 - tapOn:
     id: game-over-scoreboard
