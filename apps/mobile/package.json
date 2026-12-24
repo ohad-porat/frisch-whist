@@ -13,7 +13,8 @@
     "test": "vitest run && jest",
     "cards:generate": "node scripts/build-card-faces.mjs && prettier --write src/cards/cardFaces.generated.ts",
     "brand:generate": "node scripts/build-brand-assets.mjs && prettier --write src/brand/mascot.generated.ts",
-    "sounds:generate": "node scripts/build-sounds.mjs"
+    "sounds:generate": "node scripts/build-sounds.mjs",
+    "store:screenshots": "node scripts/build-store-screenshots.mjs"
   },
   "dependencies": {
     "@frisch-whist/engine": "workspace:*",
