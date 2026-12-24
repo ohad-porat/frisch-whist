@@ -108,6 +108,7 @@ export const he = {
     waiting: "בבחירה…",
     pass: "פאס",
     chosen: "הקלפים נבחרו",
+    chosenCount: "נבחרו {count}",
     declared: "הכרזה: {count}",
     tricks: "לקיחות: {won}/{declared}",
     score: "{score} נק׳",

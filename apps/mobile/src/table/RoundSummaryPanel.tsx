@@ -70,7 +70,13 @@ export function RoundSummaryPanel({
             style={row}
             testID={`round-summary-${String(player)}`}
           >
-            <TableText variant="label" highlight={made} style={styles.name}>
+            <TableText
+              variant="label"
+              highlight={made}
+              style={styles.name}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
               {nameOf(player, viewer)}
             </TableText>
             <TableText variant="label" highlight={made} style={styles.cell}>

@@ -48,7 +48,13 @@ export function GameOverPanel({
       </TableText>
       {standings(scores, winners, viewer).map(({ player, score, winner }) => (
         <View key={player} style={row} testID={`game-over-${String(player)}`}>
-          <TableText variant="label" highlight={winner} style={styles.cell}>
+          <TableText
+            variant="label"
+            highlight={winner}
+            style={styles.cell}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             {nameOf(player, viewer)}
           </TableText>
           <TableText variant="label" highlight={winner} style={styles.cell}>
