@@ -114,9 +114,11 @@ jobs:
             maestro test --env APP_ID="$APP_ID" --format junit --output maestro-report.xml apps/mobile/e2e/smoke.yaml
             maestro test --env APP_ID="$APP_ID" --test-output-dir direction-screenshots apps/mobile/e2e/language-direction.yaml || { adb logcat -d > direction-logcat.txt; exit 1; }
 
-      # 1080 x 1920 is the size Google Play asks of game screenshots. Android's
-      # demo mode gives a clean status bar; sent right after it is allowed, it
-      # is sometimes ignored, hence the pause.
+      # The screen of a current phone, with gesture navigation;
+      # `store:screenshots` then sets the pictures on the 9:16 background
+      # Google Play asks of games. Android's demo mode gives a clean status
+      # bar; sent right after it is allowed, it is sometimes ignored, hence
+      # the pause.
       - name: Take the store screenshots
         if: ${{ inputs.store-screenshots }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -129,7 +131,8 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell settings put secure anr_show_background 0
-            adb shell wm size 1080x1920
+            adb shell wm size 1080x2424
+            adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             adb shell settings put global sysui_demo_allowed 1
             sleep 5
