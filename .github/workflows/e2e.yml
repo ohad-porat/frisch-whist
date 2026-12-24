@@ -4,6 +4,8 @@ name: E2E
 # emulator: the smoke test (A-17) plays a one-round game against bots, and
 # the layout direction check (A-19) switches between English and Hebrew.
 # Slow (about 20 minutes), so it runs only when the app or the engine changes.
+# Run by hand with `store-screenshots`, it takes the pictures for the Google
+# Play listing instead (R-08), kept as the `store-screenshots` artifact.
 on:
   pull_request:
     paths:
@@ -19,9 +21,14 @@ on:
       - "pnpm-lock.yaml"
       - ".github/workflows/e2e.yml"
   workflow_dispatch:
+    inputs:
+      store-screenshots:
+        description: Take the store screenshots instead of running the tests
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.store-screenshots }}
   cancel-in-progress: true
 
 permissions:
@@ -85,6 +92,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Play a game in the emulator
+        if: ${{ !inputs.store-screenshots }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -105,6 +113,45 @@ jobs:
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             maestro test --env APP_ID="$APP_ID" --format junit --output maestro-report.xml apps/mobile/e2e/smoke.yaml
             maestro test --env APP_ID="$APP_ID" --test-output-dir direction-screenshots apps/mobile/e2e/language-direction.yaml || { adb logcat -d > direction-logcat.txt; exit 1; }
+
+      # The screen of a current phone, with gesture navigation;
+      # `store:screenshots` then sets the pictures on the 9:16 background
+      # Google Play asks of games. Android's demo mode gives a clean status
+      # bar; sent right after it is allowed, it is sometimes ignored, hence
+      # the pause.
+      - name: Take the store screenshots
+        if: ${{ inputs.store-screenshots }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 3G
+          disable-animations: true
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put secure anr_show_background 0
+            adb shell wm size 1080x2424
+            adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+            adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+            adb shell settings put global sysui_demo_allowed 1
+            sleep 5
+            adb shell am broadcast -a com.android.systemui.demo -e command enter
+            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000
+            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+            adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true
+            adb shell am broadcast -a com.android.systemui.demo -e command network -e mobile show -e level 4 -e datatype none -e fully true
+            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+            maestro test --env APP_ID="$APP_ID" --test-output-dir store-screenshots apps/mobile/e2e/store-screenshots.yaml
+
+      - name: Keep the store screenshots
+        if: ${{ always() && inputs.store-screenshots }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-screenshots
+          path: store-screenshots/**/*.png
+          if-no-files-found: ignore
+          retention-days: 30
 
       # The layout direction screenshots, kept on every run for review.
       - name: Keep the layout direction screenshots
