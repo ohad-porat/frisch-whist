@@ -1,5 +1,6 @@
 # Layout direction check (A-19): switching between English and Hebrew flips
-# the layout after the app reloads, and the direction survives a restart.
+# the layout after the app reloads, and the direction survives a restart. In
+# Hebrew it also drags the New game screen by a text field.
 # Needs a development or release build: Expo Go resets the direction on every
 # load (see "Layout direction" in docs/ARCHITECTURE.md).
 #
@@ -54,6 +55,31 @@ appId: ${APP_ID}
       text: "הגדרות"
 - takeScreenshot: 3-hebrew-rtl
 
+# A drag that starts on an opponent's name scrolls the New game screen, in
+# Hebrew too, and a tap still edits the name.
+- back
+- tapOn:
+    id: home-new-game
+- assertVisible:
+    id: new-game-mode-rounds
+- swipe:
+    from:
+      id: new-game-name-1
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 4-hebrew-new-game-scrolled
+- assertNotVisible:
+    id: new-game-mode-rounds
+- tapOn:
+    id: new-game-name-3
+# Room for the digit, if the name has the longest length allowed.
+- eraseText: 2
+- inputText: "7"
+- assertVisible:
+    id: new-game-name-3
+    text: ".*7.*"
+
 # The direction survives a restart.
 - stopApp
 - launchApp
@@ -82,4 +108,4 @@ appId: ${APP_ID}
     text: "Back|Navigate up"
     leftOf:
       text: "Settings"
-- takeScreenshot: 4-english-again
+- takeScreenshot: 5-english-again
