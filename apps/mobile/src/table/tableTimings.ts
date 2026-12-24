@@ -25,8 +25,6 @@ export interface TableTimings {
   readonly panelMs: number;
   /** Text and highlights fading in or out: calls, the turn, received cards. */
   readonly fadeMs: number;
-  /** A seat's score counting to its new total at the end of a round. */
-  readonly scoreCountMs: number;
   /** Between one row of the round summary and the next. */
   readonly rowStaggerMs: number;
 }
@@ -40,7 +38,6 @@ const BASE: TableTimings = {
   frischMs: 500,
   panelMs: 220,
   fadeMs: 180,
-  scoreCountMs: 700,
   rowStaggerMs: 70,
 };
 
@@ -56,7 +53,6 @@ export function tableTimings(durationFactor: number, reduceMotion: boolean): Tab
     frischMs: motion(BASE.frischMs),
     panelMs: motion(BASE.panelMs),
     fadeMs: motion(BASE.fadeMs),
-    scoreCountMs: motion(BASE.scoreCountMs),
     rowStaggerMs: motion(BASE.rowStaggerMs),
   };
 }

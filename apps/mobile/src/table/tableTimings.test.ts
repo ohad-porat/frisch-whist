@@ -23,7 +23,6 @@ describe("tableTimings", () => {
       frischMs: 0,
       panelMs: 0,
       fadeMs: 0,
-      scoreCountMs: 0,
       rowStaggerMs: 0,
     });
   });
